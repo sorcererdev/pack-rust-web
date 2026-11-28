@@ -1,4 +1,4 @@
-//! An exercise: one movement a person logs sets of (squat, pull-up), in their own catalogue.
+//! Exercise: one of a person's exercises.
 
 use time::OffsetDateTime;
 
@@ -10,36 +10,124 @@ crate::id_newtype!(ExerciseId);
 /// The longest name accepted.
 pub const LONGEST_NAME: usize = 80;
 
+/// The message for a name the person has given another exercise already: names are unique to
+/// each person (a unique index; the use cases turn its conflict into this message).
+pub const NAME_TAKEN: &str = "You have an exercise by that name";
+
 /// One of a person's exercises.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Exercise {
     pub id: ExerciseId,
     pub user_id: UserId,
     pub name: String,
+    pub muscle_group: Option<String>,
+    pub notes: Option<String>,
     pub created_at: OffsetDateTime,
+    pub updated_at: OffsetDateTime,
+}
+
+/// What a person gives to make a exercise or to change one: every field but the id, the
+/// owner and the times.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExerciseInput {
+    pub name: String,
+    pub muscle_group: Option<String>,
+    pub notes: Option<String>,
 }
 
 impl Exercise {
-    /// A new exercise for `user`, named `name` with the spaces around it removed; an empty or
-    /// over-long name is an error on the `name` field.
+    /// A new exercise of `user`'s, made at `now`, when `input` keeps the rules: every
+    /// required text filled in, and what `invariants` adds. Otherwise every message, field by
+    /// field.
     ///
-    /// Example: `Exercise::new(user, "  Back squat ", now)` is named `Back squat`.
-    pub fn new(user: UserId, name: &str, now: OffsetDateTime) -> Result<Exercise, FieldErrors> {
-        let name = name.trim();
-        if name.is_empty() {
-            return Err(FieldErrors::default().with("name", "Give the exercise a name"));
-        }
-        if name.chars().count() > LONGEST_NAME {
-            let message = format!("Use at most {LONGEST_NAME} characters");
-            return Err(FieldErrors::default().with("name", message));
-        }
-        Ok(Exercise {
-            id: ExerciseId::new(),
-            user_id: user,
-            name: name.to_string(),
-            created_at: now,
-        })
+    /// Example: with a required text left as spaces, the error has `Fill this in` for it.
+    pub fn new(
+        user: UserId,
+        input: ExerciseInput,
+        now: OffsetDateTime,
+    ) -> Result<Exercise, FieldErrors> {
+        let input = checked(input)?;
+        Ok(Exercise::from_parts(
+            ExerciseId::new(),
+            user,
+            input,
+            now,
+            now,
+        ))
     }
+
+    /// This exercise with `input`'s values, changed at `now`, under the same rules as
+    /// `new`. The id, the owner and the time it was made stay.
+    pub fn update(
+        self,
+        input: ExerciseInput,
+        now: OffsetDateTime,
+    ) -> Result<Exercise, FieldErrors> {
+        let input = checked(input)?;
+        Ok(Exercise::from_parts(
+            self.id,
+            self.user_id,
+            input,
+            self.created_at,
+            now,
+        ))
+    }
+
+    /// The input that makes this exercise again: what its edit form starts from.
+    pub fn as_input(&self) -> ExerciseInput {
+        ExerciseInput {
+            name: self.name.clone(),
+            muscle_group: self.muscle_group.clone(),
+            notes: self.notes.clone(),
+            // input fields
+        }
+    }
+
+    /// How a list or a `<select>` names this exercise: its first field, as text (empty
+    /// when that field is). Change it to what reads best.
+    pub fn label(&self) -> String {
+        self.name.clone()
+    }
+
+    /// The one place a exercise is put together from its parts.
+    fn from_parts(
+        id: ExerciseId,
+        user_id: UserId,
+        input: ExerciseInput,
+        created_at: OffsetDateTime,
+        updated_at: OffsetDateTime,
+    ) -> Exercise {
+        Exercise {
+            id,
+            user_id,
+            name: input.name,
+            muscle_group: input.muscle_group,
+            notes: input.notes,
+            // fields
+            created_at,
+            updated_at,
+        }
+    }
+}
+
+/// `input` when it keeps the rules: each required text filled in, and `invariants`. Otherwise
+/// every message.
+fn checked(input: ExerciseInput) -> Result<ExerciseInput, FieldErrors> {
+    let errors = invariants(&input);
+    let errors = errors.with_when(input.name.trim().is_empty(), "name", "Fill this in");
+    // checks
+    errors.or_ok(input)
+}
+
+/// The rules a exercise keeps beyond "filled in", as messages per field; none when it
+/// keeps them. A rule that needs other rows (a name unique to the person) belongs to the
+/// repository, through `RepoError::Conflict`, and the use case that turns it into a message.
+fn invariants(input: &ExerciseInput) -> FieldErrors {
+    FieldErrors::default().with_when(
+        input.name.trim().chars().count() > LONGEST_NAME,
+        "name",
+        format!("Use at most {LONGEST_NAME} characters"),
+    )
 }
 
 #[cfg(test)]

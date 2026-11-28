@@ -1,24 +1,27 @@
 {% extends "shared/layout/base.html" %}
-{% import "shared/components/field.html" as field %}
 {% block title %}Exercises{% endblock %}
 {% block content %}
 <al-card>
   <h1 slot="header">Exercises</h1>
-  <form method="post" action="/exercises" hx-post="/exercises" hx-target="#exercises" hx-swap="beforeend">
-    <al-stack direction="row">
-      {% call field::input("name", "New exercise", "text", name, errors) %}{% endcall %}
-      <al-button variant="primary"><button type="submit">Add</button></al-button>
-    </al-stack>
-  </form>
   <al-table striped>
     <table>
-      <thead><tr><th>Name</th></tr></thead>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Muscle group</th>
+          <th>Notes</th>
+          <!-- headers end -->
+          <th></th>
+        </tr>
+      </thead>
       <tbody id="exercises">
-        {% for exercise in exercises %}
+        {% include "features/exercises/adapters/components/exercise_form.html" %}
+        {% for exercise in listing.rows %}
         {% include "features/exercises/adapters/components/exercise_row.html" %}
         {% endfor %}
       </tbody>
     </table>
   </al-table>
+  {% include "shared/components/pagination.html" %}
 </al-card>
 {% endblock %}

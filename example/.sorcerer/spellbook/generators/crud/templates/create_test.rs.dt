@@ -1,0 +1,84 @@
+use sqlx::SqlitePool;
+
+use super::*;
+use crate::features::{= feature_ =}::adapters::sqlite_{= model_ =}_repo::{sample, Sqlite{= Model =}Repo};
+{= for f in fields =}
+{= if f.kind == "ref" and f.target =}
+use crate::features::{= f.target =}::adapters::sqlite_{= f.name =}_repo::Sqlite{= f.name|pascal =}Repo;
+{= end =}
+{= end =}
+use crate::shared::clock::FixedClock;
+use crate::shared::{db, test};
+
+/// The input of a sample {= model|words =} whose row is removed again: its references stay
+/// stored as `user`'s, and its values are free for a new row.
+async fn an_input(pool: &SqlitePool, user: &UserId) -> {= Model =}Input {
+    let template = sample(pool, user).await.unwrap();
+    Sqlite{= Model =}Repo::new(pool.clone())
+        .delete(user, template.id)
+        .await
+        .unwrap();
+    template.as_input()
+}
+
+#[tokio::test]
+async fn create_{= model_ =}_keeps_it_for_the_user() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let repo = Sqlite{= Model =}Repo::new(pool.clone());
+    let input = an_input(&pool, &user.id).await;
+
+    let created = create_{= model_ =}(
+        &repo,
+        {= for f in fields =}
+        {= if f.kind == "ref" =}
+        &Sqlite{= f.name|pascal =}Repo::new(pool.clone()),
+        {= end =}
+        {= end =}
+        &FixedClock::default(),
+        &user.id,
+        input.clone(),
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(created.as_input(), input);
+    assert_eq!(repo.get(&user.id, created.id).await.unwrap(), Some(created));
+}
+{= for f in fields =}
+{= if f.kind == "ref" and f.target =}
+
+/// Another person's {= f.name|words =} is refused like a typo, and nothing is stored.
+#[tokio::test]
+async fn create_{= model_ =}_refuses_another_persons_{= f.name =}() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let stranger = test::a_user_called(&pool, "stranger@example.test").await;
+    let theirs = crate::features::{= f.target =}::adapters::sqlite_{= f.name =}_repo::sample(&pool, &stranger.id)
+        .await
+        .unwrap();
+    let repo = Sqlite{= Model =}Repo::new(pool.clone());
+    let mut input = an_input(&pool, &user.id).await;
+    input.{= f.name =}_id = {= if f.optional =}Some(theirs.id){= else =}theirs.id{= end =};
+
+    let created = create_{= model_ =}(
+        &repo,
+        {= for r in fields =}
+        {= if r.kind == "ref" =}
+        &Sqlite{= r.name|pascal =}Repo::new(pool.clone()),
+        {= end =}
+        {= end =}
+        &FixedClock::default(),
+        &user.id,
+        input,
+    )
+    .await;
+
+    let Err(Create{= Model =}Error::Invalid(errors)) = created else {
+        panic!("{created:?}");
+    };
+    assert_eq!(errors.for_field("{= f.name =}_id"), [crate::shared::form::NOT_YOURS]);
+    assert_eq!(repo.list(&user.id, 10, 0).await.unwrap(), vec![]);
+}
+{= end =}
+{= end =}

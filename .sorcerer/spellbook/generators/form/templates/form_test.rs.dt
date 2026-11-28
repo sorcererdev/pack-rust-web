@@ -1,0 +1,45 @@
+use super::*;
+
+/// The form as a person fills it in, every field good.
+fn a_good_form() -> {= Model =}Form {
+    {= Model =}Form {
+        {= for f in fields =}
+        {= f.name =}{= kinds[f.kind].suffix =}: {= if f.kind == "ref" =}{= f.name|pascal =}Id::new().to_string(){= else =}"{= kinds[f.kind].typed =}".to_string(){= end =},
+        {= end =}
+        // good fields
+    }
+}
+
+#[test]
+fn a_good_form_reads_into_the_input() {
+    let input = {= Model =}Input::try_from(a_good_form());
+
+    assert!(input.is_ok(), "{input:?}");
+}
+
+/// Every field gets a text its parser refuses: each field that can refuse one (all but an
+/// optional text) has its message, so a person sees every problem at once.
+#[test]
+fn every_field_that_does_not_read_has_its_message() {
+    let bad = {= Model =}Form {
+        {= for f in fields =}
+        {= f.name =}{= kinds[f.kind].suffix =}: "{= kinds[f.kind].bad =}".to_string(),
+        {= end =}
+        // bad fields
+    };
+    let fallible: &[&str] = &[
+        {= for f in fields =}
+        {= if f.kind != "text" or not f.optional =}
+        "{= f.name =}{= kinds[f.kind].suffix =}",
+        {= end =}
+        {= end =}
+        // fallible
+    ];
+
+    let errors = {= Model =}Input::try_from(bad).err().unwrap_or_default();
+
+    for field in fallible {
+        assert!(!errors.for_field(field).is_empty(), "{field}: {errors:?}");
+    }
+    assert_eq!(errors.is_empty(), fallible.is_empty());
+}

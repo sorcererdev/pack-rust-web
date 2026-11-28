@@ -1,0 +1,36 @@
+//! Lists a person's {= plural|words =}, newest first, a page at a time.
+
+use crate::features::accounts::domain::user::UserId;
+use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =};
+use crate::features::{= feature_ =}::ports::{= model_ =}_repo::{= Model =}Repo;
+use crate::shared::paging::{Listing, PageNumber};
+use crate::shared::repo::RepoError;
+
+/// How many {= plural|words =} a page shows.
+pub const PAGE_SIZE: u32 = {= page_size =};
+
+#[derive(Debug, thiserror::Error)]
+pub enum List{= Plural =}Error {
+    #[error(transparent)]
+    Repo(#[from] RepoError),
+}
+
+/// Page `page` of `user`'s {= plural|words =}, newest first, and whether another page follows.
+///
+/// Example: with 50 a page and 120 {= plural|words =}, page 3 holds the oldest 20 and has no next
+/// page.
+pub async fn list_{= plural_ =}(
+    {= model_ =}_repo: &dyn {= Model =}Repo,
+    user: &UserId,
+    page: PageNumber,
+) -> Result<Listing<{= Model =}>, List{= Plural =}Error> {
+    // One row more than a page says whether a next page exists.
+    let rows = {= model_ =}_repo
+        .list(user, PAGE_SIZE + 1, page.offset(PAGE_SIZE))
+        .await?;
+    Ok(Listing::of(rows, page, PAGE_SIZE))
+}
+
+#[cfg(test)]
+#[path = "list_{= plural_ =}_test.rs"]
+mod tests;

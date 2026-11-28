@@ -1,0 +1,119 @@
+//! Workout: one of a person's workouts.
+
+use time::OffsetDateTime;
+
+use crate::features::accounts::domain::user::UserId;
+use crate::shared::form::FieldErrors;
+
+crate::id_newtype!(WorkoutId);
+
+/// One of a person's workouts.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Workout {
+    pub id: WorkoutId,
+    pub user_id: UserId,
+    pub performed_on: time::Date,
+    pub started_at: Option<time::OffsetDateTime>,
+    pub notes: Option<String>,
+    pub created_at: OffsetDateTime,
+    pub updated_at: OffsetDateTime,
+}
+
+/// What a person gives to make a workout or to change one: every field but the id, the
+/// owner and the times.
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorkoutInput {
+    pub performed_on: time::Date,
+    pub started_at: Option<time::OffsetDateTime>,
+    pub notes: Option<String>,
+}
+
+impl Workout {
+    /// A new workout of `user`'s, made at `now`, when `input` keeps the rules: every
+    /// required text filled in, and what `invariants` adds. Otherwise every message, field by
+    /// field.
+    ///
+    /// Example: with a required text left as spaces, the error has `Fill this in` for it.
+    pub fn new(
+        user: UserId,
+        input: WorkoutInput,
+        now: OffsetDateTime,
+    ) -> Result<Workout, FieldErrors> {
+        let input = checked(input)?;
+        Ok(Workout::from_parts(WorkoutId::new(), user, input, now, now))
+    }
+
+    /// This workout with `input`'s values, changed at `now`, under the same rules as
+    /// `new`. The id, the owner and the time it was made stay.
+    pub fn update(self, input: WorkoutInput, now: OffsetDateTime) -> Result<Workout, FieldErrors> {
+        let input = checked(input)?;
+        Ok(Workout::from_parts(
+            self.id,
+            self.user_id,
+            input,
+            self.created_at,
+            now,
+        ))
+    }
+
+    /// The input that makes this workout again: what its edit form starts from.
+    pub fn as_input(&self) -> WorkoutInput {
+        WorkoutInput {
+            performed_on: self.performed_on,
+            started_at: self.started_at,
+            notes: self.notes.clone(),
+            // input fields
+        }
+    }
+
+    /// How a list or a `<select>` names this workout: its first field, as text (empty
+    /// when that field is). Change it to what reads best.
+    pub fn label(&self) -> String {
+        self.performed_on.to_string()
+    }
+
+    /// The one place a workout is put together from its parts.
+    fn from_parts(
+        id: WorkoutId,
+        user_id: UserId,
+        input: WorkoutInput,
+        created_at: OffsetDateTime,
+        updated_at: OffsetDateTime,
+    ) -> Workout {
+        Workout {
+            id,
+            user_id,
+            performed_on: input.performed_on,
+            started_at: input.started_at,
+            notes: input.notes,
+            // fields
+            created_at,
+            updated_at,
+        }
+    }
+}
+
+/// `input` when it keeps the rules: each required text filled in, and `invariants`. Otherwise
+/// every message.
+fn checked(input: WorkoutInput) -> Result<WorkoutInput, FieldErrors> {
+    let errors = invariants(&input);
+    // checks
+    errors.or_ok(input)
+}
+
+/// The rules a workout keeps beyond "filled in", as messages per field; none when it
+/// keeps them. A rule that needs other rows (a name unique to the person) belongs to the
+/// repository, through `RepoError::Conflict`, and the use case that turns it into a message.
+fn invariants(input: &WorkoutInput) -> FieldErrors {
+    FieldErrors::default().with_when(
+        input
+            .started_at
+            .is_some_and(|started| started.date() != input.performed_on),
+        "started_at",
+        "Start on the day of the workout",
+    )
+}
+
+#[cfg(test)]
+#[path = "workout_test.rs"]
+mod tests;

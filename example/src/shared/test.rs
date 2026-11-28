@@ -3,6 +3,7 @@
 #![cfg(test)]
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use axum::Router;
 use axum::body::Body;
@@ -15,7 +16,7 @@ use crate::app;
 use crate::features::accounts::adapters::sqlite_user_repo::SqliteUserRepo;
 use crate::features::accounts::domain::email::Email;
 use crate::features::accounts::domain::password;
-use crate::features::accounts::domain::user::User;
+use crate::features::accounts::domain::user::{User, UserId};
 use crate::features::accounts::ports::user_repo::UserRepo;
 use crate::shared::clock::FixedClock;
 use crate::shared::{db, sessions};
@@ -33,6 +34,7 @@ pub struct TestApp {
     pub router: Router,
     pub pool: SqlitePool,
     cookie: Option<String>,
+    signed_in: Option<UserId>,
 }
 
 /// A response with its body read into text.
@@ -58,6 +60,7 @@ impl TestApp {
             router: app::build(state, sessions),
             pool,
             cookie: None,
+            signed_in: None,
         }
     }
 
@@ -67,7 +70,22 @@ impl TestApp {
             .post_form("/sign-up", &[("email", email), ("password", PASSWORD)])
             .await;
         assert_eq!(response.status, 303, "sign-up failed: {}", response.body);
-        self.with_cookie_from(&response)
+        let email = Email::parse(email).unwrap();
+        let user = SqliteUserRepo::new(self.pool.clone())
+            .find_by_email(&email)
+            .await
+            .unwrap()
+            .unwrap();
+        TestApp {
+            signed_in: Some(user.id),
+            ..self.with_cookie_from(&response)
+        }
+    }
+
+    /// The id of the person this app signed up as.
+    pub fn user_id(&self) -> UserId {
+        self.signed_in
+            .expect("sign up first: TestApp::signed_up_as")
     }
 
     /// This app carrying the session cookie `response` set.
@@ -94,11 +112,13 @@ impl TestApp {
 
     /// Any method, sent from this site's own page with no body.
     pub async fn request(&self, method: &str, path: &str) -> TestResponse {
-        self.send_form(method, path, &[], &[]).await
+        self.send_form(method, path, &[] as &[(&str, &str)], &[])
+            .await
     }
 
-    /// A form posted from this site's own page.
-    pub async fn post_form(&self, path: &str, fields: &[(&str, &str)]) -> TestResponse {
+    /// A form posted from this site's own page. The fields are name and value pairs:
+    /// `&[("name", "Back squat")]`, or `(&str, String)` pairs.
+    pub async fn post_form(&self, path: &str, fields: &[(&str, impl AsRef<str>)]) -> TestResponse {
         self.send_form("POST", path, fields, &[]).await
     }
 
@@ -107,7 +127,7 @@ impl TestApp {
         &self,
         method: &str,
         path: &str,
-        fields: &[(&str, &str)],
+        fields: &[(&str, impl AsRef<str>)],
     ) -> TestResponse {
         self.send_form(method, path, fields, &[("HX-Request", "true")])
             .await
@@ -117,7 +137,7 @@ impl TestApp {
         &self,
         method: &str,
         path: &str,
-        fields: &[(&str, &str)],
+        fields: &[(&str, impl AsRef<str>)],
         headers: &[(&str, &str)],
     ) -> TestResponse {
         let request = headers.iter().fold(
@@ -156,7 +176,13 @@ impl TestApp {
 
 /// A user saved straight to the database (no session), for use case and repository tests.
 pub async fn a_user(pool: &SqlitePool) -> User {
-    let email = Email::parse("someone@example.test").unwrap();
+    a_user_called(pool, "someone@example.test").await
+}
+
+/// A user with this email, saved straight to the database: a second person for the tests that
+/// check one person cannot reach another's rows.
+pub async fn a_user_called(pool: &SqlitePool, email: &str) -> User {
+    let email = Email::parse(email).unwrap();
     let user = User::new(
         email,
         password::hash(PASSWORD).unwrap(),
@@ -169,11 +195,40 @@ pub async fn a_user(pool: &SqlitePool) -> User {
     user
 }
 
+/// A text no other call returns (`Sample 1`, `Sample 2`, …), so sample rows never clash on a
+/// column that must be unique.
+pub fn sample_text() -> String {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    format!("Sample {}", NEXT.fetch_add(1, Ordering::Relaxed))
+}
+
+/// `form` with `name`'s value replaced by `value`: a good form made bad in one field.
+///
+/// Example: `with_field(form, "reps", "x")` sends `reps=x` and every other field as it was.
+pub fn with_field(
+    form: Vec<(&'static str, String)>,
+    name: &str,
+    value: &str,
+) -> Vec<(&'static str, String)> {
+    form.into_iter()
+        .map(|(field, old)| {
+            if field == name {
+                (field, value.to_string())
+            } else {
+                (field, old)
+            }
+        })
+        .collect()
+}
+
 /// `a=1&b=x%20y`: the fields percent-encoded as a browser encodes a form.
-fn form_body(fields: &[(&str, &str)]) -> String {
+fn form_body(fields: &[(&str, impl AsRef<str>)]) -> String {
     fields
         .iter()
-        .map(|(name, value)| format!("{}={}", percent_encoded(name), percent_encoded(value)))
+        .map(|(name, value)| {
+            let value = value.as_ref();
+            format!("{}={}", percent_encoded(name), percent_encoded(value))
+        })
         .collect::<Vec<_>>()
         .join("&")
 }

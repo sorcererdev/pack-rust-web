@@ -1,0 +1,61 @@
+//! Adds a {= model|words =} to a person's {= plural|words =}.
+
+use crate::features::accounts::domain::user::UserId;
+use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =};
+use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =}Input;
+use crate::features::{= feature_ =}::ports::{= model_ =}_repo::{= Model =}Repo;
+{= for f in fields =}
+{= if f.kind == "ref" and f.target =}
+use crate::features::{= f.target =}::ports::{= f.name =}_repo::{= f.name|pascal =}Repo;
+{= end =}
+{= end =}
+use crate::shared::clock::Clock;
+use crate::shared::form::FieldErrors;
+use crate::shared::repo::RepoError;
+
+#[derive(Debug, thiserror::Error)]
+pub enum Create{= Model =}Error {
+    /// A field breaks a rule, or names a row that is not the person's own.
+    #[error("invalid input")]
+    Invalid(FieldErrors),
+    #[error(transparent)]
+    Repo(#[from] RepoError),
+}
+
+/// A new {= model|words =} of `user`'s from `input`, stored and returned. Each reference must be
+/// one of the person's own rows: another person's id gets "Choose one of yours", with every
+/// other problem of the input, and nothing is stored.
+pub async fn create_{= model_ =}(
+    {= model_ =}_repo: &dyn {= Model =}Repo,
+    {= for f in fields =}
+    {= if f.kind == "ref" =}
+    {= f.name =}_repo: &dyn {= f.name|pascal =}Repo,
+    {= end =}
+    {= end =}
+    clock: &dyn Clock,
+    user: &UserId,
+    input: {= Model =}Input,
+) -> Result<{= Model =}, Create{= Model =}Error> {
+    let errors = FieldErrors::default();
+    {= for f in fields =}
+    {= if f.kind == "ref" and f.optional =}
+    let not_yours = match input.{= f.name =}_id {
+        Some(id) => {= f.name =}_repo.get(user, id).await?.is_none(),
+        None => false,
+    };
+    let errors = errors.with_when(not_yours, "{= f.name =}_id", crate::shared::form::NOT_YOURS);
+    {= elif f.kind == "ref" =}
+    let not_yours = {= f.name =}_repo.get(user, input.{= f.name =}_id).await?.is_none();
+    let errors = errors.with_when(not_yours, "{= f.name =}_id", crate::shared::form::NOT_YOURS);
+    {= end =}
+    {= end =}
+    let {= model_ =} = errors
+        .combined({= Model =}::new(*user, input, clock.now()))
+        .map_err(Create{= Model =}Error::Invalid)?;
+    {= model_ =}_repo.insert(user, &{= model_ =}).await?;
+    Ok({= model_ =})
+}
+
+#[cfg(test)]
+#[path = "create_{= model_ =}_test.rs"]
+mod tests;

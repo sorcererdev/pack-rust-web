@@ -1,0 +1,10 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}Weight trend{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">Weight trend</h1>
+  <p>The last 90 days.</p>
+  {% include "features/bodyweight/adapters/components/weight_trend.html" %}
+  <p><a href="/bodyweight">Every weigh-in</a></p>
+</al-card>
+{% endblock %}

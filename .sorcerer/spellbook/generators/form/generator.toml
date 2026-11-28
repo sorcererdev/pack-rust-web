@@ -1,0 +1,49 @@
+name        = "Form"
+summary     = "A model's form: the struct the browser sends, its parse into the model's input with every field's message, and the form as a table row"
+description = "adapters/components/MODEL_form.rs: MODELForm (every field as text), TryFrom<MODELForm> for MODELInput that collects the message of every field that does not read (not only the first), From<&MODEL> to fill it in for editing, MODELFormOptions (the choices of each reference's <select>) and MODELFormRow { form, errors, action, method, options }. MODEL_form.html: one cell per field (a <select> for a reference, a checkbox for a bool, a textarea for notes or description), and the <form> in the last cell. Give it the fields the model was made with; `spellbook new crud` does."
+language    = "rust"
+examples    = ["spellbook new form --set feature=workouts --set model=workout --set fields=\"performed_on:date,notes:text?\""]
+
+[inputs.feature]
+type   = "enum"
+one_of = "features"
+prompt = "The feature it belongs to"
+
+[inputs.model]
+type   = "enum"
+one_of = "models"
+prompt = "The model it edits (one of the feature's domain/ files)"
+
+[inputs.fields]
+type    = "list"
+item    = "{name}:{kind}:{target?}"
+keys_of = { kind = "kinds" }
+prompt  = "The model's fields, as `spellbook new model` was given them (performed_on:date,notes:text?,exercise:ref:exercises)"
+
+[query.features]
+glob  = "src/features/*/adapters"
+value = "parent folder"
+
+[query.models]
+glob    = "src/features/{= feature|snake =}/domain/*.rs"
+exclude = ["src/features/{= feature|snake =}/domain/mod.rs", "src/features/{= feature|snake =}/domain/*_test.rs"]
+value   = "stem"
+
+[derive]
+Model    = "{= model|pascal =}"
+model_   = "{= model|snake =}"
+feature_ = "{= feature|snake =}"
+dir      = "src/features/{= feature|snake =}/adapters/components"
+path     = "features/{= feature|snake =}/adapters/components/{= model|snake =}_form.html"
+
+[[edits]]
+create   = "{= dir =}/{= model_ =}_form.rs"
+template = "form.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/{= model_ =}_form_test.rs"
+template = "form_test.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/{= model_ =}_form.html"
+template = "form.html.dt"

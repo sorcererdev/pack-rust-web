@@ -1,0 +1,54 @@
+//! The choices of the {= model|words =} form's `<select>`s: for each reference, the person's own
+//! rows.
+
+use crate::features::accounts::domain::user::UserId;
+{= for f in fields =}
+{= if f.kind == "ref" and f.target =}
+use crate::features::{= f.target =}::ports::{= f.name =}_repo::{= f.name|pascal =}Repo;
+{= end =}
+{= end =}
+use crate::shared::repo::RepoError;
+
+/// How many of a person's rows each `<select>` of the {= model|words =} form offers, newest
+/// first.
+pub const {= model|upper =}_CHOICES: u32 = 500;
+
+/// One list of choices per reference of the form.
+#[derive(Debug, Clone, Default)]
+pub struct {= Model =}FormChoices {
+    {= for f in fields =}
+    {= if f.kind == "ref" =}
+    pub {= f.name =}: crate::shared::form::Choices,
+    {= end =}
+    {= end =}
+}
+
+/// For each reference of the {= model|words =} form, `user`'s own rows, at most
+/// `{= model|upper =}_CHOICES` of them, newest first, each named by its `label()`.
+#[allow(unused_variables, reason = "a model without references has no choices to read")]
+pub async fn {= model_ =}_form_choices(
+    {= for f in fields =}
+    {= if f.kind == "ref" =}
+    {= f.name =}_repo: &dyn {= f.name|pascal =}Repo,
+    {= end =}
+    {= end =}
+    user: &UserId,
+) -> Result<{= Model =}FormChoices, RepoError> {
+    Ok({= Model =}FormChoices {
+        {= for f in fields =}
+        {= if f.kind == "ref" =}
+        {= f.name =}: crate::shared::form::Choices::new(
+            {= f.name =}_repo
+                .list(user, {= model|upper =}_CHOICES, 0)
+                .await?
+                .iter()
+                .map(|row| (row.id, row.label())),
+        ),
+        {= end =}
+        {= end =}
+    })
+}
+
+#[cfg(test)]
+#[path = "{= model_ =}_form_choices_test.rs"]
+mod tests;

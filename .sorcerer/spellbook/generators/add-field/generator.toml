@@ -1,0 +1,333 @@
+name        = "Add field"
+summary     = "New fields on a model crud made: every file that lists the fields, and a migration that adds the columns"
+description = "Adds one or more fields (the same syntax as crud: rpe:float?,fasted:bool) to a model `spellbook new crud` wrote, at the markers its files carry (// fields, -- columns, <!-- cells end --> and the others in .sorcerer/notes/conventions.md, and the end of each struct), and writes migrations/TIMESTAMP_add_fields_to_PLURAL.sql. A required field's column gets the kind's default (0, '', 1970-01-01) for the rows already there, since SQLite cannot add a NOT NULL column without one. A reference is refused (a compile_error! in the domain file says why): its choices and its ownership check are crud's work. The generated tests take the new fields in their sample rows and forms; write tests for what the fields mean yourself. Running it twice adds the fields twice: the build then fails on the duplicate."
+language    = "rust"
+examples    = ["spellbook new add-field --set feature=workouts --set model=set --set plural=sets --set fields=\"rpe:float?,warm_up:bool\""]
+
+[inputs.feature]
+type   = "enum"
+one_of = "features"
+prompt = "The feature the model belongs to"
+
+[inputs.model]
+type   = "enum"
+one_of = "models"
+prompt = "The model (one crud wrote)"
+
+[inputs.plural]
+type   = "ident"
+prompt = "Its plural, as crud was given it: the table and the index page (sets, weigh_ins)"
+
+[inputs.fields]
+type    = "list"
+item    = "{name}:{kind}:{target?}"
+keys_of = { kind = "kinds" }
+prompt  = "The new fields, name:kind with ? when it may be empty (rpe:float?,warm_up:bool)"
+
+[query.features]
+glob  = "src/features/*/adapters"
+value = "parent folder"
+
+[query.models]
+glob    = "src/features/{= feature|snake =}/domain/*.rs"
+exclude = ["src/features/{= feature|snake =}/domain/mod.rs", "src/features/{= feature|snake =}/domain/*_test.rs"]
+value   = "stem"
+
+[derive]
+Model       = "{= model|pascal =}"
+model_      = "{= model|snake =}"
+plural_     = "{= plural|snake =}"
+dir         = "src/features/{= feature|snake =}"
+domain      = "src/features/{= feature|snake =}/domain/{= model|snake =}.rs"
+domain_test = "src/features/{= feature|snake =}/domain/{= model|snake =}_test.rs"
+repo        = "src/features/{= feature|snake =}/adapters/sqlite_{= model|snake =}_repo.rs"
+form        = "src/features/{= feature|snake =}/adapters/components/{= model|snake =}_form.rs"
+form_test   = "src/features/{= feature|snake =}/adapters/components/{= model|snake =}_form_test.rs"
+form_html   = "src/features/{= feature|snake =}/adapters/components/{= model|snake =}_form.html"
+row_html    = "src/features/{= feature|snake =}/adapters/components/{= model|snake =}_row.html"
+index_html  = "src/features/{= feature|snake =}/adapters/pages/{= plural|snake =}_index.html"
+
+# gap: an insert whose loop writes nothing (no required text for `// checks`) still leaves an
+# empty line; `cargo fmt` removes it.
+# gap: a path is one line of values, so the migration cannot be named after the first field
+# (`add_rpe_to_sets`, as the plan asks); it is `add_fields_to_<plural>`.
+[[edits]]
+create   = "migrations/{= timestamp =}_add_fields_to_{= plural_ =}.sql"
+template = "migration.sql.dt"
+
+# The domain: the struct, its input, and where both are put together.
+# A reference is refused where its field would go: a macro may stand for a type, so the line
+# parses and the build stops on it with the reason.
+[[edits]]
+insert = "{= domain =}"
+at     = "end of class {= Model =}"
+text   = """
+{= for f in fields =}
+{= if f.kind == "ref" =}
+pub {= f.name =}_id: compile_error!("add-field does not add a reference: {= f.name =}:ref needs the choices of a select and an ownership check in the form, the routes and the use cases. Add it by hand, or make the model again with crud. A reference added to a table with rows must also be optional: {= f.name =}:ref:{= f.target =}?"),
+{= else =}
+pub {= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].rust =}{= if f.optional =}>{= end =},
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= domain =}"
+at     = "end of class {= Model =}Input"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+pub {= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].rust =}{= if f.optional =}>{= end =},
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= domain =}"
+at     = "before marker // input fields"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+{= f.name =}: self.{= f.name =}{= if f.kind == "text" =}.clone(){= end =},
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= domain =}"
+at     = "before marker // fields"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+{= f.name =}: input.{= f.name =},
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= domain =}"
+at     = "before marker // checks"
+text   = """
+{= for f in fields =}
+{= if f.kind == "text" and not f.optional =}
+let errors = errors.with_when(input.{= f.name =}.trim().is_empty(), "{= f.name =}", "Fill this in");
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= domain_test =}"
+at     = "before marker // fields"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+{= f.name =}: {= if f.optional =}Some({= end =}{= kinds[f.kind].sample =}{= if f.optional =}){= end =},
+{= end =}
+{= end =}"""
+
+# The SQLite adapter: the stored row, every statement, and the sample row.
+[[edits]]
+insert = "{= repo =}"
+at     = "end of class Stored{= Model =}"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+{= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].rust =}{= if f.optional =}>{= end =},
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= repo =}"
+at     = "before marker // fields"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+{= f.name =}: row.{= f.name =},
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= repo =}"
+at     = "before marker -- columns"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+"{= f.name =}",
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= repo =}"
+at     = "before marker -- insert columns"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+"{= f.name =}",
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= repo =}"
+at     = "before marker -- insert values"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+?,
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= repo =}"
+at     = "before marker // insert binds"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+.bind({= if f.kind == "text" =}&{= end =}{= model_ =}.{= f.name =})
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= repo =}"
+at     = "before marker -- update columns"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+"{= f.name =}" = ?,
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= repo =}"
+at     = "before marker // update binds"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+.bind({= if f.kind == "text" =}&{= end =}{= model_ =}.{= f.name =})
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= repo =}"
+at     = "before marker // sample fields"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+{= f.name =}: {= if f.optional =}Some({= end =}{= kinds[f.kind].sample =}{= if f.optional =}){= end =},
+{= end =}
+{= end =}"""
+
+# The form: its struct, the parse, the fill-in, and the test pairs.
+[[edits]]
+insert = "{= form =}"
+at     = "end of class {= Model =}Form"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+pub {= f.name =}: String,
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= form =}"
+at     = "before marker // shown"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+{= f.name =}: {= if f.optional =}form::shown_optional(&{= model_ =}.{= f.name =}, {= kinds[f.kind].show =}){= else =}{= kinds[f.kind].show =}(&{= model_ =}.{= f.name =}){= end =},
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= form =}"
+at     = "before marker // pairs"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+("{= f.name =}", self.{= f.name =}.clone()),
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= form =}"
+at     = "before marker // problems"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+("{= f.name =}", {= if f.optional =}form::optional(&form.{= f.name =}, {= kinds[f.kind].parse =}){= else =}{= kinds[f.kind].parse =}(&form.{= f.name =}){= end =}.err()),
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= form =}"
+at     = "before marker // parsed"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+{= f.name =}: {= if f.optional =}form::optional(&form.{= f.name =}, {= kinds[f.kind].parse =}){= else =}{= kinds[f.kind].parse =}(&form.{= f.name =}){= end =}.ok()?,
+{= end =}
+{= end =}"""
+
+# The form test's good and bad forms.
+[[edits]]
+insert = "{= form_test =}"
+at     = "before marker // good fields"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+{= f.name =}: "{= kinds[f.kind].typed =}".to_string(),
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= form_test =}"
+at     = "before marker // bad fields"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+{= f.name =}: "{= kinds[f.kind].bad =}".to_string(),
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= form_test =}"
+at     = "before marker // fallible"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" and f.kind != "text" or f.kind == "text" and not f.optional =}
+"{= f.name =}",
+{= end =}
+{= end =}"""
+
+# The templates: a cell of the form row, of the row, and a heading of the index page.
+[[edits]]
+insert = "{= form_html =}"
+at     = "before marker <!-- fields end -->"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+<td>
+  {= if f.kind == "bool" =}
+  {% call field::checkbox(form_id, "{= f.name =}", "{= f.name|sentence =}", form.{= f.name =}, errors) %}{% endcall %}
+  {= elif f.kind == "text" and f.name == "notes" or f.kind == "text" and f.name == "description" =}
+  {% call field::textarea(form_id, "{= f.name =}", "{= f.name|sentence =}", form.{= f.name =}, errors) %}{% endcall %}
+  {= else =}
+  {% call field::control(form_id, "{= f.name =}", "{= f.name|sentence =}", "{= kinds[f.kind].input =}", form.{= f.name =}, errors) %}{% endcall %}
+  {= end =}
+</td>
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= row_html =}"
+at     = "before marker <!-- cells end -->"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+<td>{{ crate::shared::cell::text({= model_ =}.{= f.name =}) }}</td>
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= index_html =}"
+at     = "before marker <!-- headers end -->"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+<th>{= f.name|sentence =}</th>
+{= end =}
+{= end =}"""

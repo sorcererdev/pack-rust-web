@@ -1,0 +1,150 @@
+//! {= model|sentence =}: one of a person's {= plural|words =}.
+
+use time::OffsetDateTime;
+
+use crate::features::accounts::domain::user::UserId;
+{= for f in fields =}
+{= if f.kind == "ref" and f.target =}
+use crate::features::{= f.target =}::domain::{= f.name =}::{= f.name|pascal =}Id;
+{= end =}
+{= end =}
+use crate::shared::form::FieldErrors;
+{= for f in fields =}
+{= if f.kind == "ref" and not f.target =}
+
+compile_error!("`{= f.name =}:ref` needs the table it refers to: write {= f.name =}:ref:<plural>, such as {= f.name =}:ref:{= f.name =}s");
+{= elif f.kind != "ref" and f.target =}
+
+compile_error!("`{= f.name =}:{= f.kind =}:{= f.target =}`: only a ref takes a table after its kind");
+{= end =}
+{= end =}
+
+crate::id_newtype!({= Model =}Id);
+
+/// One of a person's {= plural|words =}.
+#[derive(Debug, Clone, PartialEq)]
+pub struct {= Model =} {
+    pub id: {= Model =}Id,
+    pub user_id: UserId,
+    {= for f in fields =}
+    pub {= f.name =}{= kinds[f.kind].suffix =}: {= if f.optional =}Option<{= end =}{= if f.kind == "ref" =}{= f.name|pascal =}Id{= else =}{= kinds[f.kind].rust =}{= end =}{= if f.optional =}>{= end =},
+    {= end =}
+    pub created_at: OffsetDateTime,
+    pub updated_at: OffsetDateTime,
+}
+
+/// What a person gives to make a {= model|words =} or to change one: every field but the id, the
+/// owner and the times.
+#[derive(Debug, Clone, PartialEq)]
+pub struct {= Model =}Input {
+    {= for f in fields =}
+    pub {= f.name =}{= kinds[f.kind].suffix =}: {= if f.optional =}Option<{= end =}{= if f.kind == "ref" =}{= f.name|pascal =}Id{= else =}{= kinds[f.kind].rust =}{= end =}{= if f.optional =}>{= end =},
+    {= end =}
+}
+
+impl {= Model =} {
+    /// A new {= model|words =} of `user`'s, made at `now`, when `input` keeps the rules: every
+    /// required text filled in, and what `invariants` adds. Otherwise every message, field by
+    /// field.
+    ///
+    /// Example: with a required text left as spaces, the error has `Fill this in` for it.
+    pub fn new(
+        user: UserId,
+        input: {= Model =}Input,
+        now: OffsetDateTime,
+    ) -> Result<{= Model =}, FieldErrors> {
+        let input = checked(input)?;
+        Ok({= Model =}::from_parts({= Model =}Id::new(), user, input, now, now))
+    }
+
+    /// This {= model|words =} with `input`'s values, changed at `now`, under the same rules as
+    /// `new`. The id, the owner and the time it was made stay.
+    pub fn update(
+        self,
+        input: {= Model =}Input,
+        now: OffsetDateTime,
+    ) -> Result<{= Model =}, FieldErrors> {
+        let input = checked(input)?;
+        Ok({= Model =}::from_parts(
+            self.id,
+            self.user_id,
+            input,
+            self.created_at,
+            now,
+        ))
+    }
+
+    /// The input that makes this {= model|words =} again: what its edit form starts from.
+    pub fn as_input(&self) -> {= Model =}Input {
+        {= Model =}Input {
+            {= for f in fields =}
+            {= f.name =}{= kinds[f.kind].suffix =}: self.{= f.name =}{= kinds[f.kind].suffix =}{= if f.kind == "text" =}.clone(){= end =},
+            {= end =}
+            // input fields
+        }
+    }
+
+    /// How a list or a `<select>` names this {= model|words =}: its first field, as text (empty
+    /// when that field is). Change it to what reads best.
+    pub fn label(&self) -> String {
+        {= for f in fields =}
+        {= if loop.first =}
+        {= if f.kind == "text" and f.optional =}
+        self.{= f.name =}.clone().unwrap_or_default()
+        {= elif f.kind == "text" =}
+        self.{= f.name =}.clone()
+        {= elif f.optional =}
+        self.{= f.name =}{= kinds[f.kind].suffix =}
+            .map(|value| value.to_string())
+            .unwrap_or_default()
+        {= else =}
+        self.{= f.name =}{= kinds[f.kind].suffix =}.to_string()
+        {= end =}
+        {= end =}
+        {= end =}
+    }
+
+    /// The one place a {= model|words =} is put together from its parts.
+    fn from_parts(
+        id: {= Model =}Id,
+        user_id: UserId,
+        input: {= Model =}Input,
+        created_at: OffsetDateTime,
+        updated_at: OffsetDateTime,
+    ) -> {= Model =} {
+        {= Model =} {
+            id,
+            user_id,
+            {= for f in fields =}
+            {= f.name =}{= kinds[f.kind].suffix =}: input.{= f.name =}{= kinds[f.kind].suffix =},
+            {= end =}
+            // fields
+            created_at,
+            updated_at,
+        }
+    }
+}
+
+/// `input` when it keeps the rules: each required text filled in, and `invariants`. Otherwise
+/// every message.
+fn checked(input: {= Model =}Input) -> Result<{= Model =}Input, FieldErrors> {
+    let errors = invariants(&input);
+    {= for f in fields =}
+    {= if f.kind == "text" and not f.optional =}
+    let errors = errors.with_when(input.{= f.name =}.trim().is_empty(), "{= f.name =}", "Fill this in");
+    {= end =}
+    {= end =}
+    // checks
+    errors.or_ok(input)
+}
+
+/// The rules a {= model|words =} keeps beyond "filled in", as messages per field; none when it
+/// keeps them. A rule that needs other rows (a name unique to the person) belongs to the
+/// repository, through `RepoError::Conflict`, and the use case that turns it into a message.
+fn invariants(input: &{= Model =}Input) -> FieldErrors {
+    {= ? invariants: block | the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default() =}
+}
+
+#[cfg(test)]
+#[path = "{= model_ =}_test.rs"]
+mod tests;

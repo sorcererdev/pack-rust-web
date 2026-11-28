@@ -1,0 +1,158 @@
+//! The {= model|words =} form: what the browser sends, read into a `{= Model =}Input` with a
+//! message for every field that does not read, and the form drawn as a table row.
+
+use askama::Template;
+use askama_web::WebTemplate;
+use serde::Deserialize;
+
+use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =};
+use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =}Id;
+use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =}Input;
+{= for f in fields =}
+{= if f.kind == "ref" and f.target =}
+use crate::features::{= f.target =}::domain::{= f.name =}::{= f.name|pascal =}Id;
+{= end =}
+{= end =}
+use crate::shared::form::{self, FieldErrors};
+
+/// The form as the browser sends it: every field as text. An unticked checkbox sends nothing,
+/// so a field that is not sent is empty.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct {= Model =}Form {
+    {= for f in fields =}
+    pub {= f.name =}{= kinds[f.kind].suffix =}: String,
+    {= end =}
+}
+
+impl TryFrom<{= Model =}Form> for {= Model =}Input {
+    type Error = FieldErrors;
+
+    /// Every field read; when any does not read, the message of each one that does not.
+    fn try_from(form: {= Model =}Form) -> Result<{= Model =}Input, FieldErrors> {
+        let errors = problems(&form);
+        match parsed(&form) {
+            Some(input) if errors.is_empty() => Ok(input),
+            _ => Err(errors),
+        }
+    }
+}
+
+impl From<&{= Model =}> for {= Model =}Form {
+    /// The form filled in with a stored {= model|words =}: where editing it starts.
+    fn from({= model_ =}: &{= Model =}) -> {= Model =}Form {
+        {= Model =}Form {
+            {= for f in fields =}
+            {= f.name =}{= kinds[f.kind].suffix =}: {= if f.optional =}form::shown_optional(&{= model_ =}.{= f.name =}{= kinds[f.kind].suffix =}, {= kinds[f.kind].show =}){= else =}{= kinds[f.kind].show =}(&{= model_ =}.{= f.name =}{= kinds[f.kind].suffix =}){= end =},
+            {= end =}
+            // shown
+        }
+    }
+}
+
+impl {= Model =}Form {
+    /// The form as the browser would send it, field name and text: what a route test posts.
+    #[cfg(test)]
+    pub fn pairs(&self) -> Vec<(&'static str, String)> {
+        vec![
+            {= for f in fields =}
+            ("{= f.name =}{= kinds[f.kind].suffix =}", self.{= f.name =}{= kinds[f.kind].suffix =}.clone()),
+            {= end =}
+            // pairs
+        ]
+    }
+}
+
+/// Each field that does not read, with its message.
+fn problems(form: &{= Model =}Form) -> FieldErrors {
+    FieldErrors::from_problems([
+        {= for f in fields =}
+        ("{= f.name =}{= kinds[f.kind].suffix =}", {= if f.optional =}form::optional(&form.{= f.name =}{= kinds[f.kind].suffix =}, {= end =}{= if f.kind == "ref" =}form::id::<{= f.name|pascal =}Id>{= else =}{= kinds[f.kind].parse =}{= end =}{= if f.optional =}){= else =}(&form.{= f.name =}{= kinds[f.kind].suffix =}){= end =}.err()),
+        {= end =}
+        // problems
+    ])
+}
+
+/// The input, when every field reads.
+fn parsed(form: &{= Model =}Form) -> Option<{= Model =}Input> {
+    Some({= Model =}Input {
+        {= for f in fields =}
+        {= f.name =}{= kinds[f.kind].suffix =}: {= if f.optional =}form::optional(&form.{= f.name =}{= kinds[f.kind].suffix =}, {= end =}{= if f.kind == "ref" =}form::id::<{= f.name|pascal =}Id>{= else =}{= kinds[f.kind].parse =}{= end =}{= if f.optional =}){= else =}(&form.{= f.name =}{= kinds[f.kind].suffix =}){= end =}.ok()?,
+        {= end =}
+        // parsed
+    })
+}
+
+/// The choices the form's `<select>`s offer: the person's own rows, one list per reference.
+#[derive(Debug, Clone, Default)]
+pub struct {= Model =}FormOptions {
+    {= for f in fields =}
+    {= if f.kind == "ref" =}
+    pub {= f.name =}: crate::shared::form::Choices,
+    {= end =}
+    {= end =}
+}
+
+/// The form as a table row: blank to add a {= model|words =}, filled in to edit one, with each
+/// field's messages after a try that did not read.
+#[derive(Template, WebTemplate)]
+#[template(path = "{= path =}")]
+pub struct {= Model =}FormRow {
+    pub form: {= Model =}Form,
+    pub errors: FieldErrors,
+    /// Where it sends: the list's address to add, the row's address to edit.
+    pub action: String,
+    /// `post` to add, `put` to edit.
+    pub method: &'static str,
+    pub options: {= Model =}FormOptions,
+    /// The row's element id: `{= model|kebab =}-new`, or the edited row's own, so the swap keeps it.
+    pub row_id: String,
+    /// The id of the row's `<form>`, which each of its inputs names.
+    pub form_id: String,
+}
+
+impl {= Model =}FormRow {
+    /// The blank form that adds a {= model|words =}, sent to `action`, the list's address.
+    pub fn to_add(action: &str, options: {= Model =}FormOptions) -> {= Model =}FormRow {
+        {= Model =}FormRow::drawn(
+            {= Model =}Form::default(),
+            action,
+            "post",
+            options,
+            "{= model|kebab =}-new".to_string(),
+        )
+    }
+
+    /// The form that edits the {= model|words =} `id`, filled in with `form`, sent to `action`, the
+    /// row's address.
+    pub fn to_edit(
+        id: {= Model =}Id,
+        form: {= Model =}Form,
+        action: &str,
+        options: {= Model =}FormOptions,
+    ) -> {= Model =}FormRow {
+        {= Model =}FormRow::drawn(form, action, "put", options, format!("{= model|kebab =}-{id}"))
+    }
+
+    fn drawn(
+        form: {= Model =}Form,
+        action: &str,
+        method: &'static str,
+        options: {= Model =}FormOptions,
+        row_id: String,
+    ) -> {= Model =}FormRow {
+        {= Model =}FormRow {
+            form,
+            errors: FieldErrors::default(),
+            action: action.to_string(),
+            method,
+            options,
+            form_id: format!("{row_id}-form"),
+            row_id,
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "{= model_ =}_form_test.rs"]
+mod tests;

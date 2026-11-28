@@ -1,0 +1,36 @@
+//! Where a person's {= plural|words =} are kept.
+
+use async_trait::async_trait;
+
+use crate::features::accounts::domain::user::UserId;
+use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =};
+use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =}Id;
+use crate::shared::repo::RepoError;
+
+/// A person's {= plural|words =}: every method reads or writes the rows of one user only.
+/// `Sqlite{= Model =}Repo` keeps them in SQLite; a use case takes it as `&dyn {= Model =}Repo`.
+#[async_trait]
+pub trait {= Model =}Repo: Send + Sync {
+    /// The user's {= plural|words =}, newest first: at most `limit` of them, after skipping
+    /// `offset`.
+    async fn list(
+        &self,
+        user: &UserId,
+        limit: u32,
+        offset: u32,
+    ) -> Result<Vec<{= Model =}>, RepoError>;
+
+    /// The user's {= model|words =} with this id; `None` when there is none, or it is another
+    /// person's.
+    async fn get(&self, user: &UserId, id: {= Model =}Id) -> Result<Option<{= Model =}>, RepoError>;
+
+    /// Keeps a new {= model|words =} of the user's.
+    async fn insert(&self, user: &UserId, {= model_ =}: &{= Model =}) -> Result<(), RepoError>;
+
+    /// Writes the {= model|words =}'s fields over the stored row; `false` when the user has no
+    /// row with its id (nothing is written).
+    async fn update(&self, user: &UserId, {= model_ =}: &{= Model =}) -> Result<bool, RepoError>;
+
+    /// Removes the user's {= model|words =} with this id; `false` when there was none.
+    async fn delete(&self, user: &UserId, id: {= Model =}Id) -> Result<bool, RepoError>;
+}

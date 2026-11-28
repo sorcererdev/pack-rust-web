@@ -1,0 +1,29 @@
+{# The weigh in form as a table row: each field in its cell, and the form element the fields belong to in the last one. A component: it never extends the layout. #}
+{% import "shared/components/field.html" as field %}
+<tr id="{{ row_id }}">
+  <td>
+    {% call field::control(form_id, "measured_on", "Measured on", "date", form.measured_on, errors) %}{% endcall %}
+  </td>
+  <td>
+    {% call field::control(form_id, "kg", "Kg", "decimal", form.kg, errors) %}{% endcall %}
+  </td>
+  <td>
+    {% call field::control(form_id, "note", "Note", "text", form.note, errors) %}{% endcall %}
+  </td>
+  <td>
+    {% call field::checkbox(form_id, "fasted", "Fasted", form.fasted, errors) %}{% endcall %}
+  </td>
+  <!-- fields end -->
+  <td>
+    {% if method == "put" %}
+    <form id="{{ form_id }}" hx-put="{{ action }}" hx-target="closest tr" hx-swap="outerHTML">
+      <al-button variant="primary"><button type="submit">Save</button></al-button>
+      <a href="">Cancel</a>
+    </form>
+    {% else %}
+    <form id="{{ form_id }}" method="post" action="{{ action }}" hx-post="{{ action }}" hx-target="closest tr" hx-swap="outerHTML">
+      <al-button variant="primary"><button type="submit">Add</button></al-button>
+    </form>
+    {% endif %}
+  </td>
+</tr>

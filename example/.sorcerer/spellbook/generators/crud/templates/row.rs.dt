@@ -1,0 +1,18 @@
+//! The {= model|words =} row component: one {= model|words =} as a table row, an htmx fragment,
+//! never a whole page.
+
+use askama::Template;
+use askama_web::WebTemplate;
+
+use crate::features::{= feature_ =}::adapters::components::{= model_ =}_form::{= Model =}FormOptions;
+use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =};
+
+/// The field is named like the index page's loop variable, so the page includes the same
+/// template once per row.
+#[derive(Template, WebTemplate)]
+#[template(path = "features/{= feature_ =}/adapters/components/{= model_ =}_row.html")]
+pub struct {= Model =}Row {
+    pub {= model_ =}: {= Model =},
+    /// The form's choices, which name the rows its references point at.
+    pub options: {= Model =}FormOptions,
+}

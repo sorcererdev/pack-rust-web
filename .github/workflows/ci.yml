@@ -20,10 +20,11 @@ jobs:
         with:
           workspaces: ". -> target"
       - name: Install spellbook
-        # TODO: sorcerer 0.5.0 is not released. Switch to `cargo install sorcerer-spellbook --version 0.5.0 --locked`
-        # when it is. 7ded82b is the sorcerer commit with `copy`, `{= timestamp =}`, `[notes]`, `init --pack`,
-        # bare region markers, `[query] exclude` and the CSS `@container` grammar.
-        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 7ded82b sorcerer-spellbook
+        # TODO: the list inputs are not in a released sorcerer. Switch to
+        # `cargo install sorcerer-spellbook --version 0.6.0 --locked` when 0.6.0 is out. 1fc982a is the
+        # sorcerer commit with list inputs, `tables.toml` and `for`/`if` in template bodies (S1), on top
+        # of `copy`, `{= timestamp =}`, `[notes]`, `init --pack`, bare region markers and `[query] exclude`.
+        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 1fc982a sorcerer-spellbook
       - name: Regenerate and check example/
         run: scripts/regenerate.sh
       - name: The committed example/ is up to date

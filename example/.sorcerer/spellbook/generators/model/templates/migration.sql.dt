@@ -1,0 +1,22 @@
+-- {= plural|sentence =}: one row per {= model|words =}, each a person's own. Field columns are
+-- quoted, so a field may be named like an SQL word.
+CREATE TABLE {= plural_ =} (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL REFERENCES users (id),
+    {= for f in fields =}
+    {= if f.kind == "ref" and not f.target =}
+    "{= f.name =}_id" TEXT,
+    {= elif f.kind == "ref" and f.optional =}
+    "{= f.name =}_id" TEXT REFERENCES {= f.target =} (id) ON DELETE SET NULL,
+    {= elif f.kind == "ref" =}
+    "{= f.name =}_id" TEXT NOT NULL REFERENCES {= f.target =} (id) ON DELETE CASCADE,
+    {= elif f.optional =}
+    "{= f.name =}" {= kinds[f.kind].sqlite =},
+    {= else =}
+    "{= f.name =}" {= kinds[f.kind].sqlite =} NOT NULL,
+    {= end =}
+    {= end =}
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX {= plural_ =}_by_user ON {= plural_ =} (user_id);
