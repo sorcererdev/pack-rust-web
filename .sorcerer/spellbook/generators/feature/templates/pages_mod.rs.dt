@@ -1,4 +1,4 @@
 //! The {= feature|words =} pages.
 
-// spellbook:region modules (from {= dir =}/adapters/pages/*.rs; edit .sorcerer/spellbook/regions.toml, not this block)
+// spellbook:region modules
 // spellbook:end modules

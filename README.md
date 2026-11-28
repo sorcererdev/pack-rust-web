@@ -28,7 +28,12 @@ spellbook init --pack https://github.com/sorcererdev/pack-rust-web
 
 That clones the pack, copies its `.sorcerer/` into your project and records where it came from
 (the repository and the commit) in `.sorcerer/pack.toml`. Add `@v0.1.0` (a tag or commit) to pin
-a rev. It needs spellbook 0.5.
+a rev. It needs spellbook 0.5. 0.5.0 is not released yet: until it is, install spellbook from
+git (needs a C compiler; grammars are fetched and compiled the first time they are used):
+
+```sh
+cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 7ded82b sorcerer-spellbook
+```
 
 ## Walkthrough
 
@@ -36,8 +41,7 @@ a rev. It needs spellbook 0.5.
 
 ```sh
 spellbook new app --set app=tracker --set title=Lift   # prints these next steps when it is done
-bash scripts/fetch-al-css.sh   # alder-ui's al.css into static/vendor/, checking its hash
-cp env.example .env
+cp .env.example .env
 cargo test                 # green: accounts, the cross-origin guard, the harness
 cargo run                  # creates data/dev.db, serves http://127.0.0.1:3000; sign up in the browser
 ```
@@ -89,14 +93,18 @@ way to fill them. Then `cargo test`, and `/exercises` adds rows over htmx.
 `scripts/regenerate.sh` rebuilds `example/` from the generators, fills its holes from
 `scripts/exercises.patch`, and runs `cargo test`, `cargo clippy -- -D warnings`, `spellbook
 check`, `spellbook sync --check` and `cargo fmt --check`. CI runs it and fails when the committed
-`example/` differs from what the generators write. It needs spellbook 0.5, `cargo`, `git`, `curl`, `patch`
+`example/` differs from what the generators write. It needs spellbook 0.5 (from git until it is released, see above), a C compiler, `cargo`, `git`, `curl`, `patch`
 and `perl` on the PATH.
 
-`# gap:` comments mark the places the pack works around spellbook today. The vendored htmx and
-alder-ui fonts are copied byte for byte from the app generator's `files/`, with their SHA-256 in
-its `generator.toml`; `scripts/refresh-vendor.sh` re-fetches them at the pinned versions.
-`al.css` is fetched by `scripts/fetch-al-css.sh` instead, because a copied `.css` is parse-checked
-and spellbook's CSS grammar rejects its `@container anchored(...)`. Migrations are named with
-`{= timestamp =}`. `regenerate.sh` builds the app in a temporary folder (inside the pack it would
-find the pack's own `.sorcerer/`) and installs the pack with `init --pack` from this checkout, so
-commit changes under `.sorcerer/` before running it.
+`# gap:` comments mark the places the pack works around spellbook today; one is left: the
+generators have no `if` or `for`, so conditional lines and repeats are written as separate
+templates or stay holes (sorcerer's S1). The vendored htmx, `al.css` and the alder-ui fonts are
+copied byte for byte from the app generator's `files/`, with their SHA-256 in its
+`generator.toml`; `scripts/refresh-vendor.sh` re-fetches them at the pinned versions. Migrations
+are named with `{= timestamp =}`. `regenerate.sh` builds the app in a temporary folder (inside the
+pack it would find the pack's own `.sorcerer/`) and installs the pack with `init --pack` from this
+checkout, so commit changes under `.sorcerer/` before running it.
+
+## License
+
+Apache-2.0, the same as sorcerer. See `LICENSE`.

@@ -22,10 +22,10 @@ prompt = "The port it takes (one of the feature's ports/)"
 glob  = "src/features/*/adapters"
 value = "parent folder"
 
-# gap: a [query] has no `exclude`, so the glob spells out "not mod".
 [query.ports]
-glob  = "src/features/{= feature|snake =}/ports/{[!m]*,m[!o]*,mo[!d]*,mod?*}.rs"
-value = "stem"
+glob    = "src/features/{= feature|snake =}/ports/*.rs"
+exclude = ["src/features/{= feature|snake =}/ports/mod.rs"]
+value   = "stem"
 
 [derive]
 Port     = "{= port|pascal =}"

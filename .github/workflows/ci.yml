@@ -20,8 +20,10 @@ jobs:
         with:
           workspaces: ". -> target"
       - name: Install spellbook
-        # 0.5.0 is the first release with `copy`, `{= timestamp =}`, `[notes]` and `init --pack`.
-        run: cargo install sorcerer-spellbook --version 0.5.0 --locked
+        # TODO: sorcerer 0.5.0 is not released. Switch to `cargo install sorcerer-spellbook --version 0.5.0 --locked`
+        # when it is. 7ded82b is the sorcerer commit with `copy`, `{= timestamp =}`, `[notes]`, `init --pack`,
+        # bare region markers, `[query] exclude` and the CSS `@container` grammar.
+        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 7ded82b sorcerer-spellbook
       - name: Regenerate and check example/
         run: scripts/regenerate.sh
       - name: The committed example/ is up to date

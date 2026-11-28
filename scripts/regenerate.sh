@@ -51,7 +51,6 @@ step spellbook init --pack "$pack"
 rm -f .sorcerer/pack.toml
 # The timestamps are fixed so the example is the same each run.
 step spellbook new app --set app=tracker --set title=Lift --set timestamp=20261127000000
-step bash scripts/fetch-al-css.sh
 
 # Walkthrough step 1: an exercises feature from the granular generators.
 step spellbook new feature --set feature=exercises

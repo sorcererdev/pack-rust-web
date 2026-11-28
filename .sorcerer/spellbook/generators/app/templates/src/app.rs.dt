@@ -36,7 +36,7 @@ pub fn state(pool: &SqlitePool, clock: Arc<dyn Clock>) -> AppState {
 /// Example: `build(state, sessions)` serves `GET /` (the home page) and `GET /static/app.css`.
 pub fn build(state: AppState, sessions: SessionManagerLayer<SqliteStore>) -> Router {
     Router::new()
-        // spellbook:region routes (from src/features/*/mod.rs; edit .sorcerer/spellbook/regions.toml, not this block)
+        // spellbook:region routes
         // spellbook:end routes
         .route("/", get(home::show))
         .nest_service("/static", ServeDir::new("static"))

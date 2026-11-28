@@ -10,9 +10,10 @@ Tier 1: the scaffold and the granular generators.
 - `regions.toml` (module lists and the router list), `rules.toml` (18 rules, fixes for ports, the
   clock and unwrap), `scry.toml`, `config.toml`, `notes/conventions.md`.
 - `example/`, regenerated and checked by `scripts/regenerate.sh` (accounts and an exercises feature).
-- Built against spellbook 0.5: htmx and the alder-ui fonts are `copy` edits from the app
-  generator's `files/` (`scripts/refresh-vendor.sh` refreshes them); migrations are named with
-  `{= timestamp =}` (the `migration` generator has no `version` input any more); the app's next
-  steps are `[notes] after`; the pack installs with `spellbook init --pack`; askama's `{{ }}` is
-  written plainly in the templates. `al.css` is still fetched by `scripts/fetch-al-css.sh`: a
-  copied `.css` is parse-checked and the CSS grammar rejects its `@container anchored(...)`.
+- Built against sorcerer main 7ded82b (spellbook 0.5 once released): htmx, `al.css` and the
+  alder-ui fonts are `copy` edits from the app generator's `files/` (`scripts/refresh-vendor.sh`
+  refreshes them; `fetch-al-css.sh` is gone); migrations are named with `{= timestamp =}`; the
+  app's next steps are `[notes] after`; the pack installs with `spellbook init --pack`; askama's
+  `{{ }}` is written plainly; `.env.example` is a generated file; region markers are written bare
+  (`// spellbook:region NAME`); the port queries use `exclude` for `mod.rs`.
+- Apache-2.0 LICENSE.
