@@ -261,7 +261,6 @@ async fn page_2_of_workouts_shows_the_rows_after_the_first_page() {
         "{second}"
     );
 }
-
 #[tokio::test]
 async fn show_workout_answers() {
     let app = TestApp::new()

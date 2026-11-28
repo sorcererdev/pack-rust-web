@@ -18,7 +18,7 @@ pub struct WorkoutShowPage {
     pub set_form: SetFormRow,
 }
 
-/// The form that adds a set on this page, posting to `/sets`: its
+/// The form that adds sets on this page, posting to `/sets`: its
 /// workout is `workout`, filled in already, and after each add the person
 /// comes back to `here`, this page's own path.
 ///

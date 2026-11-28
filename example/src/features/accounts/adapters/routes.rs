@@ -29,6 +29,7 @@ mod tests;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
+        // routes
         .route("/account", get(show_account))
         .route("/log-out", post(log_out))
         .route("/log-in", get(show_log_in).post(submit_log_in))

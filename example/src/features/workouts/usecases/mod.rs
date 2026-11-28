@@ -7,7 +7,6 @@ pub mod delete_set;
 pub mod delete_workout;
 pub mod find_set;
 pub mod find_workout;
-pub mod get_workout;
 pub mod list_sets;
 pub mod list_workouts;
 pub mod set_form_choices;

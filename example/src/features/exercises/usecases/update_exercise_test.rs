@@ -61,8 +61,8 @@ async fn update_exercise_of_another_person_is_not_found() {
     assert_eq!(repo.get(&user.id, stored.id).await.unwrap(), Some(stored));
 }
 
-/// Changing a exercise's name to one another of the person's
-/// exercises has is refused on it, and the row stays as it was.
+/// Changing the name of one of a person's exercises to the name of
+/// another is refused on it, and the row stays as it was.
 #[tokio::test]
 async fn update_exercise_refuses_a_name_the_person_has_used() {
     let pool = db::in_memory().await;

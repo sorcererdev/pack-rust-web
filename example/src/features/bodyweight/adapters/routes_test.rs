@@ -257,7 +257,6 @@ async fn page_2_of_bodyweight_shows_the_rows_after_the_first_page() {
         "{second}"
     );
 }
-
 #[tokio::test]
 async fn show_weight_trend_answers() {
     let app = TestApp::new()
@@ -265,15 +264,8 @@ async fn show_weight_trend_answers() {
         .signed_up_as("someone@example.test")
         .await;
 
-    let response = app
-        .request("GET", &crate::shared::test::fill_path("/bodyweight/trend"))
-        .await;
+    let response = app.get("/bodyweight/trend").await;
 
-    // A path's {id} is a fresh one that no row has, so 404 is an answer; 400 and 5xx are not.
-    assert!(
-        response.status != 400 && response.status < 500,
-        "{} {}",
-        response.status,
-        response.body
-    );
+    assert_eq!(response.status, 200, "{}", response.body);
+    assert!(response.body.contains("<html"), "{}", response.body);
 }

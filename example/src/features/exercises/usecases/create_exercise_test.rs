@@ -62,7 +62,7 @@ async fn create_exercise_refuses_a_name_the_person_has_used() {
     assert_eq!(errors.for_field("name"), [crate::shared::form::TAKEN]);
 }
 
-/// Two people may each have a exercise with the same name.
+/// Two people may each have exercises with the same name.
 #[tokio::test]
 async fn create_exercise_takes_a_name_another_person_has() {
     let pool = db::in_memory().await;
