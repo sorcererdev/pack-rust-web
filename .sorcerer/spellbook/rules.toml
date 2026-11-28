@@ -197,7 +197,7 @@ why      = "Without its marker, `spellbook new add-field` stops on this file: a 
 [rules.markers-kept-in-templates]
 files    = "src/features/{feature}/adapters/**.html"
 match    = { any = [
-  { kind = "document", regex = "import \"shared/components/field.html\"", not = { regex = "<!-- fields end -->" } },
+  { kind = "document", regex = "id=\"\\{\\{ row_id \\}\\}\"", not = { regex = "<!-- fields end -->" } },
   { kind = "document", regex = "hx-delete=", not = { regex = "<!-- cells end -->" } },
   { kind = "document", regex = "_row.html\" %\\}", not = { regex = "<!-- headers end -->" } },
 ] }

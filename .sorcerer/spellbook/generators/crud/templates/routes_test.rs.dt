@@ -37,7 +37,7 @@ async fn the_{= plural_ =}_page_shows_the_persons_{= plural_ =}() {
 }
 
 #[tokio::test]
-async fn adding_a_{= model_ =}_by_htmx_answers_a_blank_form_and_its_row() {
+async fn sending_the_{= model_ =}_form_by_htmx_answers_a_blank_form_and_the_new_row() {
     let app = TestApp::new().await.signed_up_as("ana@example.test").await;
     let (app, form) = with_a_good_{= model_ =}_form(app).await;
 
@@ -53,7 +53,7 @@ async fn adding_a_{= model_ =}_by_htmx_answers_a_blank_form_and_its_row() {
 }
 
 #[tokio::test]
-async fn adding_a_{= model_ =}_without_htmx_goes_back_to_the_list() {
+async fn sending_the_{= model_ =}_form_without_htmx_goes_back_to_the_list() {
     let app = TestApp::new().await.signed_up_as("ana@example.test").await;
     let (app, form) = with_a_good_{= model_ =}_form(app).await;
 
@@ -67,7 +67,7 @@ async fn adding_a_{= model_ =}_without_htmx_goes_back_to_the_list() {
 {= if f.kind != "text" or not f.optional =}
 
 #[tokio::test]
-async fn a_{= model_ =}_with_a_bad_{= f.name =}_comes_back_with_its_message() {
+async fn the_{= model_ =}_form_with_a_bad_{= f.name =}_comes_back_with_its_message() {
     let app = TestApp::new().await.signed_up_as("ana@example.test").await;
     let (app, form) = with_a_good_{= model_ =}_form(app).await;
     let form = crate::shared::test::with_field(form, "{= f.name =}{= kinds[f.kind].suffix =}", "{= kinds[f.kind].bad =}");
@@ -85,7 +85,7 @@ async fn a_{= model_ =}_with_a_bad_{= f.name =}_comes_back_with_its_message() {
 {= if f.kind == "ref" =}
 
 #[tokio::test]
-async fn a_{= model_ =}_naming_another_persons_{= f.name =}_is_refused() {
+async fn the_{= model_ =}_form_naming_another_persons_{= f.name =}_is_refused() {
     let ana = TestApp::new().await.signed_up_as("ana@example.test").await;
     let theirs = crate::features::{= f.target =}::adapters::sqlite_{= f.name =}_repo::sample(&ana.pool, &ana.user_id())
         .await
@@ -120,7 +120,7 @@ async fn another_persons_{= model_ =}_is_not_found() {
 }
 
 #[tokio::test]
-async fn editing_a_{= model_ =}_in_place_saves_it() {
+async fn editing_{= model_ =}_rows_in_place_saves_them() {
     let app = TestApp::new().await.signed_up_as("ana@example.test").await;
     let stored = sqlite_{= model_ =}_repo::sample(&app.pool, &app.user_id())
         .await
@@ -141,7 +141,7 @@ async fn editing_a_{= model_ =}_in_place_saves_it() {
 }
 
 #[tokio::test]
-async fn deleting_a_{= model_ =}_removes_it() {
+async fn deleting_{= model_ =}_rows_removes_them() {
     let app = TestApp::new().await.signed_up_as("ana@example.test").await;
     let stored = sqlite_{= model_ =}_repo::sample(&app.pool, &app.user_id())
         .await
