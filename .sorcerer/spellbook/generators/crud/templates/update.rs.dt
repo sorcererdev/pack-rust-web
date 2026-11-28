@@ -4,14 +4,15 @@ use crate::features::accounts::domain::user::UserId;
 use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =};
 use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =}Id;
 use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =}Input;
+use crate::features::{= feature_ =}::domain::{= model_ =}::UNIQUE;
 use crate::features::{= feature_ =}::ports::{= model_ =}_repo::{= Model =}Repo;
 {= for f in fields =}
-{= if f.kind == "ref" and f.target =}
-use crate::features::{= f.target =}::ports::{= f.name =}_repo::{= f.name|pascal =}Repo;
+{= if f.kind == "ref" and f.extra =}
+use crate::features::{= f.extra =}::ports::{= f.name =}_repo::{= f.name|pascal =}Repo;
 {= end =}
 {= end =}
 use crate::shared::clock::Clock;
-use crate::shared::form::FieldErrors;
+use crate::shared::form::{FieldErrors, conflict_errors};
 use crate::shared::repo::RepoError;
 
 #[derive(Debug, thiserror::Error)]
@@ -28,7 +29,7 @@ pub enum Update{= Model =}Error {
 
 /// `user`'s {= model|words =} `id` with `input`'s values, stored and returned. Another person's
 /// id is `NotFound`, before anything else is looked at; each reference must be one of the
-/// person's own rows, as when it was made.
+/// person's own rows, and each unique field's value free, as when it was made.
 pub async fn update_{= model_ =}(
     {= model_ =}_repo: &dyn {= Model =}Repo,
     {= for f in fields =}
@@ -61,10 +62,26 @@ pub async fn update_{= model_ =}(
     let updated = errors
         .combined(current.update(input, clock.now()))
         .map_err(Update{= Model =}Error::Invalid)?;
-    if {= model_ =}_repo.update(user, &updated).await? {
+    if {= model_ =}_repo
+        .update(user, &updated)
+        .await
+        .map_err(refused)?
+    {
         Ok(updated)
     } else {
         Err(Update{= Model =}Error::NotFound)
+    }
+}
+
+/// The repository's error as this use case's: a unique field's value another of the person's
+/// {= plural|words =} has is a message on that field; any other error stays a storage error.
+fn refused(error: RepoError) -> Update{= Model =}Error {
+    match error {
+        RepoError::Conflict(columns) => match conflict_errors(&columns, UNIQUE) {
+            Some(errors) => Update{= Model =}Error::Invalid(errors),
+            None => Update{= Model =}Error::Repo(RepoError::Conflict(columns)),
+        },
+        error => Update{= Model =}Error::Repo(error),
     }
 }
 

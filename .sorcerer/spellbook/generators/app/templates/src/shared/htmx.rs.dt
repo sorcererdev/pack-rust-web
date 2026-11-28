@@ -60,3 +60,22 @@ pub fn fragments(
         .map_err(|error| AppError::Internal(error.to_string()))?;
     Ok(Html(html).into_response())
 }
+
+/// `to` when it is a path on this site, safe to send the browser to: it starts with exactly one
+/// `/`, and holds no `\`, no control character and no encoded slash. Anything else is `None`,
+/// so a form field such as `return_to` can never send a person to another site.
+///
+/// Example: `local_path("/workouts/7")` is `Some("/workouts/7")`; `local_path("//evil.example")`,
+/// `local_path("https://evil.example")` and `local_path("")` are `None`.
+pub fn local_path(to: &str) -> Option<&str> {
+    let lowered = to.to_ascii_lowercase();
+    let on_this_site = to.starts_with('/') && !to.starts_with("//");
+    let unsafe_character = to.contains('\\') || to.chars().any(char::is_control);
+    // Browsers read `\` as `/`, and a decoded `%2F` or `%5C` would make `//`.
+    let encoded_slash = lowered.contains("%2f") || lowered.contains("%5c");
+    (on_this_site && !unsafe_character && !encoded_slash).then_some(to)
+}
+
+#[cfg(test)]
+#[path = "htmx_test.rs"]
+mod tests;

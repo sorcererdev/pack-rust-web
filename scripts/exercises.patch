@@ -1,12 +1,3 @@
-diff --git a/migrations/20261127000150_exercise_names_unique.sql b/migrations/20261127000150_exercise_names_unique.sql
-new file mode 100644
-index 0000000..535f8f6
---- /dev/null
-+++ b/migrations/20261127000150_exercise_names_unique.sql
-@@ -0,0 +1,3 @@
-+-- A person names each exercise once: create_exercise and update_exercise turn the conflict into
-+-- a message on the name.
-+CREATE UNIQUE INDEX exercises_name_per_person ON exercises (user_id, "name");
 diff --git a/src/features/bodyweight/adapters/pages/bodyweight_trend.html b/src/features/bodyweight/adapters/pages/bodyweight_trend.html
 index cc07a32..8f5daf6 100644
 --- a/src/features/bodyweight/adapters/pages/bodyweight_trend.html
@@ -42,7 +33,7 @@ index 6d16131..f6f7d17 100644
 +    pub chart: LineChart,
  }
 diff --git a/src/features/bodyweight/adapters/routes.rs b/src/features/bodyweight/adapters/routes.rs
-index 5b7227d..55a7efb 100644
+index 4a86e4d..98daf48 100644
 --- a/src/features/bodyweight/adapters/routes.rs
 +++ b/src/features/bodyweight/adapters/routes.rs
 @@ -15,6 +15,11 @@ use axum::routing::put;
@@ -57,7 +48,7 @@ index 5b7227d..55a7efb 100644
  use crate::features::bodyweight::adapters::components::weigh_in_form::WeighInFormOptions;
  use crate::features::bodyweight::adapters::components::weigh_in_form::WeighInFormRow;
  use crate::features::bodyweight::adapters::components::weigh_in_row::WeighInRow;
-@@ -245,7 +250,23 @@ async fn show_weight_trend(
+@@ -250,7 +255,23 @@ async fn show_weight_trend(
      State(state): State<AppState>,
      user: CurrentUser,
      layout: Layout,
@@ -84,12 +75,12 @@ index 5b7227d..55a7efb 100644
 +    }
  }
 diff --git a/src/features/bodyweight/domain/weigh_in.rs b/src/features/bodyweight/domain/weigh_in.rs
-index 96a4bbe..fe2e7f8 100644
+index 3ab967e..54e6d78 100644
 --- a/src/features/bodyweight/domain/weigh_in.rs
 +++ b/src/features/bodyweight/domain/weigh_in.rs
-@@ -114,7 +114,7 @@ fn checked(input: WeighInInput) -> Result<WeighInInput, FieldErrors> {
- /// keeps them. A rule that needs other rows (a name unique to the person) belongs to the
- /// repository, through `RepoError::Conflict`, and the use case that turns it into a message.
+@@ -125,7 +125,7 @@ fn checked(input: WeighInInput) -> Result<WeighInInput, FieldErrors> {
+ /// a field written `name:text:unique` (or `spellbook new add-unique` for a model already made),
+ /// kept by the database and listed in `UNIQUE`.
  fn invariants(input: &WeighInInput) -> FieldErrors {
 -    todo!("hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()")
 +    FieldErrors::default().with_when(input.kg <= 0.0, "kg", "More than 0")
@@ -193,26 +184,22 @@ index af192c5..8585c5e 100644
 +    assert_eq!(series.unwrap(), vec![(recent.measured_on, recent.kg)]);
  }
 diff --git a/src/features/exercises/domain/exercise.rs b/src/features/exercises/domain/exercise.rs
-index 6f6e1bb..99b0828 100644
+index 8abc780..ad02a64 100644
 --- a/src/features/exercises/domain/exercise.rs
 +++ b/src/features/exercises/domain/exercise.rs
-@@ -7,6 +7,13 @@ use crate::shared::form::FieldErrors;
- 
- crate::id_newtype!(ExerciseId);
+@@ -18,6 +18,9 @@ pub const UNIQUE: &[&str] = &[
+     // unique fields
+ ];
  
 +/// The longest name accepted.
 +pub const LONGEST_NAME: usize = 80;
 +
-+/// The message for a name the person has given another exercise already: names are unique to
-+/// each person (a unique index; the use cases turn its conflict into this message).
-+pub const NAME_TAKEN: &str = "You have an exercise by that name";
-+
  /// One of a person's exercises.
  #[derive(Debug, Clone, PartialEq)]
  pub struct Exercise {
-@@ -110,7 +117,11 @@ fn checked(input: ExerciseInput) -> Result<ExerciseInput, FieldErrors> {
- /// keeps them. A rule that needs other rows (a name unique to the person) belongs to the
- /// repository, through `RepoError::Conflict`, and the use case that turns it into a message.
+@@ -122,7 +125,11 @@ fn checked(input: ExerciseInput) -> Result<ExerciseInput, FieldErrors> {
+ /// a field written `name:text:unique` (or `spellbook new add-unique` for a model already made),
+ /// kept by the database and listed in `UNIQUE`.
  fn invariants(input: &ExerciseInput) -> FieldErrors {
 -    todo!("hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()")
 +    FieldErrors::default().with_when(
@@ -223,94 +210,11 @@ index 6f6e1bb..99b0828 100644
  }
  
  /// An input every rule of the fields accepts: the one sample the tests of the domain, the
-diff --git a/src/features/exercises/usecases/create_exercise.rs b/src/features/exercises/usecases/create_exercise.rs
-index 3c68afd..5b552ea 100644
---- a/src/features/exercises/usecases/create_exercise.rs
-+++ b/src/features/exercises/usecases/create_exercise.rs
-@@ -3,6 +3,7 @@
- use crate::features::accounts::domain::user::UserId;
- use crate::features::exercises::domain::exercise::Exercise;
- use crate::features::exercises::domain::exercise::ExerciseInput;
-+use crate::features::exercises::domain::exercise::NAME_TAKEN;
- use crate::features::exercises::ports::exercise_repo::ExerciseRepo;
- use crate::shared::clock::Clock;
- use crate::shared::form::FieldErrors;
-@@ -30,8 +31,13 @@ pub async fn create_exercise(
-     let exercise = errors
-         .combined(Exercise::new(*user, input, clock.now()))
-         .map_err(CreateExerciseError::Invalid)?;
--    exercise_repo.insert(user, &exercise).await?;
--    Ok(exercise)
-+    match exercise_repo.insert(user, &exercise).await {
-+        Ok(()) => Ok(exercise),
-+        Err(RepoError::Conflict) => Err(CreateExerciseError::Invalid(
-+            FieldErrors::default().with("name", NAME_TAKEN),
-+        )),
-+        Err(error) => Err(error.into()),
-+    }
- }
- 
- #[cfg(test)]
-diff --git a/src/features/exercises/usecases/create_exercise_test.rs b/src/features/exercises/usecases/create_exercise_test.rs
-index 71a7c3f..7cfefd4 100644
---- a/src/features/exercises/usecases/create_exercise_test.rs
-+++ b/src/features/exercises/usecases/create_exercise_test.rs
-@@ -35,3 +35,20 @@ async fn create_exercise_keeps_it_for_the_user() {
-     assert_eq!(created.as_input(), input);
-     assert_eq!(repo.get(&user.id, created.id).await.unwrap(), Some(created));
- }
-+
-+/// Names are unique to each person: a second exercise by the same name is refused on the name.
-+#[tokio::test]
-+async fn create_exercise_refuses_a_name_the_person_has_used() {
-+    let pool = db::in_memory().await;
-+    let user = test::a_user(&pool).await;
-+    let repo = SqliteExerciseRepo::new(pool.clone());
-+    let stored = sample(&pool, &user.id).await.unwrap();
-+
-+    let created =
-+        create_exercise(&repo, &FixedClock::default(), &user.id, stored.as_input()).await;
-+
-+    let Err(CreateExerciseError::Invalid(errors)) = created else {
-+        panic!("{created:?}");
-+    };
-+    assert_eq!(errors.for_field("name"), [NAME_TAKEN]);
-+}
-diff --git a/src/features/exercises/usecases/update_exercise.rs b/src/features/exercises/usecases/update_exercise.rs
-index e997200..5d42397 100644
---- a/src/features/exercises/usecases/update_exercise.rs
-+++ b/src/features/exercises/usecases/update_exercise.rs
-@@ -4,6 +4,7 @@ use crate::features::accounts::domain::user::UserId;
- use crate::features::exercises::domain::exercise::Exercise;
- use crate::features::exercises::domain::exercise::ExerciseId;
- use crate::features::exercises::domain::exercise::ExerciseInput;
-+use crate::features::exercises::domain::exercise::NAME_TAKEN;
- use crate::features::exercises::ports::exercise_repo::ExerciseRepo;
- use crate::shared::clock::Clock;
- use crate::shared::form::FieldErrors;
-@@ -39,10 +40,13 @@ pub async fn update_exercise(
-     let updated = errors
-         .combined(current.update(input, clock.now()))
-         .map_err(UpdateExerciseError::Invalid)?;
--    if exercise_repo.update(user, &updated).await? {
--        Ok(updated)
--    } else {
--        Err(UpdateExerciseError::NotFound)
-+    match exercise_repo.update(user, &updated).await {
-+        Ok(true) => Ok(updated),
-+        Ok(false) => Err(UpdateExerciseError::NotFound),
-+        Err(RepoError::Conflict) => Err(UpdateExerciseError::Invalid(
-+            FieldErrors::default().with("name", NAME_TAKEN),
-+        )),
-+        Err(error) => Err(error.into()),
-     }
- }
- 
 diff --git a/src/features/workouts/adapters/pages/workout_show.html b/src/features/workouts/adapters/pages/workout_show.html
-index e900ada..fedf0bc 100644
+index 0a3235c..a5ff0f9 100644
 --- a/src/features/workouts/adapters/pages/workout_show.html
 +++ b/src/features/workouts/adapters/pages/workout_show.html
-@@ -3,6 +3,14 @@
+@@ -3,7 +3,15 @@
  {% block content %}
  <al-card>
    <h1 slot="header">Workout</h1>
@@ -324,36 +228,39 @@ index e900ada..fedf0bc 100644
 +    <dd>{{ crate::shared::cell::text(workout.notes) }}</dd>
 +  </dl>
 +  <p><a href="/workouts">All workouts</a> · <a href="/sets">Sets</a></p>
- </al-card>
- {% endblock %}
+   <al-table>
+     <table>
+       <tbody>
 diff --git a/src/features/workouts/adapters/pages/workout_show.rs b/src/features/workouts/adapters/pages/workout_show.rs
-index 8143b48..fe0ae9b 100644
+index 30dad42..a9becbe 100644
 --- a/src/features/workouts/adapters/pages/workout_show.rs
 +++ b/src/features/workouts/adapters/pages/workout_show.rs
-@@ -3,11 +3,13 @@
- use askama::Template;
- use askama_web::WebTemplate;
- 
+@@ -6,13 +6,15 @@ use askama_web::WebTemplate;
+ use crate::features::workouts::adapters::components::set_form::SetForm;
+ use crate::features::workouts::adapters::components::set_form::SetFormOptions;
+ use crate::features::workouts::adapters::components::set_form::SetFormRow;
 +use crate::features::workouts::domain::workout::Workout;
  use crate::shared::layout::Layout;
  
 -/// Add a field for each thing the template shows.
-+/// One workout: its day, when it started, and its notes.
++/// One workout: its day, when it started, its notes, and the form that adds a set to it.
  #[derive(Template, WebTemplate)]
  #[template(path = "features/workouts/adapters/pages/workout_show.html")]
  pub struct WorkoutShowPage {
      pub layout: Layout,
 +    pub workout: Workout,
+     pub set_form: SetFormRow,
  }
+ 
 diff --git a/src/features/workouts/adapters/routes.rs b/src/features/workouts/adapters/routes.rs
-index 6add773..3fba6ae 100644
+index 2432657..cce3021 100644
 --- a/src/features/workouts/adapters/routes.rs
 +++ b/src/features/workouts/adapters/routes.rs
 @@ -23,6 +23,7 @@ use crate::features::workouts::adapters::components::workout_form::WorkoutFormOp
  use crate::features::workouts::adapters::components::workout_form::WorkoutFormRow;
  use crate::features::workouts::adapters::components::workout_row::WorkoutRow;
  use crate::features::workouts::adapters::pages::sets_index::SetsIndexPage;
-+use crate::features::workouts::adapters::pages::workout_show::WorkoutShowPage;
++use crate::features::workouts::adapters::pages::workout_show::{self, WorkoutShowPage};
  use crate::features::workouts::adapters::pages::workouts_index::WorkoutsIndexPage;
  use crate::features::workouts::domain::set::SetId;
  use crate::features::workouts::domain::set::SetInput;
@@ -365,7 +272,13 @@ index 6add773..3fba6ae 100644
  use crate::features::workouts::usecases::find_set::find_set;
  use crate::features::workouts::usecases::find_workout::find_workout;
  use crate::features::workouts::usecases::list_sets::ListSetsError;
-@@ -266,9 +268,20 @@ async fn show_workout(
+@@ -266,14 +268,39 @@ impl From<DeleteWorkoutError> for AppError {
+     }
+ }
+ 
+-/// `GET /workouts/{id}`.
++/// `GET /workouts/{id}`: the workout, with the form that adds a set to it and comes back here.
+ async fn show_workout(
      State(state): State<AppState>,
      user: CurrentUser,
      layout: Layout,
@@ -375,7 +288,21 @@ index 6add773..3fba6ae 100644
 -    todo!("hole body: call one use case for the user, then render a page or a component, or redirect")
 +    let input = GetWorkoutInput { id };
 +    let workout = get_workout(state.workout_repo.as_ref(), &user.id, input).await?;
-+    Ok(WorkoutShowPage { layout, workout }.into_response())
++    let options = SetFormOptions::from(
++        set_form_choices(
++            state.workout_repo.as_ref(),
++            state.exercise_repo.as_ref(),
++            &user.id,
++        )
++        .await?,
++    );
++    let set_form = workout_show::set_form_row(options, id, &format!("/workouts/{id}"));
++    let page = WorkoutShowPage {
++        layout,
++        workout,
++        set_form,
++    };
++    Ok(page.into_response())
 +}
 +
 +impl From<GetWorkoutError> for AppError {
@@ -389,10 +316,10 @@ index 6add773..3fba6ae 100644
  
  /// `GET /sets`: the person's sets, newest first, a page at a time
 diff --git a/src/features/workouts/adapters/routes_test.rs b/src/features/workouts/adapters/routes_test.rs
-index b3b486e..12cdb62 100644
+index 43acfe3..4174efc 100644
 --- a/src/features/workouts/adapters/routes_test.rs
 +++ b/src/features/workouts/adapters/routes_test.rs
-@@ -195,18 +195,27 @@ async fn page_2_of_workouts_shows_the_rows_after_the_first_page() {
+@@ -235,18 +235,47 @@ async fn page_2_of_workouts_shows_the_rows_after_the_first_page() {
  #[tokio::test]
  async fn show_workout_answers() {
      let app = TestApp::new().await.signed_up_as("someone@example.test").await;
@@ -407,6 +334,26 @@ index b3b486e..12cdb62 100644
 +
 +    assert_eq!(response.status, 200, "{}", response.body);
 +    assert!(response.body.contains("2026-11-27"), "{}", response.body);
++}
++
++/// The workout page hosts the add-set form: it posts to `/sets`, comes back to the page, and has
++/// the workout chosen.
++#[tokio::test]
++async fn the_workout_page_adds_a_set_to_its_workout() {
++    let app = TestApp::new().await.signed_up_as("someone@example.test").await;
++    let workout = sqlite_workout_repo::sample(&app.pool, &app.user_id())
++        .await
++        .unwrap();
++    let here = format!("/workouts/{}", workout.id);
++
++    let response = app.get(&here).await;
++
++    assert_eq!(response.status, 200, "{}", response.body);
++    let returns = format!(r#"name="return_to" value="{here}""#);
++    let chosen = format!(r#"value="{}" selected"#, workout.id);
++    assert!(response.body.contains(r#"hx-post="/sets""#), "{}", response.body);
++    assert!(response.body.contains(&returns), "{}", response.body);
++    assert!(response.body.contains(&chosen), "{}", response.body);
 +}
 +
 +#[tokio::test]
@@ -431,12 +378,12 @@ index b3b486e..12cdb62 100644
  
  /// `app` and a new set form every rule accepts: the fields of a sample row, whose
 diff --git a/src/features/workouts/domain/set.rs b/src/features/workouts/domain/set.rs
-index fec8a17..bc25465 100644
+index 4ff53d6..ae2e4c9 100644
 --- a/src/features/workouts/domain/set.rs
 +++ b/src/features/workouts/domain/set.rs
-@@ -119,7 +119,9 @@ fn checked(input: SetInput) -> Result<SetInput, FieldErrors> {
- /// keeps them. A rule that needs other rows (a name unique to the person) belongs to the
- /// repository, through `RepoError::Conflict`, and the use case that turns it into a message.
+@@ -130,7 +130,9 @@ fn checked(input: SetInput) -> Result<SetInput, FieldErrors> {
+ /// a field written `name:text:unique` (or `spellbook new add-unique` for a model already made),
+ /// kept by the database and listed in `UNIQUE`.
  fn invariants(input: &SetInput) -> FieldErrors {
 -    todo!("hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()")
 +    FieldErrors::default()
@@ -446,12 +393,12 @@ index fec8a17..bc25465 100644
  
  /// An input every rule of the fields accepts: the one sample the tests of the domain, the
 diff --git a/src/features/workouts/domain/workout.rs b/src/features/workouts/domain/workout.rs
-index 3f6b4ed..a7d7c2c 100644
+index 7765864..bade4e0 100644
 --- a/src/features/workouts/domain/workout.rs
 +++ b/src/features/workouts/domain/workout.rs
-@@ -109,7 +109,13 @@ fn checked(input: WorkoutInput) -> Result<WorkoutInput, FieldErrors> {
- /// keeps them. A rule that needs other rows (a name unique to the person) belongs to the
- /// repository, through `RepoError::Conflict`, and the use case that turns it into a message.
+@@ -120,7 +120,13 @@ fn checked(input: WorkoutInput) -> Result<WorkoutInput, FieldErrors> {
+ /// a field written `name:text:unique` (or `spellbook new add-unique` for a model already made),
+ /// kept by the database and listed in `UNIQUE`.
  fn invariants(input: &WorkoutInput) -> FieldErrors {
 -    todo!("hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()")
 +    FieldErrors::default().with_when(

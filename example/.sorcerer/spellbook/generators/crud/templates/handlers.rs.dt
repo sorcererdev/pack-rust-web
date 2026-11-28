@@ -25,7 +25,9 @@ async fn show_{= plural_ =}(
 
 /// `POST /{= plural_ =}`: htmx gets a blank form and the new row, in place of the form; a plain
 /// form goes back to the list. A form that does not read, or breaks a rule, comes back with its
-/// messages, `422`.
+/// messages, `422`. A form hosted on another page of this site (its `return_to`, checked by
+/// `htmx::local_path`) goes back to that page instead, and its next blank form keeps the
+/// references just sent; any other `return_to` is ignored.
 async fn add_{= model_ =}(
     State(state): State<AppState>,
     user: CurrentUser,
@@ -61,13 +63,16 @@ async fn add_{= model_ =}(
         }
         Err(errors) => Err(Create{= Model =}Error::Invalid(errors)),
     };
-    let new_row = {= Model =}FormRow::to_add("/{= plural_ =}", options.clone());
+    let back_to = htmx::local_path(&form.return_to)
+        .unwrap_or("/{= plural_ =}")
+        .to_string();
+    let new_row = {= Model =}FormRow::to_add("/{= plural_ =}", options.clone()).after_adding(&form);
     match (created, hx) {
         (Ok({= model_ =}), HxRequest::Htmx) => {
             let row = {= Model =}Row { {= model_ =}, options };
             htmx::fragments([new_row.render(), row.render()])
         }
-        (Ok(_), HxRequest::FullPage) => Ok(htmx::redirect(hx, "/{= plural_ =}")),
+        (Ok(_), HxRequest::FullPage) => Ok(htmx::redirect(hx, &back_to)),
         (Err(Create{= Model =}Error::Invalid(errors)), HxRequest::Htmx) => {
             let new_row = {= Model =}FormRow { form, errors, ..new_row };
             Ok((StatusCode::UNPROCESSABLE_ENTITY, new_row).into_response())

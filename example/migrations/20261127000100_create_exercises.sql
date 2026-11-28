@@ -10,3 +10,5 @@ CREATE TABLE exercises (
     updated_at TEXT NOT NULL
 );
 CREATE INDEX exercises_by_user ON exercises (user_id);
+-- A person gives each exercise its own name; two people may share one.
+CREATE UNIQUE INDEX exercises_name_per_person ON exercises (user_id, "name");

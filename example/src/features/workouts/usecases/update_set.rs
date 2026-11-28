@@ -5,10 +5,11 @@ use crate::features::exercises::ports::exercise_repo::ExerciseRepo;
 use crate::features::workouts::domain::set::Set;
 use crate::features::workouts::domain::set::SetId;
 use crate::features::workouts::domain::set::SetInput;
+use crate::features::workouts::domain::set::UNIQUE;
 use crate::features::workouts::ports::set_repo::SetRepo;
 use crate::features::workouts::ports::workout_repo::WorkoutRepo;
 use crate::shared::clock::Clock;
-use crate::shared::form::FieldErrors;
+use crate::shared::form::{FieldErrors, conflict_errors};
 use crate::shared::repo::RepoError;
 
 #[derive(Debug, thiserror::Error)]
@@ -25,7 +26,7 @@ pub enum UpdateSetError {
 
 /// `user`'s set `id` with `input`'s values, stored and returned. Another person's
 /// id is `NotFound`, before anything else is looked at; each reference must be one of the
-/// person's own rows, as when it was made.
+/// person's own rows, and each unique field's value free, as when it was made.
 pub async fn update_set(
     set_repo: &dyn SetRepo,
     workout_repo: &dyn WorkoutRepo,
@@ -47,10 +48,22 @@ pub async fn update_set(
     let updated = errors
         .combined(current.update(input, clock.now()))
         .map_err(UpdateSetError::Invalid)?;
-    if set_repo.update(user, &updated).await? {
+    if set_repo.update(user, &updated).await.map_err(refused)? {
         Ok(updated)
     } else {
         Err(UpdateSetError::NotFound)
+    }
+}
+
+/// The repository's error as this use case's: a unique field's value another of the person's
+/// sets has is a message on that field; any other error stays a storage error.
+fn refused(error: RepoError) -> UpdateSetError {
+    match error {
+        RepoError::Conflict(columns) => match conflict_errors(&columns, UNIQUE) {
+            Some(errors) => UpdateSetError::Invalid(errors),
+            None => UpdateSetError::Repo(RepoError::Conflict(columns)),
+        },
+        error => UpdateSetError::Repo(error),
     }
 }
 

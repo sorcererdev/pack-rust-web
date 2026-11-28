@@ -36,5 +36,8 @@ async fn a_second_user_with_the_same_email_is_a_conflict() {
 
     let second = users.insert(&a_new_user("ana@example.test")).await;
 
-    assert!(matches!(second, Err(RepoError::Conflict)), "{second:?}");
+    let Err(RepoError::Conflict(columns)) = second else {
+        panic!("{second:?}");
+    };
+    assert_eq!(columns, ["email"]);
 }

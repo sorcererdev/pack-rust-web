@@ -16,6 +16,21 @@ async fn an_input(pool: &SqlitePool, user: &UserId) -> WeighInInput {
     template.as_input()
 }
 
+/// `create_weigh_in` for `user`, with every repository it takes over `pool`.
+async fn created(
+    pool: &SqlitePool,
+    user: &UserId,
+    input: WeighInInput,
+) -> Result<WeighIn, CreateWeighInError> {
+    create_weigh_in(
+        &SqliteWeighInRepo::new(pool.clone()),
+        &FixedClock::default(),
+        user,
+        input,
+    )
+    .await
+}
+
 #[tokio::test]
 async fn create_weigh_in_keeps_it_for_the_user() {
     let pool = db::in_memory().await;
@@ -23,9 +38,7 @@ async fn create_weigh_in_keeps_it_for_the_user() {
     let repo = SqliteWeighInRepo::new(pool.clone());
     let input = an_input(&pool, &user.id).await;
 
-    let created = create_weigh_in(&repo, &FixedClock::default(), &user.id, input.clone())
-        .await
-        .unwrap();
+    let created = created(&pool, &user.id, input.clone()).await.unwrap();
 
     assert_eq!(created.as_input(), input);
     assert_eq!(repo.get(&user.id, created.id).await.unwrap(), Some(created));

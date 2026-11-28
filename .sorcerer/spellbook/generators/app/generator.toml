@@ -169,6 +169,10 @@ create   = "src/shared/htmx.rs"
 template = "src/shared/htmx.rs.dt"
 
 [[edits]]
+create   = "src/shared/htmx_test.rs"
+template = "src/shared/htmx_test.rs.dt"
+
+[[edits]]
 create   = "src/shared/ids.rs"
 template = "src/shared/ids.rs.dt"
 
@@ -231,6 +235,10 @@ template = "src/shared/paging_test.rs.dt"
 [[edits]]
 create   = "src/shared/repo.rs"
 template = "src/shared/repo.rs.dt"
+
+[[edits]]
+create   = "src/shared/repo_test.rs"
+template = "src/shared/repo_test.rs.dt"
 
 [[edits]]
 create   = "src/shared/sessions.rs"

@@ -55,7 +55,7 @@ step spellbook new app --set app=tracker --set title=Lift --set timestamp=202611
 # Walkthrough step 1: exercises, a whole resource from its fields.
 step spellbook new feature --set feature=exercises
 step spellbook new crud --set feature=exercises --set model=exercise --set plural=exercises \
-  --set fields="name:text,muscle_group:text?,notes:text?" --set timestamp=20261127000100
+  --set fields="name:text:unique,muscle_group:text?,notes:text?" --set timestamp=20261127000100
 
 # Step 2: workouts, and the page of one workout from the granular generators (which keeps them
 # exercised).
@@ -70,6 +70,9 @@ step spellbook new page --set feature=workouts --set page=workout_show --set tit
 step spellbook new crud --set feature=workouts --set model=set --set plural=sets \
   --set fields="workout:ref:workouts,exercise:ref:exercises,reps:int,weight_kg:float,rpe:float?" \
   --set timestamp=20261127000300
+# The add-set form on the workout page, which keeps the workout and comes back to the page.
+step spellbook new embed-form --set feature=workouts --set page=workout_show --set model=set \
+  --set plural=sets --set fixed=workout
 
 # Step 4: body weight (served at /bodyweight), two fields added later, and its trend as a chart.
 step spellbook new feature --set feature=bodyweight
@@ -88,8 +91,7 @@ if [ "$mode" = "--raw" ]; then
   exit 0
 fi
 
-# The holes, filled by hand: each model's invariants (an exercise's name is unique to its
-# person), the home page's tagline, and the workout page and the weight trend (their use cases,
+# The holes, filled by hand: each model's invariants, the home page's tagline, and the workout page and the weight trend (their use cases,
 # handlers and pages).
 step patch -p1 --quiet --input "$pack/scripts/exercises.patch"
 step spellbook sync

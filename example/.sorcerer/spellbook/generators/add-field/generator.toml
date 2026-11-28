@@ -1,6 +1,6 @@
 name        = "Add field"
 summary     = "New fields on a model crud made: every file that lists the fields, and a migration that adds the columns"
-description = "Adds one or more fields (the same syntax as crud: rpe:float?,fasted:bool) to a model `spellbook new crud` wrote, at the markers its files carry (// fields, -- columns, <!-- cells end --> and the others in .sorcerer/notes/conventions.md, and the end of each struct), and writes migrations/TIMESTAMP_add_fields_to_PLURAL.sql. A required field's column gets the kind's default (0, '', 1970-01-01) for the rows already there, since SQLite cannot add a NOT NULL column without one. A reference is refused (a compile_error! in the domain file says why): its choices and its ownership check are crud's work. The generated tests take the new fields in their sample rows and forms; write tests for what the fields mean yourself. Running it twice adds the fields twice: the build then fails on the duplicate."
+description = "Adds one or more fields (the same syntax as crud: rpe:float?,fasted:bool) to a model `spellbook new crud` wrote, at the markers its files carry (// fields, -- columns, <!-- cells end --> and the others in .sorcerer/notes/conventions.md, and the end of each struct), and writes migrations/TIMESTAMP_add_fields_to_PLURAL.sql. A required field's column gets the kind's default (0, '', 1970-01-01) for the rows already there, since SQLite cannot add a NOT NULL column without one. A reference, or a third part such as `unique`, is refused (a compile_error! in the domain file says why; `add-unique` makes a field unique): its choices and its ownership check are crud's work. The generated tests take the new fields in their sample rows and forms; write tests for what the fields mean yourself. Running it twice adds the fields twice: the build then fails on the duplicate."
 language    = "rust"
 examples    = ["spellbook new add-field --set feature=workouts --set model=set --set plural=sets --set fields=\"rpe:float?,warm_up:bool\""]
 
@@ -20,7 +20,7 @@ prompt = "Its plural, as crud was given it: the table and the index page (sets, 
 
 [inputs.fields]
 type    = "list"
-item    = "{name}:{kind}:{target?}"
+item    = "{name}:{kind}:{extra?}"
 keys_of = { kind = "kinds" }
 prompt  = "The new fields, name:kind with ? when it may be empty (rpe:float?,warm_up:bool)"
 
@@ -63,7 +63,9 @@ at     = "end of class {= Model =}"
 text   = """
 {= for f in fields =}
 {= if f.kind == "ref" =}
-pub {= f.name =}_id: compile_error!("add-field does not add a reference: {= f.name =}:ref needs the choices of a select and an ownership check in the form, the routes and the use cases. Add it by hand, or make the model again with crud. A reference added to a table with rows must also be optional: {= f.name =}:ref:{= f.target =}?"),
+pub {= f.name =}_id: compile_error!("add-field does not add a reference: {= f.name =}:ref needs the choices of a select and an ownership check in the form, the routes and the use cases. Add it by hand, or make the model again with crud. A reference added to a table with rows must also be optional: {= f.name =}:ref:{= f.extra =}?"),
+{= elif f.extra =}
+pub {= f.name =}: compile_error!("add-field takes name:kind, with ? when it may be empty: write {= f.name =}:{= f.kind =}, then make it unique with spellbook new add-unique --set field={= f.name =}"),
 {= else =}
 pub {= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].rust =}{= if f.optional =}>{= end =},
 {= end =}

@@ -19,6 +19,9 @@
     </form>
     {% else %}
     <form id="{{ form_id }}" method="post" action="{{ action }}" hx-post="{{ action }}" hx-target="closest tr" hx-swap="outerHTML">
+      {% if !form.return_to.is_empty() %}
+      <input type="hidden" name="return_to" value="{{ form.return_to }}">
+      {% endif %}
       <al-button variant="primary"><button type="submit">Add</button></al-button>
     </form>
     {% endif %}

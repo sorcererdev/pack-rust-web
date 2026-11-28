@@ -100,6 +100,22 @@ impl FieldErrors {
 /// refused the same way as a typo, so it is never stored.
 pub const NOT_YOURS: &str = "Choose one of yours";
 
+/// The message for a value another of the person's rows has already, on a unique field.
+pub const TAKEN: &str = "Already taken";
+
+/// The form's messages for a row a unique index refused: `TAKEN` on the first of the model's
+/// `unique` fields that `columns` (the index's columns, from `RepoError::Conflict`) name. `None`
+/// when they name none of them, so the conflict stays a storage error.
+///
+/// Example: with `columns` `["user_id", "name"]` and `unique` `&["name"]`, `name` gets
+/// `Already taken`; with `unique` empty it is `None`.
+pub fn conflict_errors(columns: &[String], unique: &[&'static str]) -> Option<FieldErrors> {
+    unique
+        .iter()
+        .find(|field| columns.iter().any(|column| column == *field))
+        .map(|field| FieldErrors::default().with(field, TAKEN))
+}
+
 /// Text that must be filled in, without the spaces around it.
 ///
 /// Example: `text("  Back squat ")` is `Ok("Back squat")`; `text("  ")` is `Err("Fill this in")`.

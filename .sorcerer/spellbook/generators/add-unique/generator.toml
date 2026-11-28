@@ -1,0 +1,56 @@
+name        = "Add unique"
+summary     = "Makes a field of a crud model unique to each person: the unique index, the field in UNIQUE, and its tests"
+description = "For a model `spellbook new crud` wrote: migrations/TIMESTAMP_PLURAL_FIELD_unique.sql (a unique index on (user_id, FIELD)), FIELD added to the domain's `UNIQUE` (at its `// unique fields` marker), and two tests in create_MODEL_test.rs: the same value twice for one person gets \"Already taken\" on the field, and the same value for two people is fine. create_MODEL and update_MODEL already turn the index's conflict into that message. The index cannot be made while two of a person's rows share a value: the app then fails at start-up, naming the index; change those rows first. A model made before `UNIQUE` existed stops on the missing marker. Making a field unique when the model is made is `name:text:unique` in crud's fields."
+language    = "rust"
+examples    = ["spellbook new add-unique --set feature=exercises --set model=exercise --set plural=exercises --set field=name"]
+
+[inputs.feature]
+type   = "enum"
+one_of = "features"
+prompt = "The feature the model belongs to"
+
+[inputs.model]
+type   = "enum"
+one_of = "models"
+prompt = "The model (one crud wrote)"
+
+[inputs.plural]
+type   = "ident"
+prompt = "Its plural, as crud was given it: the table (exercises, weigh_ins)"
+
+[inputs.field]
+type   = "ident"
+prompt = "The field no two of a person's rows may share (name); not a reference"
+
+[query.features]
+glob  = "src/features/*/adapters"
+value = "parent folder"
+
+[query.models]
+glob    = "src/features/{= feature|snake =}/domain/*.rs"
+exclude = ["src/features/{= feature|snake =}/domain/mod.rs", "src/features/{= feature|snake =}/domain/*_test.rs"]
+value   = "stem"
+
+[derive]
+Model     = "{= model|pascal =}"
+model_    = "{= model|snake =}"
+plural_   = "{= plural|snake =}"
+field_    = "{= field|snake =}"
+domain    = "src/features/{= feature|snake =}/domain/{= model|snake =}.rs"
+create_test = "src/features/{= feature|snake =}/usecases/create_{= model|snake =}_test.rs"
+
+[[edits]]
+create   = "migrations/{= timestamp =}_{= plural_ =}_{= field_ =}_unique.sql"
+template = "migration.sql.dt"
+
+[[edits]]
+insert = "{= domain =}"
+at     = "before marker // unique fields"
+text   = "\"{= field_ =}\","
+unless = { matches = "^\\s*\"{= field_ =}\",$" }
+
+[[edits]]
+insert   = "{= create_test =}"
+at       = "end of file"
+template = "unique_tests.rs.dt"
+unless   = { matches = "^async fn create_{= model_ =}_refuses_a_{= field_ =}_the_person_has_used\\(" }

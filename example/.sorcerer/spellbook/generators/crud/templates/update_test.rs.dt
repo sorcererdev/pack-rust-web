@@ -3,8 +3,8 @@ use sqlx::SqlitePool;
 use super::*;
 use crate::features::{= feature_ =}::adapters::sqlite_{= model_ =}_repo::{sample, Sqlite{= Model =}Repo};
 {= for f in fields =}
-{= if f.kind == "ref" and f.target =}
-use crate::features::{= f.target =}::adapters::sqlite_{= f.name =}_repo::Sqlite{= f.name|pascal =}Repo;
+{= if f.kind == "ref" and f.extra =}
+use crate::features::{= f.extra =}::adapters::sqlite_{= f.name =}_repo::Sqlite{= f.name|pascal =}Repo;
 {= end =}
 {= end =}
 use crate::shared::clock::{Clock, FixedClock};
@@ -79,7 +79,7 @@ async fn update_{= model_ =}_of_another_person_is_not_found() {
     assert_eq!(repo.get(&user.id, stored.id).await.unwrap(), Some(stored));
 }
 {= for f in fields =}
-{= if f.kind == "ref" and f.target =}
+{= if f.kind == "ref" and f.extra =}
 
 /// Another person's {= f.name|words =} is refused like a typo, and the row stays as it was.
 #[tokio::test]
@@ -87,7 +87,7 @@ async fn update_{= model_ =}_refuses_another_persons_{= f.name =}() {
     let pool = db::in_memory().await;
     let user = test::a_user(&pool).await;
     let stranger = test::a_user_called(&pool, "stranger@example.test").await;
-    let theirs = crate::features::{= f.target =}::adapters::sqlite_{= f.name =}_repo::sample(&pool, &stranger.id)
+    let theirs = crate::features::{= f.extra =}::adapters::sqlite_{= f.name =}_repo::sample(&pool, &stranger.id)
         .await
         .unwrap();
     let repo = Sqlite{= Model =}Repo::new(pool.clone());
@@ -113,6 +113,43 @@ async fn update_{= model_ =}_refuses_another_persons_{= f.name =}() {
         panic!("{updated:?}");
     };
     assert_eq!(errors.for_field("{= f.name =}_id"), [crate::shared::form::NOT_YOURS]);
+    assert_eq!(repo.get(&user.id, stored.id).await.unwrap(), Some(stored));
+}
+{= end =}
+{= end =}
+{= for f in fields =}
+{= if f.extra == "unique" and f.kind != "ref" =}
+
+/// Changing a {= model|words =}'s {= f.name|words =} to one another of the person's
+/// {= plural|words =} has is refused on it, and the row stays as it was.
+#[tokio::test]
+async fn update_{= model_ =}_refuses_a_{= f.name =}_the_person_has_used() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let repo = Sqlite{= Model =}Repo::new(pool.clone());
+    let taken = sample(&pool, &user.id).await.unwrap().as_input();
+    let stored = sample(&pool, &user.id).await.unwrap();
+    let mut input = stored.as_input();
+    input.{= f.name =} = taken.{= f.name =};
+
+    let updated = update_{= model_ =}(
+        &repo,
+        {= for r in fields =}
+        {= if r.kind == "ref" =}
+        &Sqlite{= r.name|pascal =}Repo::new(pool.clone()),
+        {= end =}
+        {= end =}
+        &later(),
+        &user.id,
+        stored.id,
+        input,
+    )
+    .await;
+
+    let Err(Update{= Model =}Error::Invalid(errors)) = updated else {
+        panic!("{updated:?}");
+    };
+    assert_eq!(errors.for_field("{= f.name =}"), [crate::shared::form::TAKEN]);
     assert_eq!(repo.get(&user.id, stored.id).await.unwrap(), Some(stored));
 }
 {= end =}

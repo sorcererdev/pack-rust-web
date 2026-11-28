@@ -3,14 +3,15 @@
 use crate::features::accounts::domain::user::UserId;
 use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =};
 use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =}Input;
+use crate::features::{= feature_ =}::domain::{= model_ =}::UNIQUE;
 use crate::features::{= feature_ =}::ports::{= model_ =}_repo::{= Model =}Repo;
 {= for f in fields =}
-{= if f.kind == "ref" and f.target =}
-use crate::features::{= f.target =}::ports::{= f.name =}_repo::{= f.name|pascal =}Repo;
+{= if f.kind == "ref" and f.extra =}
+use crate::features::{= f.extra =}::ports::{= f.name =}_repo::{= f.name|pascal =}Repo;
 {= end =}
 {= end =}
 use crate::shared::clock::Clock;
-use crate::shared::form::FieldErrors;
+use crate::shared::form::{FieldErrors, conflict_errors};
 use crate::shared::repo::RepoError;
 
 #[derive(Debug, thiserror::Error)]
@@ -24,7 +25,8 @@ pub enum Create{= Model =}Error {
 
 /// A new {= model|words =} of `user`'s from `input`, stored and returned. Each reference must be
 /// one of the person's own rows: another person's id gets "Choose one of yours", with every
-/// other problem of the input, and nothing is stored.
+/// other problem of the input, and nothing is stored. A value of a unique field (`UNIQUE`) that
+/// another of the person's {= plural|words =} has gets "Already taken".
 pub async fn create_{= model_ =}(
     {= model_ =}_repo: &dyn {= Model =}Repo,
     {= for f in fields =}
@@ -52,8 +54,23 @@ pub async fn create_{= model_ =}(
     let {= model_ =} = errors
         .combined({= Model =}::new(*user, input, clock.now()))
         .map_err(Create{= Model =}Error::Invalid)?;
-    {= model_ =}_repo.insert(user, &{= model_ =}).await?;
+    {= model_ =}_repo
+        .insert(user, &{= model_ =})
+        .await
+        .map_err(refused)?;
     Ok({= model_ =})
+}
+
+/// The repository's error as this use case's: a unique field's value the person has used
+/// already is a message on that field; any other error stays a storage error.
+fn refused(error: RepoError) -> Create{= Model =}Error {
+    match error {
+        RepoError::Conflict(columns) => match conflict_errors(&columns, UNIQUE) {
+            Some(errors) => Create{= Model =}Error::Invalid(errors),
+            None => Create{= Model =}Error::Repo(RepoError::Conflict(columns)),
+        },
+        error => Create{= Model =}Error::Repo(error),
+    }
 }
 
 #[cfg(test)]

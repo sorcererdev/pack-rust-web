@@ -1,0 +1,118 @@
+name        = "Embed form"
+summary     = "A model's add form on another page: the form row in the page, filled in with what the page knows, and back to the page after each add"
+description = "For a page of one feature (the host) and a model whose form crud made: the page's struct gains MODEL_form (the form row) and the page's template draws it in a table; pages/PAGE.rs gains MODEL_form_row(options, [FIXED,] here), which starts from the blank add form, fills in FIXED (one reference of the model the page supplies, such as the workout on a workout's page) and sets return_to to `here`, the page's own path. The form still posts to /PLURAL, crud's own handler: after an add it goes back to `here`, and over htmx its next blank form keeps the references just sent. No second handler is written. The handler that renders the page builds the row: it knows the options (MODEL_form_choices) and its own path, which this generator cannot."
+language    = "rust"
+examples    = ["spellbook new embed-form --set feature=workouts --set page=workout_show --set model=set --set plural=sets --set fixed=workout"]
+
+[inputs.feature]
+type   = "enum"
+one_of = "features"
+prompt = "The feature whose page hosts the form"
+
+[inputs.page]
+type   = "enum"
+one_of = "pages"
+prompt = "The page that hosts it (one of the feature's pages/)"
+
+[inputs.model]
+type   = "ident"
+prompt = "The model whose add form it shows, one crud made (set, exercise)"
+
+[inputs.plural]
+type   = "ident"
+prompt = "The model's plural, as crud was given it: where the form posts (sets)"
+
+[inputs.fixed]
+type     = "ident"
+optional = true
+prompt   = "One reference of the model the page supplies, filled in for the person (workout); empty for none"
+
+# gap: a query gives a folder's name or a file's stem, so it cannot find the feature that holds
+# MODEL_form.rs; the model's feature is an input, empty for the host's own.
+[inputs.model_feature]
+type     = "enum"
+one_of   = "features"
+optional = true
+prompt   = "The feature the model is in, when it is not the host's (empty: the host's)"
+
+[query.features]
+glob  = "src/features/*/adapters"
+value = "parent folder"
+
+[query.pages]
+glob    = "src/features/{= feature|snake =}/adapters/pages/*.rs"
+exclude = ["src/features/{= feature|snake =}/adapters/pages/mod.rs", "src/features/{= feature|snake =}/adapters/pages/*_test.rs"]
+value   = "stem"
+
+[derive]
+Model  = "{= model|pascal =}"
+model_ = "{= model|snake =}"
+Page   = "{= page|pascal =}"
+page_  = "{= page|snake =}"
+page_rs   = "src/features/{= feature|snake =}/adapters/pages/{= page|snake =}.rs"
+page_test = "src/features/{= feature|snake =}/adapters/pages/{= page|snake =}_test.rs"
+page_html = "src/features/{= feature|snake =}/adapters/pages/{= page|snake =}.html"
+
+# The page's struct holds the form row, and the page file builds it.
+[[edits]]
+insert = "{= page_rs =}"
+at     = "end of imports"
+template = "form_import.rs.dt"
+unless = { matches = "^use .*::{= Model =}FormRow;" }
+
+[[edits]]
+insert = "{= page_rs =}"
+at     = "end of imports"
+template = "options_import.rs.dt"
+unless = { matches = "^use .*::{= Model =}FormOptions;" }
+
+[[edits]]
+insert = "{= page_rs =}"
+at     = "end of imports"
+template = "row_import.rs.dt"
+unless = { matches = "^use .*::{= Model =}Form;" }
+
+[[edits]]
+insert = "{= page_rs =}"
+at     = "end of class {= Page =}Page"
+text   = "pub {= model_ =}_form: {= Model =}FormRow,"
+unless = { matches = "^\\s*pub {= model_ =}_form: {= Model =}FormRow," }
+
+[[edits]]
+insert   = "{= page_rs =}"
+at       = ["before first line matching ^#\\[cfg\\(test\\)\\]", "end of file"]
+template = "form_row.rs.dt"
+unless   = { matches = "^pub fn {= model_ =}_form_row\\(" }
+
+[[edits]]
+insert = "{= page_rs =}"
+at     = "end of file"
+text   = """
+
+#[cfg(test)]
+#[path = "{= page_ =}_test.rs"]
+mod tests;"""
+unless = { matches = "^#\\[path = \"{= page_ =}_test.rs\"\\]" }
+
+[[edits]]
+create    = "{= page_test =}"
+text      = "use super::*;\n"
+on_exists = "skip"
+
+[[edits]]
+insert   = "{= page_test =}"
+at       = "end of file"
+template = "form_row_test.rs.dt"
+unless   = { matches = "^fn the_{= model_ =}_form_on_this_page_" }
+
+# The template draws the row in a table of its own, where htmx puts each new row after an add.
+[[edits]]
+insert   = "{= page_html =}"
+at       = ["before last line matching ^</al-card>", "before marker {% endblock %}"]
+template = "form_table.html.dt"
+unless   = { matches = "\\{\\{ {= model_ =}_form\\|safe \\}\\}" }
+
+[notes]
+after = [
+  "In the handler that renders {= Page =}Page, set {= model_ =}_form: {= model_ =}_form_row(options, …, &path), with options = {= Model =}FormOptions::from({= model_ =}_form_choices(…).await?) and path this page's own (format!(\"/…/{id}\"))",
+]

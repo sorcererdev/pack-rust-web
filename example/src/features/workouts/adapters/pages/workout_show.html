@@ -12,5 +12,13 @@
     <dd>{{ crate::shared::cell::text(workout.notes) }}</dd>
   </dl>
   <p><a href="/workouts">All workouts</a> · <a href="/sets">Sets</a></p>
+  <al-table>
+    <table>
+      <tbody>
+        <!-- spellbook:allow templates-escape — the set form row is a component -->
+        {{ set_form|safe }}
+      </tbody>
+    </table>
+  </al-table>
 </al-card>
 {% endblock %}

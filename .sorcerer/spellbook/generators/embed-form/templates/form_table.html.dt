@@ -1,0 +1,8 @@
+  <al-table>
+    <table>
+      <tbody>
+        <!-- spellbook:allow templates-escape — the {= model|words =} form row is a component -->
+        {{ {= model_ =}_form|safe }}
+      </tbody>
+    </table>
+  </al-table>

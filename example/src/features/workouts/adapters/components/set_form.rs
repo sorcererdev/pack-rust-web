@@ -11,12 +11,15 @@ use crate::features::workouts::domain::set::SetId;
 use crate::features::workouts::domain::set::SetInput;
 use crate::features::workouts::domain::workout::WorkoutId;
 use crate::shared::form::{self, FieldErrors};
+use crate::shared::htmx;
 
 /// The form as the browser sends it: every field as text. An unticked checkbox sends nothing,
-/// so a field that is not sent is empty.
+/// so a field that is not sent is empty. `return_to` is not a field of the model: a form hosted
+/// on another page carries that page's path there, to go back to after an add.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct SetForm {
+    pub return_to: String,
     pub workout_id: String,
     pub exercise_id: String,
     pub reps: String,
@@ -47,11 +50,23 @@ impl From<&Set> for SetForm {
             weight_kg: form::shown(&set.weight_kg),
             rpe: form::shown_optional(&set.rpe, form::shown),
             // shown
+            return_to: String::new(),
         }
     }
 }
 
 impl SetForm {
+    /// A blank form that keeps only this one's references and `return_to`: what a form hosted on
+    /// another page starts from after an add, so the next set goes to the same rows.
+    pub fn with_references_only(&self) -> SetForm {
+        SetForm {
+            return_to: self.return_to.clone(),
+            workout_id: self.workout_id.clone(),
+            exercise_id: self.exercise_id.clone(),
+            ..SetForm::default()
+        }
+    }
+
     /// The form as the browser would send it, field name and text: what a route test posts.
     #[cfg(test)]
     pub fn pairs(&self) -> Vec<(&'static str, String)> {
@@ -134,6 +149,43 @@ impl SetFormRow {
     /// row's address.
     pub fn to_edit(id: SetId, form: SetForm, action: &str, options: SetFormOptions) -> SetFormRow {
         SetFormRow::drawn(form, action, "put", options, format!("set-{id}"))
+    }
+
+    /// This form with `form`'s values: a page that hosts the add form fills in what it already
+    /// knows, such as the row the new set belongs to.
+    ///
+    /// Example: `to_add(action, options).prefilled(form)`, with `form` the default but one
+    /// reference set.
+    pub fn prefilled(self, form: SetForm) -> SetFormRow {
+        SetFormRow { form, ..self }
+    }
+
+    /// This form sending the person back to `path` after an add (a hidden `return_to`), rather
+    /// than to the list: the page that hosts it.
+    ///
+    /// Example: `to_add("/sets", options).returning_to("/workouts/7")` adds a set, then shows
+    /// `/workouts/7` again.
+    pub fn returning_to(self, path: &str) -> SetFormRow {
+        let form = SetForm {
+            return_to: path.to_string(),
+            ..self.form
+        };
+        SetFormRow { form, ..self }
+    }
+
+    /// The blank form to show after `sent` was added. When `sent` came from a page on this site
+    /// (its `return_to` passes `htmx::local_path`), it keeps `sent`'s references and goes back
+    /// to that page again; otherwise it stays blank.
+    ///
+    /// Example: a set added from `/workouts/7` gives a form with the same workout and exercise,
+    /// returning to `/workouts/7`; one whose `return_to` is `//evil.example` gives a blank form.
+    pub fn after_adding(self, sent: &SetForm) -> SetFormRow {
+        match htmx::local_path(&sent.return_to) {
+            Some(path) => self
+                .prefilled(sent.with_references_only())
+                .returning_to(path),
+            None => self,
+        }
     }
 
     fn drawn(

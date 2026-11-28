@@ -7,12 +7,19 @@ use crate::shared::form::FieldErrors;
 
 crate::id_newtype!(ExerciseId);
 
+/// The fields no two of a person's exercises may share, as the form names them: the
+/// database keeps each with a unique index on `(user_id, field)`, and a second row with the same
+/// value gets "Already taken" on that field. Empty when no field is unique.
+///
+/// Example: with `name:text:unique` it is `&["name"]`, and two of one person's rows cannot have
+/// the same name, while two people may each have one.
+pub const UNIQUE: &[&str] = &[
+    "name",
+    // unique fields
+];
+
 /// The longest name accepted.
 pub const LONGEST_NAME: usize = 80;
-
-/// The message for a name the person has given another exercise already: names are unique to
-/// each person (a unique index; the use cases turn its conflict into this message).
-pub const NAME_TAKEN: &str = "You have an exercise by that name";
 
 /// One of a person's exercises.
 #[derive(Debug, Clone, PartialEq)]
@@ -120,8 +127,9 @@ fn checked(input: ExerciseInput) -> Result<ExerciseInput, FieldErrors> {
 }
 
 /// The rules every exercise keeps beyond "filled in", as messages per field; none when it
-/// keeps them. A rule that needs other rows (a name unique to the person) belongs to the
-/// repository, through `RepoError::Conflict`, and the use case that turns it into a message.
+/// keeps them. A rule that needs other rows is not one of these: a value unique to the person is
+/// a field written `name:text:unique` (or `spellbook new add-unique` for a model already made),
+/// kept by the database and listed in `UNIQUE`.
 fn invariants(input: &ExerciseInput) -> FieldErrors {
     FieldErrors::default().with_when(
         input.name.trim().chars().count() > LONGEST_NAME,

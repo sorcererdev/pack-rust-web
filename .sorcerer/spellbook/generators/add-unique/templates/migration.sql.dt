@@ -1,0 +1,3 @@
+-- A person gives each {= model|words =} its own {= field|words =}; two people may share one.
+-- create_{= model_ =} and update_{= model_ =} turn a second one into "Already taken" on the field.
+CREATE UNIQUE INDEX {= plural_ =}_{= field_ =}_per_person ON {= plural_ =} (user_id, "{= field_ =}");

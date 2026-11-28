@@ -77,7 +77,9 @@ async fn show_bodyweight(
 
 /// `POST /bodyweight`: htmx gets a blank form and the new row, in place of the form; a plain
 /// form goes back to the list. A form that does not read, or breaks a rule, comes back with its
-/// messages, `422`.
+/// messages, `422`. A form hosted on another page of this site (its `return_to`, checked by
+/// `htmx::local_path`) goes back to that page instead, and its next blank form keeps the
+/// references just sent; any other `return_to` is ignored.
 async fn add_weigh_in(
     State(state): State<AppState>,
     user: CurrentUser,
@@ -98,13 +100,16 @@ async fn add_weigh_in(
         }
         Err(errors) => Err(CreateWeighInError::Invalid(errors)),
     };
-    let new_row = WeighInFormRow::to_add("/bodyweight", options.clone());
+    let back_to = htmx::local_path(&form.return_to)
+        .unwrap_or("/bodyweight")
+        .to_string();
+    let new_row = WeighInFormRow::to_add("/bodyweight", options.clone()).after_adding(&form);
     match (created, hx) {
         (Ok(weigh_in), HxRequest::Htmx) => {
             let row = WeighInRow { weigh_in, options };
             htmx::fragments([new_row.render(), row.render()])
         }
-        (Ok(_), HxRequest::FullPage) => Ok(htmx::redirect(hx, "/bodyweight")),
+        (Ok(_), HxRequest::FullPage) => Ok(htmx::redirect(hx, &back_to)),
         (Err(CreateWeighInError::Invalid(errors)), HxRequest::Htmx) => {
             let new_row = WeighInFormRow {
                 form,

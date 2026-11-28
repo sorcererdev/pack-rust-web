@@ -1,6 +1,6 @@
 name        = "CRUD"
 summary     = "A whole resource from a list of fields: the model, its form, six use cases, five routes, the index page, the row, and their tests"
-description = "Uses `model` (domain type, port, SQLite adapter, migration, AppState) and `form`, then writes list_PLURAL (newest first, a page at a time: ?page=N), create_MODEL, update_MODEL, delete_MODEL, find_MODEL (the row an edit starts from) and MODEL_form_choices (each reference's <select>, the person's own rows) with their tests; the routes reach data only through them; in adapters/routes.rs GET /PLURAL (the index page), POST /PLURAL, GET /PLURAL/{id}/edit, PUT /PLURAL/{id} and DELETE /PLURAL/{id}, each for the signed-in person only, with their tests in routes_test.rs; the index page (PLURAL_index) and the row component (MODEL_row). A reference (exercise:ref:exercises) is a <select> of the person's own exercises, and create and update refuse an id that is not one of them (\"Choose one of yours\", 422). The one hole is the model's `invariants`. Run `spellbook new feature` first; a second model in the same feature adds its routes to the same routes.rs."
+description = "Uses `model` (domain type, port, SQLite adapter, migration, AppState) and `form`, then writes list_PLURAL (newest first, a page at a time: ?page=N), create_MODEL, update_MODEL, delete_MODEL, find_MODEL (the row an edit starts from) and MODEL_form_choices (each reference's <select>, the person's own rows) with their tests; the routes reach data only through them; in adapters/routes.rs GET /PLURAL (the index page), POST /PLURAL, GET /PLURAL/{id}/edit, PUT /PLURAL/{id} and DELETE /PLURAL/{id}, each for the signed-in person only, with their tests in routes_test.rs; the index page (PLURAL_index) and the row component (MODEL_row). A reference (exercise:ref:exercises) is a <select> of the person's own exercises, and create and update refuse an id that is not one of them (\"Choose one of yours\", 422). A unique field (name:text:unique) is a unique index per person, and create and update turn a second one into \"Already taken\" on the field (422). POST /PLURAL follows the form's return_to when it is a path on this site (a form hosted on another page, see `embed-form`); any other is ignored. The one hole is the model's `invariants`. Run `spellbook new feature` first; a second model in the same feature adds its routes to the same routes.rs."
 language    = "rust"
 examples    = ["spellbook new crud --set feature=exercises --set model=exercise --set plural=exercises --set fields=\"name:text,muscle_group:text?,notes:text?\""]
 
@@ -19,9 +19,9 @@ prompt = "Its plural: the table, the address and the page (workouts, weigh_ins)"
 
 [inputs.fields]
 type    = "list"
-item    = "{name}:{kind}:{target?}"
+item    = "{name}:{kind}:{extra?}"
 keys_of = { kind = "kinds" }
-prompt  = "The fields, name:kind with ? when it may be empty, a reference as name:ref:<plural>; names in snake_case, not a Rust keyword (performed_on:date,notes:text?,exercise:ref:exercises)"
+prompt  = "The fields, name:kind with ? when it may be empty, name:kind:unique when no two of a person's may share it, a reference as name:ref:<plural>; names in snake_case, not a Rust keyword (performed_on:date,notes:text?,exercise:ref:exercises)"
 
 [inputs.page_size]
 type    = "text"

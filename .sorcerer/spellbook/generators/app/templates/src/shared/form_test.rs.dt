@@ -110,3 +110,28 @@ fn choices_find_their_labels() {
     assert_eq!(choices.label_of(3), "");
     assert_eq!(choices.all().len(), 2);
 }
+
+fn columns(names: &[&str]) -> Vec<String> {
+    names.iter().map(|name| name.to_string()).collect()
+}
+
+#[test]
+fn a_conflict_on_a_unique_field_is_taken_on_that_field() {
+    let errors = conflict_errors(&columns(&["user_id", "name"]), &["name"]);
+
+    assert_eq!(errors.unwrap().for_field("name"), [TAKEN]);
+}
+
+#[test]
+fn the_first_unique_field_the_columns_name_gets_the_message() {
+    let errors = conflict_errors(&columns(&["user_id", "code"]), &["name", "code"]).unwrap();
+
+    assert_eq!(errors.for_field("code"), [TAKEN]);
+    assert!(errors.for_field("name").is_empty());
+}
+
+#[test]
+fn a_conflict_on_no_unique_field_is_none() {
+    assert_eq!(conflict_errors(&columns(&["user_id", "name"]), &[]), None);
+    assert_eq!(conflict_errors(&columns(&[]), &["name"]), None);
+}
