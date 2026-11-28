@@ -18,6 +18,19 @@ async fn an_input(pool: &SqlitePool, user: &UserId) -> SetInput {
     template.as_input()
 }
 
+/// `create_set` for `user`, with every repository it takes over `pool`.
+async fn created(pool: &SqlitePool, user: &UserId, input: SetInput) -> Result<Set, CreateSetError> {
+    create_set(
+        &SqliteSetRepo::new(pool.clone()),
+        &SqliteWorkoutRepo::new(pool.clone()),
+        &SqliteExerciseRepo::new(pool.clone()),
+        &FixedClock::default(),
+        user,
+        input,
+    )
+    .await
+}
+
 #[tokio::test]
 async fn create_set_keeps_it_for_the_user() {
     let pool = db::in_memory().await;
@@ -25,16 +38,7 @@ async fn create_set_keeps_it_for_the_user() {
     let repo = SqliteSetRepo::new(pool.clone());
     let input = an_input(&pool, &user.id).await;
 
-    let created = create_set(
-        &repo,
-        &SqliteWorkoutRepo::new(pool.clone()),
-        &SqliteExerciseRepo::new(pool.clone()),
-        &FixedClock::default(),
-        &user.id,
-        input.clone(),
-    )
-    .await
-    .unwrap();
+    let created = created(&pool, &user.id, input.clone()).await.unwrap();
 
     assert_eq!(created.as_input(), input);
     assert_eq!(repo.get(&user.id, created.id).await.unwrap(), Some(created));
@@ -54,15 +58,7 @@ async fn create_set_refuses_another_persons_workout() {
     let mut input = an_input(&pool, &user.id).await;
     input.workout_id = theirs.id;
 
-    let created = create_set(
-        &repo,
-        &SqliteWorkoutRepo::new(pool.clone()),
-        &SqliteExerciseRepo::new(pool.clone()),
-        &FixedClock::default(),
-        &user.id,
-        input,
-    )
-    .await;
+    let created = created(&pool, &user.id, input).await;
 
     let Err(CreateSetError::Invalid(errors)) = created else {
         panic!("{created:?}");
@@ -88,15 +84,7 @@ async fn create_set_refuses_another_persons_exercise() {
     let mut input = an_input(&pool, &user.id).await;
     input.exercise_id = theirs.id;
 
-    let created = create_set(
-        &repo,
-        &SqliteWorkoutRepo::new(pool.clone()),
-        &SqliteExerciseRepo::new(pool.clone()),
-        &FixedClock::default(),
-        &user.id,
-        input,
-    )
-    .await;
+    let created = created(&pool, &user.id, input).await;
 
     let Err(CreateSetError::Invalid(errors)) = created else {
         panic!("{created:?}");

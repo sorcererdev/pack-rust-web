@@ -87,13 +87,11 @@ post. askama escapes everything; `|safe` only renders another component.
 kinds are in `.sorcerer/spellbook/tables.toml`, the table in the README). What it writes:
 
 - the domain type with `new`, `update`, `as_input` and `label`; `new` and `update` refuse an empty
-  required text with "Fill this in", and `invariants` (the one hole) holds the other rules. A rule
-  that needs other rows, such as a name unique to its person, is not an `invariants` rule: it
-  takes three edits by hand, which conjure cannot make (it is fenced out of `migrations/`), a
-  migration with a unique index on `(user_id, <field>)`, and a `Conflict` arm that turns
-  `RepoError::Conflict` into a field message in `create_<model>` and in `update_<model>`. In the
-  domain, `#[cfg(test)] sample_input()` is the one sample of a valid input; change a value there
-  when a rule refuses it;
+  required text with "Fill this in", and `invariants` (the one hole) holds the other rules on one
+  input. A rule that needs other rows, such as a name unique to its person, is not an
+  `invariants` rule: write the field `name:text:unique` (or run `spellbook new add-unique` on a
+  model already made). In the domain, `#[cfg(test)] sample_input()` is the one sample of a valid
+  input; change a value there when a rule refuses it;
 - the repository (`list(user, limit, offset)`, newest first; `get`, `insert`, `update`, `delete`,
   each for one user) and its SQLite adapter, with `#[cfg(test)] sample(pool, user)`: a stored row
   (of `sample_input()`) every test starts from. The domain, repository and form tests all take
@@ -120,6 +118,30 @@ repository and look each id up for the user; an id that is not found gets "Choos
 best). Deleting a row deletes the rows that need it (`ON DELETE CASCADE`), or empties an optional
 reference (`ON DELETE SET NULL`).
 
+**Unique fields.** `name:text:unique` (any kind but `ref` and `bool`; `?` still goes last) is
+unique to each person. The create-table migration adds `CREATE UNIQUE INDEX <plural>_<field>_per_person
+ON <plural> (user_id, "<field>")`, and the domain file lists the field in `pub const UNIQUE:
+&[&str]` (empty when none is). A unique index that refuses a row is `RepoError::Conflict(columns)`,
+the columns SQLite names (`shared::repo::conflicting_columns`). `create_<model>` and
+`update_<model>` pass them to `shared::form::conflict_errors(columns, UNIQUE)`: the first unique
+field they name gets "Already taken" (422); a conflict on no unique field stays a storage error.
+That code is the same whether or not the model has a unique field. A unique field's sample is a
+new value at each call (the `distinct` column of `tables.toml`), so sample rows never clash.
+`add-unique` makes a field of an existing model unique: its own migration, the field added to
+`UNIQUE` at `// unique fields`, and two tests; it cannot be made while two of a person's rows
+share the value.
+
+**A form on another page.** Every form carries `return_to` (not a model field; a hidden input
+when set). `<Model>FormRow::prefilled(form)` fills it in and `returning_to(path)` sets where to
+go after an add. crud's `add_<model>` follows `return_to` only when `shared::htmx::local_path`
+passes it (one leading `/`; no `//`, `\`, scheme, control character or encoded slash): a plain
+post redirects there, and over htmx the next blank form keeps the references just sent
+(`after_adding`). Any other `return_to` is ignored and the form goes back to `/<plural>`.
+`spellbook new embed-form` puts a model's add form on a page of any feature: the page's struct
+gains `<model>_form`, its template draws it in a table, and `pages/<page>.rs` gains
+`<model>_form_row(options, [fixed,] here)`. The handler that renders the page builds the row (it
+knows the options and its own path); no second handler is written.
+
 **Times.** A `datetime` field comes from `<input type="datetime-local">`, which sends no time
 zone: the form reads it **as UTC** and the database stores RFC 3339. A time zone setting is not
 built yet. A `date` is ISO 8601 (`2026-11-27`).
@@ -135,9 +157,9 @@ struct's fields need no marker: add-field inserts at the end of the struct.
 
 | file | markers |
 |---|---|
-| `domain/<model>.rs` | `// input fields` (`as_input`), `// fields` (`from_parts`), `// checks` (`checked`), `// sample input fields` (`sample_input`); the ends of `<Model>` and `<Model>Input` |
+| `domain/<model>.rs` | `// input fields` (`as_input`), `// fields` (`from_parts`), `// checks` (`checked`), `// sample input fields` (`sample_input`), `// unique fields` (`UNIQUE`, where add-unique inserts); the ends of `<Model>` and `<Model>Input` |
 | `adapters/sqlite_<model>_repo.rs` | `-- columns` (`COLUMNS`), `// fields` (the stored row into the model), `-- insert columns`, `-- insert values`, `// insert binds`, `-- update columns`, `// update binds`, `// sample fields`; the end of `Stored<Model>` |
-| `adapters/components/<model>_form.rs` | `// shown`, `// pairs`, `// problems`, `// parsed`; the end of `<Model>Form` |
+| `adapters/components/<model>_form.rs` | `// shown`, `// pairs`, `// problems`, `// parsed`; the end of `<Model>Form` (after `return_to`) |
 | `adapters/components/<model>_form_test.rs` | `// bad fields`, `// fallible` (the good form is `sample_input()`'s) |
 | `adapters/components/<model>_form.html` | `<!-- fields end -->` |
 | `adapters/components/<model>_row.html` | `<!-- cells end -->` |

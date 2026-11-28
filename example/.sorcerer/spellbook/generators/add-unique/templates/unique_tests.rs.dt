@@ -1,0 +1,33 @@
+
+/// A person's {= plural|words =} each have their own {= field|words =}: a second one with the
+/// same is refused on it.
+#[tokio::test]
+async fn create_{= model_ =}_refuses_a_{= field_ =}_the_person_has_used() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let taken = sample(&pool, &user.id).await.unwrap().as_input();
+    let mut input = an_input(&pool, &user.id).await;
+    input.{= field_ =} = taken.{= field_ =};
+
+    let created = created(&pool, &user.id, input).await;
+
+    let Err(Create{= Model =}Error::Invalid(errors)) = created else {
+        panic!("{created:?}");
+    };
+    assert_eq!(errors.for_field("{= field_ =}"), [crate::shared::form::TAKEN]);
+}
+
+/// Two people may each have a {= model|words =} with the same {= field|words =}.
+#[tokio::test]
+async fn create_{= model_ =}_takes_a_{= field_ =}_another_person_has() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let stranger = test::a_user_called(&pool, "stranger@example.test").await;
+    let theirs = sample(&pool, &stranger.id).await.unwrap().as_input();
+    let mut input = an_input(&pool, &user.id).await;
+    input.{= field_ =} = theirs.{= field_ =};
+
+    let created = created(&pool, &user.id, input).await;
+
+    assert!(created.is_ok(), "{created:?}");
+}

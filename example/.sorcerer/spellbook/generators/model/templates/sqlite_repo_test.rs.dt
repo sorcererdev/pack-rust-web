@@ -56,7 +56,7 @@ async fn the_list_is_newest_first_a_page_at_a_time() {
     assert_eq!(repo.list(&user.id, 1, 1).await.unwrap(), vec![first]);
 }
 {= for f in fields =}
-{= if f.kind == "ref" and not f.optional and f.target =}
+{= if f.kind == "ref" and not f.optional and f.extra =}
 
 /// Foreign keys are on: no {= model|words =} can point at any {= f.name|words =} that is not stored.
 #[tokio::test]

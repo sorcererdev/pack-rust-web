@@ -7,7 +7,7 @@ use crate::features::accounts::domain::user::{User, UserId};
 use crate::shared::repo::RepoError;
 
 /// Users, by id and by email. An email belongs to one user: inserting a second user with it is
-/// `RepoError::Conflict`.
+/// `RepoError::Conflict`, naming the `email` column.
 #[async_trait]
 pub trait UserRepo: Send + Sync {
     async fn insert(&self, user: &User) -> Result<(), RepoError>;

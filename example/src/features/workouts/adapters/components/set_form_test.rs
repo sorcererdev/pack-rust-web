@@ -29,6 +29,7 @@ fn every_field_that_does_not_read_has_its_message() {
         weight_kg: "x".to_string(),
         rpe: "x".to_string(),
         // bad fields
+        return_to: String::new(),
     };
     let fallible: &[&str] = &[
         "workout_id",
@@ -45,4 +46,44 @@ fn every_field_that_does_not_read_has_its_message() {
         assert!(!errors.for_field(field).is_empty(), "{field}: {errors:?}");
     }
     assert_eq!(errors.is_empty(), fallible.is_empty());
+}
+
+#[test]
+fn a_form_added_from_a_page_of_this_site_keeps_its_references_and_goes_back_there() {
+    let sent = SetForm {
+        return_to: "/elsewhere/7".to_string(),
+        ..form_showing(&sample_input())
+    };
+
+    let next = SetFormRow::to_add("/add", SetFormOptions::default()).after_adding(&sent);
+
+    assert_eq!(next.form.return_to, "/elsewhere/7");
+    assert_eq!(next.form.workout_id, sent.workout_id);
+    assert_eq!(next.form.exercise_id, sent.exercise_id);
+}
+
+#[test]
+fn a_form_whose_return_to_is_another_site_comes_back_blank() {
+    let sent = SetForm {
+        return_to: "//evil.example".to_string(),
+        ..form_showing(&sample_input())
+    };
+
+    let next = SetFormRow::to_add("/add", SetFormOptions::default()).after_adding(&sent);
+
+    assert_eq!(next.form.return_to, "");
+    assert_eq!(next.form.workout_id, "");
+    assert_eq!(next.form.exercise_id, "");
+}
+
+#[test]
+fn a_hosted_form_carries_where_it_lives_as_a_hidden_field() {
+    let row = SetFormRow::to_add("/add", SetFormOptions::default()).returning_to("/elsewhere/7");
+
+    let html = row.render().unwrap();
+
+    assert!(
+        html.contains(r#"name="return_to" value="/elsewhere/7""#),
+        "{html}"
+    );
 }

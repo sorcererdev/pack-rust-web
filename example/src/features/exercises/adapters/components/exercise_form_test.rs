@@ -27,6 +27,7 @@ fn every_field_that_does_not_read_has_its_message() {
         muscle_group: " ".to_string(),
         notes: " ".to_string(),
         // bad fields
+        return_to: String::new(),
     };
     let fallible: &[&str] = &[
         "name",
@@ -39,4 +40,41 @@ fn every_field_that_does_not_read_has_its_message() {
         assert!(!errors.for_field(field).is_empty(), "{field}: {errors:?}");
     }
     assert_eq!(errors.is_empty(), fallible.is_empty());
+}
+
+#[test]
+fn a_form_added_from_a_page_of_this_site_keeps_its_references_and_goes_back_there() {
+    let sent = ExerciseForm {
+        return_to: "/elsewhere/7".to_string(),
+        ..form_showing(&sample_input())
+    };
+
+    let next = ExerciseFormRow::to_add("/add", ExerciseFormOptions::default()).after_adding(&sent);
+
+    assert_eq!(next.form.return_to, "/elsewhere/7");
+}
+
+#[test]
+fn a_form_whose_return_to_is_another_site_comes_back_blank() {
+    let sent = ExerciseForm {
+        return_to: "//evil.example".to_string(),
+        ..form_showing(&sample_input())
+    };
+
+    let next = ExerciseFormRow::to_add("/add", ExerciseFormOptions::default()).after_adding(&sent);
+
+    assert_eq!(next.form.return_to, "");
+}
+
+#[test]
+fn a_hosted_form_carries_where_it_lives_as_a_hidden_field() {
+    let row = ExerciseFormRow::to_add("/add", ExerciseFormOptions::default())
+        .returning_to("/elsewhere/7");
+
+    let html = row.render().unwrap();
+
+    assert!(
+        html.contains(r#"name="return_to" value="/elsewhere/7""#),
+        "{html}"
+    );
 }

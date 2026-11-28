@@ -201,6 +201,20 @@ pub fn sample_text() -> String {
     format!("Sample {}", NEXT.fetch_add(1, Ordering::Relaxed))
 }
 
+/// A whole number no other call returns (1, 2, …): the sample of a unique number field.
+pub fn sample_number() -> i64 {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    i64::try_from(NEXT.fetch_add(1, Ordering::Relaxed)).unwrap_or(i64::MAX)
+}
+
+/// A day no other call returns, counting back from 2026-11-27: the sample of a unique date
+/// field.
+///
+/// Example: the first call gives 2026-11-26, the next 2026-11-25.
+pub fn sample_day() -> time::Date {
+    time::macros::date!(2026 - 11 - 27) - time::Duration::days(sample_number())
+}
+
 /// `path` with each `{name}` part replaced by a fresh id (a UUIDv7): the address a browser would
 /// ask for, when a route's path names a row.
 ///

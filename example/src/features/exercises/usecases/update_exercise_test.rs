@@ -60,3 +60,24 @@ async fn update_exercise_of_another_person_is_not_found() {
     );
     assert_eq!(repo.get(&user.id, stored.id).await.unwrap(), Some(stored));
 }
+
+/// Changing a exercise's name to one another of the person's
+/// exercises has is refused on it, and the row stays as it was.
+#[tokio::test]
+async fn update_exercise_refuses_a_name_the_person_has_used() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let repo = SqliteExerciseRepo::new(pool.clone());
+    let taken = sample(&pool, &user.id).await.unwrap().as_input();
+    let stored = sample(&pool, &user.id).await.unwrap();
+    let mut input = stored.as_input();
+    input.name = taken.name;
+
+    let updated = update_exercise(&repo, &later(), &user.id, stored.id, input).await;
+
+    let Err(UpdateExerciseError::Invalid(errors)) = updated else {
+        panic!("{updated:?}");
+    };
+    assert_eq!(errors.for_field("name"), [crate::shared::form::TAKEN]);
+    assert_eq!(repo.get(&user.id, stored.id).await.unwrap(), Some(stored));
+}

@@ -1,0 +1,3 @@
+{= if fixed =}
+use crate::features::{= if model_feature =}{= model_feature|snake =}{= else =}{= feature|snake =}{= end =}::adapters::components::{= model_ =}_form::{= Model =}Form;
+{= end =}

@@ -7,6 +7,16 @@ use crate::shared::form::FieldErrors;
 
 crate::id_newtype!(WeighInId);
 
+/// The fields no two of a person's bodyweight may share, as the form names them: the
+/// database keeps each with a unique index on `(user_id, field)`, and a second row with the same
+/// value gets "Already taken" on that field. Empty when no field is unique.
+///
+/// Example: with `name:text:unique` it is `&["name"]`, and two of one person's rows cannot have
+/// the same name, while two people may each have one.
+pub const UNIQUE: &[&str] = &[
+    // unique fields
+];
+
 /// One of a person's bodyweight.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WeighIn {
@@ -107,8 +117,9 @@ fn checked(input: WeighInInput) -> Result<WeighInInput, FieldErrors> {
 }
 
 /// The rules every weigh in keeps beyond "filled in", as messages per field; none when it
-/// keeps them. A rule that needs other rows (a name unique to the person) belongs to the
-/// repository, through `RepoError::Conflict`, and the use case that turns it into a message.
+/// keeps them. A rule that needs other rows is not one of these: a value unique to the person is
+/// a field written `name:text:unique` (or `spellbook new add-unique` for a model already made),
+/// kept by the database and listed in `UNIQUE`.
 fn invariants(input: &WeighInInput) -> FieldErrors {
     FieldErrors::default().with_when(input.kg <= 0.0, "kg", "More than 0")
 }

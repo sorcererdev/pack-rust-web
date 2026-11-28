@@ -12,7 +12,7 @@ use crate::features::workouts::adapters::components::workout_form::WorkoutFormOp
 use crate::features::workouts::adapters::components::workout_form::WorkoutFormRow;
 use crate::features::workouts::adapters::components::workout_row::WorkoutRow;
 use crate::features::workouts::adapters::pages::sets_index::SetsIndexPage;
-use crate::features::workouts::adapters::pages::workout_show::WorkoutShowPage;
+use crate::features::workouts::adapters::pages::workout_show::{self, WorkoutShowPage};
 use crate::features::workouts::adapters::pages::workouts_index::WorkoutsIndexPage;
 use crate::features::workouts::domain::set::SetId;
 use crate::features::workouts::domain::set::SetInput;
@@ -93,7 +93,9 @@ async fn show_workouts(
 
 /// `POST /workouts`: htmx gets a blank form and the new row, in place of the form; a plain
 /// form goes back to the list. A form that does not read, or breaks a rule, comes back with its
-/// messages, `422`.
+/// messages, `422`. A form hosted on another page of this site (its `return_to`, checked by
+/// `htmx::local_path`) goes back to that page instead, and its next blank form keeps the
+/// references just sent; any other `return_to` is ignored.
 async fn add_workout(
     State(state): State<AppState>,
     user: CurrentUser,
@@ -114,13 +116,16 @@ async fn add_workout(
         }
         Err(errors) => Err(CreateWorkoutError::Invalid(errors)),
     };
-    let new_row = WorkoutFormRow::to_add("/workouts", options.clone());
+    let back_to = htmx::local_path(&form.return_to)
+        .unwrap_or("/workouts")
+        .to_string();
+    let new_row = WorkoutFormRow::to_add("/workouts", options.clone()).after_adding(&form);
     match (created, hx) {
         (Ok(workout), HxRequest::Htmx) => {
             let row = WorkoutRow { workout, options };
             htmx::fragments([new_row.render(), row.render()])
         }
-        (Ok(_), HxRequest::FullPage) => Ok(htmx::redirect(hx, "/workouts")),
+        (Ok(_), HxRequest::FullPage) => Ok(htmx::redirect(hx, &back_to)),
         (Err(CreateWorkoutError::Invalid(errors)), HxRequest::Htmx) => {
             let new_row = WorkoutFormRow {
                 form,
@@ -252,7 +257,7 @@ impl From<DeleteWorkoutError> for AppError {
     }
 }
 
-/// `GET /workouts/{id}`.
+/// `GET /workouts/{id}`: the workout, with the form that adds a set to it and comes back here.
 async fn show_workout(
     State(state): State<AppState>,
     user: CurrentUser,
@@ -261,7 +266,21 @@ async fn show_workout(
 ) -> Result<Response, AppError> {
     let input = GetWorkoutInput { id };
     let workout = get_workout(state.workout_repo.as_ref(), &user.id, input).await?;
-    Ok(WorkoutShowPage { layout, workout }.into_response())
+    let options = SetFormOptions::from(
+        set_form_choices(
+            state.workout_repo.as_ref(),
+            state.exercise_repo.as_ref(),
+            &user.id,
+        )
+        .await?,
+    );
+    let set_form = workout_show::set_form_row(options, id, &format!("/workouts/{id}"));
+    let page = WorkoutShowPage {
+        layout,
+        workout,
+        set_form,
+    };
+    Ok(page.into_response())
 }
 
 impl From<GetWorkoutError> for AppError {
@@ -296,7 +315,9 @@ async fn show_sets(
 
 /// `POST /sets`: htmx gets a blank form and the new row, in place of the form; a plain
 /// form goes back to the list. A form that does not read, or breaks a rule, comes back with its
-/// messages, `422`.
+/// messages, `422`. A form hosted on another page of this site (its `return_to`, checked by
+/// `htmx::local_path`) goes back to that page instead, and its next blank form keeps the
+/// references just sent; any other `return_to` is ignored.
 async fn add_set(
     State(state): State<AppState>,
     user: CurrentUser,
@@ -326,13 +347,16 @@ async fn add_set(
         }
         Err(errors) => Err(CreateSetError::Invalid(errors)),
     };
-    let new_row = SetFormRow::to_add("/sets", options.clone());
+    let back_to = htmx::local_path(&form.return_to)
+        .unwrap_or("/sets")
+        .to_string();
+    let new_row = SetFormRow::to_add("/sets", options.clone()).after_adding(&form);
     match (created, hx) {
         (Ok(set), HxRequest::Htmx) => {
             let row = SetRow { set, options };
             htmx::fragments([new_row.render(), row.render()])
         }
-        (Ok(_), HxRequest::FullPage) => Ok(htmx::redirect(hx, "/sets")),
+        (Ok(_), HxRequest::FullPage) => Ok(htmx::redirect(hx, &back_to)),
         (Err(CreateSetError::Invalid(errors)), HxRequest::Htmx) => {
             let new_row = SetFormRow {
                 form,

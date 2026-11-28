@@ -98,6 +98,46 @@ async fn sending_the_workout_form_without_htmx_goes_back_to_the_list() {
     assert_eq!(stored_workouts(&app).await.len(), 1);
 }
 
+/// A form hosted on another page of the site carries that page's path in `return_to`.
+#[tokio::test]
+async fn the_workout_form_sent_from_another_page_goes_back_there() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let (app, form) = with_a_good_workout_form(app).await;
+    let form = [form, vec![("return_to", "/elsewhere/7".to_string())]].concat();
+
+    let response = app.post_form("/workouts", &form).await;
+
+    assert_eq!(response.status, 303, "{}", response.body);
+    assert_eq!(response.header("location"), Some("/elsewhere/7"));
+}
+
+/// Over htmx, the next blank form a hosted form gets still knows where it lives.
+#[tokio::test]
+async fn the_workout_form_sent_from_another_page_by_htmx_keeps_its_return_to() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let (app, form) = with_a_good_workout_form(app).await;
+    let form = [form, vec![("return_to", "/elsewhere/7".to_string())]].concat();
+
+    let response = app.htmx_form("POST", "/workouts", &form).await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    let kept = r#"name="return_to" value="/elsewhere/7""#;
+    assert!(response.body.contains(kept), "{}", response.body);
+}
+
+/// `return_to` never sends a person to another site: the form goes back to the list.
+#[tokio::test]
+async fn the_workout_form_returning_to_another_site_goes_back_to_the_list() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let (app, form) = with_a_good_workout_form(app).await;
+    let form = [form, vec![("return_to", "//evil.example".to_string())]].concat();
+
+    let response = app.post_form("/workouts", &form).await;
+
+    assert_eq!(response.status, 303, "{}", response.body);
+    assert_eq!(response.header("location"), Some("/workouts"));
+}
+
 #[tokio::test]
 async fn the_workout_form_with_a_bad_performed_on_comes_back_with_its_message() {
     let app = TestApp::new().await.signed_up_as("ana@example.test").await;
@@ -238,6 +278,33 @@ async fn show_workout_answers() {
     assert!(response.body.contains("2026-11-27"), "{}", response.body);
 }
 
+/// The workout page hosts the add-set form: it posts to `/sets`, comes back to the page, and has
+/// the workout chosen.
+#[tokio::test]
+async fn the_workout_page_adds_a_set_to_its_workout() {
+    let app = TestApp::new()
+        .await
+        .signed_up_as("someone@example.test")
+        .await;
+    let workout = sqlite_workout_repo::sample(&app.pool, &app.user_id())
+        .await
+        .unwrap();
+    let here = format!("/workouts/{}", workout.id);
+
+    let response = app.get(&here).await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    let returns = format!(r#"name="return_to" value="{here}""#);
+    let chosen = format!(r#"value="{}" selected"#, workout.id);
+    assert!(
+        response.body.contains(r#"hx-post="/sets""#),
+        "{}",
+        response.body
+    );
+    assert!(response.body.contains(&returns), "{}", response.body);
+    assert!(response.body.contains(&chosen), "{}", response.body);
+}
+
 #[tokio::test]
 async fn another_persons_workout_page_is_not_found() {
     let ana = TestApp::new().await.signed_up_as("ana@example.test").await;
@@ -329,6 +396,46 @@ async fn sending_the_set_form_without_htmx_goes_back_to_the_list() {
     assert_eq!(response.status, 303, "{}", response.body);
     assert_eq!(response.header("location"), Some("/sets"));
     assert_eq!(stored_sets(&app).await.len(), 1);
+}
+
+/// A form hosted on another page of the site carries that page's path in `return_to`.
+#[tokio::test]
+async fn the_set_form_sent_from_another_page_goes_back_there() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let (app, form) = with_a_good_set_form(app).await;
+    let form = [form, vec![("return_to", "/elsewhere/7".to_string())]].concat();
+
+    let response = app.post_form("/sets", &form).await;
+
+    assert_eq!(response.status, 303, "{}", response.body);
+    assert_eq!(response.header("location"), Some("/elsewhere/7"));
+}
+
+/// Over htmx, the next blank form a hosted form gets still knows where it lives.
+#[tokio::test]
+async fn the_set_form_sent_from_another_page_by_htmx_keeps_its_return_to() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let (app, form) = with_a_good_set_form(app).await;
+    let form = [form, vec![("return_to", "/elsewhere/7".to_string())]].concat();
+
+    let response = app.htmx_form("POST", "/sets", &form).await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    let kept = r#"name="return_to" value="/elsewhere/7""#;
+    assert!(response.body.contains(kept), "{}", response.body);
+}
+
+/// `return_to` never sends a person to another site: the form goes back to the list.
+#[tokio::test]
+async fn the_set_form_returning_to_another_site_goes_back_to_the_list() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let (app, form) = with_a_good_set_form(app).await;
+    let form = [form, vec![("return_to", "//evil.example".to_string())]].concat();
+
+    let response = app.post_form("/sets", &form).await;
+
+    assert_eq!(response.status, 303, "{}", response.body);
+    assert_eq!(response.header("location"), Some("/sets"));
 }
 
 #[tokio::test]

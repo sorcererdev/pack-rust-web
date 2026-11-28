@@ -9,17 +9,20 @@ use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =};
 use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =}Id;
 use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =}Input;
 {= for f in fields =}
-{= if f.kind == "ref" and f.target =}
-use crate::features::{= f.target =}::domain::{= f.name =}::{= f.name|pascal =}Id;
+{= if f.kind == "ref" and f.extra =}
+use crate::features::{= f.extra =}::domain::{= f.name =}::{= f.name|pascal =}Id;
 {= end =}
 {= end =}
 use crate::shared::form::{self, FieldErrors};
+use crate::shared::htmx;
 
 /// The form as the browser sends it: every field as text. An unticked checkbox sends nothing,
-/// so a field that is not sent is empty.
+/// so a field that is not sent is empty. `return_to` is not a field of the model: a form hosted
+/// on another page carries that page's path there, to go back to after an add.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct {= Model =}Form {
+    pub return_to: String,
     {= for f in fields =}
     pub {= f.name =}{= kinds[f.kind].suffix =}: String,
     {= end =}
@@ -46,11 +49,26 @@ impl From<&{= Model =}> for {= Model =}Form {
             {= f.name =}{= kinds[f.kind].suffix =}: {= if f.optional =}form::shown_optional(&{= model_ =}.{= f.name =}{= kinds[f.kind].suffix =}, {= kinds[f.kind].show =}){= else =}{= kinds[f.kind].show =}(&{= model_ =}.{= f.name =}{= kinds[f.kind].suffix =}){= end =},
             {= end =}
             // shown
+            return_to: String::new(),
         }
     }
 }
 
 impl {= Model =}Form {
+    /// A blank form that keeps only this one's references and `return_to`: what a form hosted on
+    /// another page starts from after an add, so the next {= model|words =} goes to the same rows.
+    pub fn with_references_only(&self) -> {= Model =}Form {
+        {= Model =}Form {
+            return_to: self.return_to.clone(),
+            {= for f in fields =}
+            {= if f.kind == "ref" =}
+            {= f.name =}_id: self.{= f.name =}_id.clone(),
+            {= end =}
+            {= end =}
+            ..{= Model =}Form::default()
+        }
+    }
+
     /// The form as the browser would send it, field name and text: what a route test posts.
     #[cfg(test)]
     pub fn pairs(&self) -> Vec<(&'static str, String)> {
@@ -132,6 +150,41 @@ impl {= Model =}FormRow {
         options: {= Model =}FormOptions,
     ) -> {= Model =}FormRow {
         {= Model =}FormRow::drawn(form, action, "put", options, format!("{= model|kebab =}-{id}"))
+    }
+
+    /// This form with `form`'s values: a page that hosts the add form fills in what it already
+    /// knows, such as the row the new {= model|words =} belongs to.
+    ///
+    /// Example: `to_add(action, options).prefilled(form)`, with `form` the default but one
+    /// reference set.
+    pub fn prefilled(self, form: {= Model =}Form) -> {= Model =}FormRow {
+        {= Model =}FormRow { form, ..self }
+    }
+
+    /// This form sending the person back to `path` after an add (a hidden `return_to`), rather
+    /// than to the list: the page that hosts it.
+    ///
+    /// Example: `to_add("/sets", options).returning_to("/workouts/7")` adds a set, then shows
+    /// `/workouts/7` again.
+    pub fn returning_to(self, path: &str) -> {= Model =}FormRow {
+        let form = {= Model =}Form {
+            return_to: path.to_string(),
+            ..self.form
+        };
+        {= Model =}FormRow { form, ..self }
+    }
+
+    /// The blank form to show after `sent` was added. When `sent` came from a page on this site
+    /// (its `return_to` passes `htmx::local_path`), it keeps `sent`'s references and goes back
+    /// to that page again; otherwise it stays blank.
+    ///
+    /// Example: a set added from `/workouts/7` gives a form with the same workout and exercise,
+    /// returning to `/workouts/7`; one whose `return_to` is `//evil.example` gives a blank form.
+    pub fn after_adding(self, sent: &{= Model =}Form) -> {= Model =}FormRow {
+        match htmx::local_path(&sent.return_to) {
+            Some(path) => self.prefilled(sent.with_references_only()).returning_to(path),
+            None => self,
+        }
     }
 
     fn drawn(

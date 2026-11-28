@@ -172,6 +172,7 @@ match    = { any = [
   { kind = "source_file", regex = "fn from_parts\\(", not = { regex = "// fields\\n" } },
   { kind = "source_file", regex = "fn from_parts\\(", not = { regex = "// input fields\\n" } },
   { kind = "source_file", regex = "fn from_parts\\(", not = { regex = "// checks\\n" } },
+  { kind = "source_file", regex = "fn from_parts\\(", not = { regex = "// unique fields\\n" } },
   { kind = "source_file", regex = "fn sample_input\\(\\) ->", not = { regex = "// sample input fields\\n" } },
   { kind = "source_file", regex = "pub async fn sample\\(", not = { regex = "// fields\\n" } },
   { kind = "source_file", regex = "pub async fn sample\\(", not = { regex = "-- columns\\n" } },
@@ -189,7 +190,7 @@ match    = { any = [
   { kind = "source_file", regex = "fn every_field_that_does_not_read", not = { regex = "// fallible\\n" } },
 ] }
 severity = "hint"
-message  = "add-field inserts at this file's marker comments, and one is gone: put it back where its list ends (.sorcerer/notes/conventions.md lists them)"
+message  = "add-field and add-unique insert at this file's marker comments, and one is gone: put it back where its list ends (.sorcerer/notes/conventions.md lists them)"
 why      = "Without its marker, `spellbook new add-field` stops on this file: a new field reaches every list of fields only through them."
 
 # The same for the templates crud writes: the form row's cells, the row's cells, the index page's

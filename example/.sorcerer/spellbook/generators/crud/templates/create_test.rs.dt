@@ -3,8 +3,8 @@ use sqlx::SqlitePool;
 use super::*;
 use crate::features::{= feature_ =}::adapters::sqlite_{= model_ =}_repo::{sample, Sqlite{= Model =}Repo};
 {= for f in fields =}
-{= if f.kind == "ref" and f.target =}
-use crate::features::{= f.target =}::adapters::sqlite_{= f.name =}_repo::Sqlite{= f.name|pascal =}Repo;
+{= if f.kind == "ref" and f.extra =}
+use crate::features::{= f.extra =}::adapters::sqlite_{= f.name =}_repo::Sqlite{= f.name|pascal =}Repo;
 {= end =}
 {= end =}
 use crate::shared::clock::FixedClock;
@@ -21,6 +21,26 @@ async fn an_input(pool: &SqlitePool, user: &UserId) -> {= Model =}Input {
     template.as_input()
 }
 
+/// `create_{= model_ =}` for `user`, with every repository it takes over `pool`.
+async fn created(
+    pool: &SqlitePool,
+    user: &UserId,
+    input: {= Model =}Input,
+) -> Result<{= Model =}, Create{= Model =}Error> {
+    create_{= model_ =}(
+        &Sqlite{= Model =}Repo::new(pool.clone()),
+        {= for f in fields =}
+        {= if f.kind == "ref" =}
+        &Sqlite{= f.name|pascal =}Repo::new(pool.clone()),
+        {= end =}
+        {= end =}
+        &FixedClock::default(),
+        user,
+        input,
+    )
+    .await
+}
+
 #[tokio::test]
 async fn create_{= model_ =}_keeps_it_for_the_user() {
     let pool = db::in_memory().await;
@@ -28,25 +48,13 @@ async fn create_{= model_ =}_keeps_it_for_the_user() {
     let repo = Sqlite{= Model =}Repo::new(pool.clone());
     let input = an_input(&pool, &user.id).await;
 
-    let created = create_{= model_ =}(
-        &repo,
-        {= for f in fields =}
-        {= if f.kind == "ref" =}
-        &Sqlite{= f.name|pascal =}Repo::new(pool.clone()),
-        {= end =}
-        {= end =}
-        &FixedClock::default(),
-        &user.id,
-        input.clone(),
-    )
-    .await
-    .unwrap();
+    let created = created(&pool, &user.id, input.clone()).await.unwrap();
 
     assert_eq!(created.as_input(), input);
     assert_eq!(repo.get(&user.id, created.id).await.unwrap(), Some(created));
 }
 {= for f in fields =}
-{= if f.kind == "ref" and f.target =}
+{= if f.kind == "ref" and f.extra =}
 
 /// Another person's {= f.name|words =} is refused like a typo, and nothing is stored.
 #[tokio::test]
@@ -54,31 +62,57 @@ async fn create_{= model_ =}_refuses_another_persons_{= f.name =}() {
     let pool = db::in_memory().await;
     let user = test::a_user(&pool).await;
     let stranger = test::a_user_called(&pool, "stranger@example.test").await;
-    let theirs = crate::features::{= f.target =}::adapters::sqlite_{= f.name =}_repo::sample(&pool, &stranger.id)
+    let theirs = crate::features::{= f.extra =}::adapters::sqlite_{= f.name =}_repo::sample(&pool, &stranger.id)
         .await
         .unwrap();
     let repo = Sqlite{= Model =}Repo::new(pool.clone());
     let mut input = an_input(&pool, &user.id).await;
     input.{= f.name =}_id = {= if f.optional =}Some(theirs.id){= else =}theirs.id{= end =};
 
-    let created = create_{= model_ =}(
-        &repo,
-        {= for r in fields =}
-        {= if r.kind == "ref" =}
-        &Sqlite{= r.name|pascal =}Repo::new(pool.clone()),
-        {= end =}
-        {= end =}
-        &FixedClock::default(),
-        &user.id,
-        input,
-    )
-    .await;
+    let created = created(&pool, &user.id, input).await;
 
     let Err(Create{= Model =}Error::Invalid(errors)) = created else {
         panic!("{created:?}");
     };
     assert_eq!(errors.for_field("{= f.name =}_id"), [crate::shared::form::NOT_YOURS]);
     assert_eq!(repo.list(&user.id, 10, 0).await.unwrap(), vec![]);
+}
+{= end =}
+{= end =}
+{= for f in fields =}
+{= if f.extra == "unique" and f.kind != "ref" =}
+
+/// A person's {= plural|words =} each have their own {= f.name|words =}: a second one with the
+/// same is refused on it.
+#[tokio::test]
+async fn create_{= model_ =}_refuses_a_{= f.name =}_the_person_has_used() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let taken = sample(&pool, &user.id).await.unwrap().as_input();
+    let mut input = an_input(&pool, &user.id).await;
+    input.{= f.name =} = taken.{= f.name =};
+
+    let created = created(&pool, &user.id, input).await;
+
+    let Err(Create{= Model =}Error::Invalid(errors)) = created else {
+        panic!("{created:?}");
+    };
+    assert_eq!(errors.for_field("{= f.name =}"), [crate::shared::form::TAKEN]);
+}
+
+/// Two people may each have a {= model|words =} with the same {= f.name|words =}.
+#[tokio::test]
+async fn create_{= model_ =}_takes_a_{= f.name =}_another_person_has() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let stranger = test::a_user_called(&pool, "stranger@example.test").await;
+    let theirs = sample(&pool, &stranger.id).await.unwrap().as_input();
+    let mut input = an_input(&pool, &user.id).await;
+    input.{= f.name =} = theirs.{= f.name =};
+
+    let created = created(&pool, &user.id, input).await;
+
+    assert!(created.is_ok(), "{created:?}");
 }
 {= end =}
 {= end =}

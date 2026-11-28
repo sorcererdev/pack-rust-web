@@ -4,10 +4,11 @@ use crate::features::accounts::domain::user::UserId;
 use crate::features::exercises::ports::exercise_repo::ExerciseRepo;
 use crate::features::workouts::domain::set::Set;
 use crate::features::workouts::domain::set::SetInput;
+use crate::features::workouts::domain::set::UNIQUE;
 use crate::features::workouts::ports::set_repo::SetRepo;
 use crate::features::workouts::ports::workout_repo::WorkoutRepo;
 use crate::shared::clock::Clock;
-use crate::shared::form::FieldErrors;
+use crate::shared::form::{FieldErrors, conflict_errors};
 use crate::shared::repo::RepoError;
 
 #[derive(Debug, thiserror::Error)]
@@ -21,7 +22,8 @@ pub enum CreateSetError {
 
 /// A new set of `user`'s from `input`, stored and returned. Each reference must be
 /// one of the person's own rows: another person's id gets "Choose one of yours", with every
-/// other problem of the input, and nothing is stored.
+/// other problem of the input, and nothing is stored. A value of a unique field (`UNIQUE`) that
+/// another of the person's sets has gets "Already taken".
 pub async fn create_set(
     set_repo: &dyn SetRepo,
     workout_repo: &dyn WorkoutRepo,
@@ -38,8 +40,20 @@ pub async fn create_set(
     let set = errors
         .combined(Set::new(*user, input, clock.now()))
         .map_err(CreateSetError::Invalid)?;
-    set_repo.insert(user, &set).await?;
+    set_repo.insert(user, &set).await.map_err(refused)?;
     Ok(set)
+}
+
+/// The repository's error as this use case's: a unique field's value the person has used
+/// already is a message on that field; any other error stays a storage error.
+fn refused(error: RepoError) -> CreateSetError {
+    match error {
+        RepoError::Conflict(columns) => match conflict_errors(&columns, UNIQUE) {
+            Some(errors) => CreateSetError::Invalid(errors),
+            None => CreateSetError::Repo(RepoError::Conflict(columns)),
+        },
+        error => CreateSetError::Repo(error),
+    }
 }
 
 #[cfg(test)]

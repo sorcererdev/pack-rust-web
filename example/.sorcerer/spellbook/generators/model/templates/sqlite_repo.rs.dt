@@ -9,8 +9,8 @@ use crate::features::accounts::domain::user::UserId;
 use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =};
 use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =}Id;
 {= for f in fields =}
-{= if f.kind == "ref" and f.target =}
-use crate::features::{= f.target =}::domain::{= f.name =}::{= f.name|pascal =}Id;
+{= if f.kind == "ref" and f.extra =}
+use crate::features::{= f.extra =}::domain::{= f.name =}::{= f.name|pascal =}Id;
 {= end =}
 {= end =}
 use crate::features::{= feature_ =}::ports::{= model_ =}_repo::{= Model =}Repo;
@@ -173,8 +173,8 @@ pub async fn sample(pool: &SqlitePool, user: &UserId) -> Result<{= Model =}, Rep
         id: {= Model =}Id::new(),
         user_id: *user,
         {= for f in fields =}
-        {= if f.kind == "ref" and f.target =}
-        {= f.name =}_id: {= if f.optional =}Some({= end =}crate::features::{= f.target =}::adapters::sqlite_{= f.name =}_repo::sample(pool, user).await?.id{= if f.optional =}){= end =},
+        {= if f.kind == "ref" and f.extra =}
+        {= f.name =}_id: {= if f.optional =}Some({= end =}crate::features::{= f.extra =}::adapters::sqlite_{= f.name =}_repo::sample(pool, user).await?.id{= if f.optional =}){= end =},
         {= else =}
         {= f.name =}{= kinds[f.kind].suffix =}: input.{= f.name =}{= kinds[f.kind].suffix =},
         {= end =}

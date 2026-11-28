@@ -71,7 +71,9 @@ async fn show_exercises(
 
 /// `POST /exercises`: htmx gets a blank form and the new row, in place of the form; a plain
 /// form goes back to the list. A form that does not read, or breaks a rule, comes back with its
-/// messages, `422`.
+/// messages, `422`. A form hosted on another page of this site (its `return_to`, checked by
+/// `htmx::local_path`) goes back to that page instead, and its next blank form keeps the
+/// references just sent; any other `return_to` is ignored.
 async fn add_exercise(
     State(state): State<AppState>,
     user: CurrentUser,
@@ -92,13 +94,16 @@ async fn add_exercise(
         }
         Err(errors) => Err(CreateExerciseError::Invalid(errors)),
     };
-    let new_row = ExerciseFormRow::to_add("/exercises", options.clone());
+    let back_to = htmx::local_path(&form.return_to)
+        .unwrap_or("/exercises")
+        .to_string();
+    let new_row = ExerciseFormRow::to_add("/exercises", options.clone()).after_adding(&form);
     match (created, hx) {
         (Ok(exercise), HxRequest::Htmx) => {
             let row = ExerciseRow { exercise, options };
             htmx::fragments([new_row.render(), row.render()])
         }
-        (Ok(_), HxRequest::FullPage) => Ok(htmx::redirect(hx, "/exercises")),
+        (Ok(_), HxRequest::FullPage) => Ok(htmx::redirect(hx, &back_to)),
         (Err(CreateExerciseError::Invalid(errors)), HxRequest::Htmx) => {
             let new_row = ExerciseFormRow {
                 form,
