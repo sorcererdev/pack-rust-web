@@ -1,7 +1,7 @@
 use sqlx::SqlitePool;
 
 use super::*;
-use crate::features::workouts::adapters::sqlite_workout_repo::{sample, SqliteWorkoutRepo};
+use crate::features::workouts::adapters::sqlite_workout_repo::{SqliteWorkoutRepo, sample};
 use crate::shared::clock::{Clock, FixedClock};
 use crate::shared::{db, test};
 
@@ -29,15 +29,9 @@ async fn update_workout_changes_its_fields() {
     let stored = sample(&pool, &user.id).await.unwrap();
     let input = an_input(&pool, &user.id).await;
 
-    let updated = update_workout(
-        &repo,
-        &later(),
-        &user.id,
-        stored.id,
-        input.clone(),
-    )
-    .await
-    .unwrap();
+    let updated = update_workout(&repo, &later(), &user.id, stored.id, input.clone())
+        .await
+        .unwrap();
 
     assert_eq!(updated.as_input(), input);
     assert_eq!(updated.updated_at, later().now());
@@ -60,6 +54,9 @@ async fn update_workout_of_another_person_is_not_found() {
     )
     .await;
 
-    assert!(matches!(updated, Err(UpdateWorkoutError::NotFound)), "{updated:?}");
+    assert!(
+        matches!(updated, Err(UpdateWorkoutError::NotFound)),
+        "{updated:?}"
+    );
     assert_eq!(repo.get(&user.id, stored.id).await.unwrap(), Some(stored));
 }

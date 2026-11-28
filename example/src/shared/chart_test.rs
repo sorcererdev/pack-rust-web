@@ -32,6 +32,12 @@ fn the_y_labels_are_the_lowest_and_highest_values() {
         240,
     );
 
-    assert_eq!((chart.lowest.as_str(), chart.highest.as_str()), ("80", "82.5"));
-    assert_eq!((chart.first.as_str(), chart.last.as_str()), ("2026-11-20", "2026-11-27"));
+    assert_eq!(
+        (chart.lowest.as_str(), chart.highest.as_str()),
+        ("80", "82.5")
+    );
+    assert_eq!(
+        (chart.first.as_str(), chart.last.as_str()),
+        ("2026-11-20", "2026-11-27")
+    );
 }

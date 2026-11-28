@@ -3,17 +3,19 @@ use crate::features::accounts::domain::user::UserId;
 use crate::features::bodyweight::domain::weigh_in::sample_input;
 use crate::shared::clock::{Clock, FixedClock};
 
-/// The form as a person fills it in, every field good: the sample input, as its form shows it.
-fn a_good_form() -> WeighInForm {
-    let made = WeighIn::new(UserId::new(), sample_input(), FixedClock::default().now()).unwrap();
+/// The form as a person fills in `input`: its values, shown as the edit form shows them.
+fn form_showing(input: &WeighInInput) -> WeighInForm {
+    let made = WeighIn::new(UserId::new(), input.clone(), FixedClock::default().now()).unwrap();
     WeighInForm::from(&made)
 }
 
 #[test]
 fn a_good_form_reads_into_the_input() {
-    let input = WeighInInput::try_from(a_good_form());
+    let sample = sample_input();
 
-    assert_eq!(input.unwrap(), sample_input());
+    let input = WeighInInput::try_from(form_showing(&sample));
+
+    assert_eq!(input.unwrap(), sample);
 }
 
 /// Every field gets a text its parser refuses: each field that can refuse one (all but an

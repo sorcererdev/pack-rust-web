@@ -6,10 +6,10 @@ use sqlx::{AssertSqlSafe, SqlitePool};
 use time::OffsetDateTime;
 
 use crate::features::accounts::domain::user::UserId;
+use crate::features::exercises::domain::exercise::ExerciseId;
 use crate::features::workouts::domain::set::Set;
 use crate::features::workouts::domain::set::SetId;
 use crate::features::workouts::domain::workout::WorkoutId;
-use crate::features::exercises::domain::exercise::ExerciseId;
 use crate::features::workouts::ports::set_repo::SetRepo;
 use crate::shared::repo::RepoError;
 
@@ -71,12 +71,7 @@ impl From<StoredSet> for Set {
 
 #[async_trait]
 impl SetRepo for SqliteSetRepo {
-    async fn list(
-        &self,
-        user: &UserId,
-        limit: u32,
-        offset: u32,
-    ) -> Result<Vec<Set>, RepoError> {
+    async fn list(&self, user: &UserId, limit: u32, offset: u32) -> Result<Vec<Set>, RepoError> {
         let sql = format!(
             "SELECT {COLUMNS} FROM sets WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?"
         );
@@ -185,8 +180,12 @@ pub async fn sample(pool: &SqlitePool, user: &UserId) -> Result<Set, RepoError> 
     let set = Set {
         id: SetId::new(),
         user_id: *user,
-        workout_id: crate::features::workouts::adapters::sqlite_workout_repo::sample(pool, user).await?.id,
-        exercise_id: crate::features::exercises::adapters::sqlite_exercise_repo::sample(pool, user).await?.id,
+        workout_id: crate::features::workouts::adapters::sqlite_workout_repo::sample(pool, user)
+            .await?
+            .id,
+        exercise_id: crate::features::exercises::adapters::sqlite_exercise_repo::sample(pool, user)
+            .await?
+            .id,
         reps: input.reps,
         weight_kg: input.weight_kg,
         rpe: input.rpe,
@@ -194,9 +193,7 @@ pub async fn sample(pool: &SqlitePool, user: &UserId) -> Result<Set, RepoError> 
         created_at: now,
         updated_at: now,
     };
-    SqliteSetRepo::new(pool.clone())
-        .insert(user, &set)
-        .await?;
+    SqliteSetRepo::new(pool.clone()).insert(user, &set).await?;
     Ok(set)
 }
 

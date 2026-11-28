@@ -3,6 +3,14 @@
 {% block content %}
 <al-card>
   <h1 slot="header">Workout</h1>
-  <!-- hole content: the page's content, alder-ui elements with real controls inside -->
+  <dl>
+    <dt>Day</dt>
+    <dd>{{ crate::shared::cell::text(workout.performed_on) }}</dd>
+    <dt>Started</dt>
+    <dd>{{ crate::shared::cell::text(workout.started_at) }}</dd>
+    <dt>Notes</dt>
+    <dd>{{ crate::shared::cell::text(workout.notes) }}</dd>
+  </dl>
+  <p><a href="/workouts">All workouts</a> · <a href="/sets">Sets</a></p>
 </al-card>
 {% endblock %}

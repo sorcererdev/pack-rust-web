@@ -3,6 +3,7 @@
 use crate::features::accounts::domain::user::UserId;
 use crate::features::exercises::domain::exercise::Exercise;
 use crate::features::exercises::domain::exercise::ExerciseInput;
+use crate::features::exercises::domain::exercise::NAME_TAKEN;
 use crate::features::exercises::ports::exercise_repo::ExerciseRepo;
 use crate::shared::clock::Clock;
 use crate::shared::form::FieldErrors;
@@ -30,8 +31,13 @@ pub async fn create_exercise(
     let exercise = errors
         .combined(Exercise::new(*user, input, clock.now()))
         .map_err(CreateExerciseError::Invalid)?;
-    exercise_repo.insert(user, &exercise).await?;
-    Ok(exercise)
+    match exercise_repo.insert(user, &exercise).await {
+        Ok(()) => Ok(exercise),
+        Err(RepoError::Conflict) => Err(CreateExerciseError::Invalid(
+            FieldErrors::default().with("name", NAME_TAKEN),
+        )),
+        Err(error) => Err(error.into()),
+    }
 }
 
 #[cfg(test)]

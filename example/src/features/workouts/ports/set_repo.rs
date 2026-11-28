@@ -13,12 +13,7 @@ use crate::shared::repo::RepoError;
 pub trait SetRepo: Send + Sync {
     /// The user's sets, newest first: at most `limit` of them, after skipping
     /// `offset`.
-    async fn list(
-        &self,
-        user: &UserId,
-        limit: u32,
-        offset: u32,
-    ) -> Result<Vec<Set>, RepoError>;
+    async fn list(&self, user: &UserId, limit: u32, offset: u32) -> Result<Vec<Set>, RepoError>;
 
     /// The user's set with this id; `None` when there is none, or it is another
     /// person's.

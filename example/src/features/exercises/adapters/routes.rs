@@ -1,17 +1,6 @@
 //! The exercises routes: each handler calls one use case and renders a page, a
 //! component, or a redirect.
 
-use askama::Template;
-use axum::Router;
-use axum::extract::Form;
-use axum::extract::Path;
-use axum::extract::Query;
-use axum::extract::State;
-use axum::http::StatusCode;
-use axum::response::IntoResponse;
-use axum::response::Response;
-use axum::routing::get;
-use axum::routing::put;
 use crate::app::AppState;
 use crate::features::accounts::adapters::current_user::CurrentUser;
 use crate::features::exercises::adapters::components::exercise_form::ExerciseForm;
@@ -33,11 +22,22 @@ use crate::features::exercises::usecases::list_exercises::list_exercises;
 use crate::features::exercises::usecases::update_exercise::UpdateExerciseError;
 use crate::features::exercises::usecases::update_exercise::update_exercise;
 use crate::shared::error::AppError;
-use crate::shared::htmx::HxRequest;
 use crate::shared::htmx;
+use crate::shared::htmx::HxRequest;
 use crate::shared::layout::Layout;
 use crate::shared::paging::PageNumber;
 use crate::shared::paging::PageQuery;
+use askama::Template;
+use axum::Router;
+use axum::extract::Form;
+use axum::extract::Path;
+use axum::extract::Query;
+use axum::extract::State;
+use axum::http::StatusCode;
+use axum::response::IntoResponse;
+use axum::response::Response;
+use axum::routing::get;
+use axum::routing::put;
 
 // The tests sit here, not at the end: `spellbook new endpoint` adds each handler at the end.
 #[cfg(test)]
@@ -47,7 +47,10 @@ mod tests;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/exercises", get(show_exercises).post(add_exercise))
-        .route("/exercises/{id}", put(save_exercise).delete(remove_exercise))
+        .route(
+            "/exercises/{id}",
+            put(save_exercise).delete(remove_exercise),
+        )
         .route("/exercises/{id}/edit", get(edit_exercise))
 }
 
@@ -59,13 +62,9 @@ async fn show_exercises(
     layout: Layout,
     Query(query): Query<PageQuery>,
 ) -> Result<Response, AppError> {
-    let listing = list_exercises(state.exercise_repo.as_ref(), &user.id, query.page_number()).await?;
-    let options = ExerciseFormOptions::from(
-        exercise_form_choices(
-            &user.id,
-        )
-        .await?,
-    );
+    let listing =
+        list_exercises(state.exercise_repo.as_ref(), &user.id, query.page_number()).await?;
+    let options = ExerciseFormOptions::from(exercise_form_choices(&user.id).await?);
     let new_row = ExerciseFormRow::to_add("/exercises", options);
     Ok(ExercisesIndexPage::new(layout, listing, new_row).into_response())
 }
@@ -80,12 +79,7 @@ async fn add_exercise(
     hx: HxRequest,
     Form(form): Form<ExerciseForm>,
 ) -> Result<Response, AppError> {
-    let options = ExerciseFormOptions::from(
-        exercise_form_choices(
-            &user.id,
-        )
-        .await?,
-    );
+    let options = ExerciseFormOptions::from(exercise_form_choices(&user.id).await?);
     let created = match ExerciseInput::try_from(form.clone()) {
         Ok(input) => {
             create_exercise(
@@ -106,12 +100,21 @@ async fn add_exercise(
         }
         (Ok(_), HxRequest::FullPage) => Ok(htmx::redirect(hx, "/exercises")),
         (Err(CreateExerciseError::Invalid(errors)), HxRequest::Htmx) => {
-            let new_row = ExerciseFormRow { form, errors, ..new_row };
+            let new_row = ExerciseFormRow {
+                form,
+                errors,
+                ..new_row
+            };
             Ok((StatusCode::UNPROCESSABLE_ENTITY, new_row).into_response())
         }
         (Err(CreateExerciseError::Invalid(errors)), HxRequest::FullPage) => {
-            let listing = list_exercises(state.exercise_repo.as_ref(), &user.id, PageNumber::first()).await?;
-            let new_row = ExerciseFormRow { form, errors, ..new_row };
+            let listing =
+                list_exercises(state.exercise_repo.as_ref(), &user.id, PageNumber::first()).await?;
+            let new_row = ExerciseFormRow {
+                form,
+                errors,
+                ..new_row
+            };
             let page = ExercisesIndexPage::new(layout, listing, new_row);
             Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
         }
@@ -129,12 +132,7 @@ async fn edit_exercise(
     let exercise = find_exercise(state.exercise_repo.as_ref(), &user.id, id)
         .await?
         .ok_or(AppError::NotFound)?;
-    let options = ExerciseFormOptions::from(
-        exercise_form_choices(
-            &user.id,
-        )
-        .await?,
-    );
+    let options = ExerciseFormOptions::from(exercise_form_choices(&user.id).await?);
     let form = ExerciseForm::from(&exercise);
     let row = ExerciseFormRow::to_edit(id, form, &format!("/exercises/{id}"), options);
     Ok(row.into_response())
@@ -148,12 +146,7 @@ async fn save_exercise(
     Path(id): Path<ExerciseId>,
     Form(form): Form<ExerciseForm>,
 ) -> Result<Response, AppError> {
-    let options = ExerciseFormOptions::from(
-        exercise_form_choices(
-            &user.id,
-        )
-        .await?,
-    );
+    let options = ExerciseFormOptions::from(exercise_form_choices(&user.id).await?);
     let updated = match ExerciseInput::try_from(form.clone()) {
         Ok(input) => {
             update_exercise(
@@ -196,10 +189,8 @@ async fn remove_exercise(
 /// The use case's choices are the form's options: the same lists, field by field.
 impl From<ExerciseFormChoices> for ExerciseFormOptions {
     fn from(choices: ExerciseFormChoices) -> ExerciseFormOptions {
-        let ExerciseFormChoices {
-        } = choices;
-        ExerciseFormOptions {
-        }
+        let ExerciseFormChoices {} = choices;
+        ExerciseFormOptions {}
     }
 }
 

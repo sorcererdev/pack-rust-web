@@ -84,7 +84,8 @@ impl TestApp {
 
     /// The id of the person this app signed up as.
     pub fn user_id(&self) -> UserId {
-        self.signed_in.expect("sign up first: TestApp::signed_up_as")
+        self.signed_in
+            .expect("sign up first: TestApp::signed_up_as")
     }
 
     /// This app carrying the session cookie `response` set.

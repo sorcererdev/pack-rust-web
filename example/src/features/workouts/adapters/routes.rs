@@ -1,17 +1,6 @@
 //! The workouts routes: each handler calls one use case and renders a page, a
 //! component, or a redirect.
 
-use askama::Template;
-use axum::Router;
-use axum::extract::Form;
-use axum::extract::Path;
-use axum::extract::Query;
-use axum::extract::State;
-use axum::http::StatusCode;
-use axum::response::IntoResponse;
-use axum::response::Response;
-use axum::routing::get;
-use axum::routing::put;
 use crate::app::AppState;
 use crate::features::accounts::adapters::current_user::CurrentUser;
 use crate::features::workouts::adapters::components::set_form::SetForm;
@@ -23,6 +12,7 @@ use crate::features::workouts::adapters::components::workout_form::WorkoutFormOp
 use crate::features::workouts::adapters::components::workout_form::WorkoutFormRow;
 use crate::features::workouts::adapters::components::workout_row::WorkoutRow;
 use crate::features::workouts::adapters::pages::sets_index::SetsIndexPage;
+use crate::features::workouts::adapters::pages::workout_show::WorkoutShowPage;
 use crate::features::workouts::adapters::pages::workouts_index::WorkoutsIndexPage;
 use crate::features::workouts::domain::set::SetId;
 use crate::features::workouts::domain::set::SetInput;
@@ -38,6 +28,9 @@ use crate::features::workouts::usecases::delete_workout::DeleteWorkoutError;
 use crate::features::workouts::usecases::delete_workout::delete_workout;
 use crate::features::workouts::usecases::find_set::find_set;
 use crate::features::workouts::usecases::find_workout::find_workout;
+use crate::features::workouts::usecases::get_workout::{
+    GetWorkoutError, GetWorkoutInput, get_workout,
+};
 use crate::features::workouts::usecases::list_sets::ListSetsError;
 use crate::features::workouts::usecases::list_sets::list_sets;
 use crate::features::workouts::usecases::list_workouts::ListWorkoutsError;
@@ -51,11 +44,22 @@ use crate::features::workouts::usecases::update_workout::update_workout;
 use crate::features::workouts::usecases::workout_form_choices::WorkoutFormChoices;
 use crate::features::workouts::usecases::workout_form_choices::workout_form_choices;
 use crate::shared::error::AppError;
-use crate::shared::htmx::HxRequest;
 use crate::shared::htmx;
+use crate::shared::htmx::HxRequest;
 use crate::shared::layout::Layout;
 use crate::shared::paging::PageNumber;
 use crate::shared::paging::PageQuery;
+use askama::Template;
+use axum::Router;
+use axum::extract::Form;
+use axum::extract::Path;
+use axum::extract::Query;
+use axum::extract::State;
+use axum::http::StatusCode;
+use axum::response::IntoResponse;
+use axum::response::Response;
+use axum::routing::get;
+use axum::routing::put;
 
 // The tests sit here, not at the end: `spellbook new endpoint` adds each handler at the end.
 #[cfg(test)]
@@ -82,12 +86,7 @@ async fn show_workouts(
     Query(query): Query<PageQuery>,
 ) -> Result<Response, AppError> {
     let listing = list_workouts(state.workout_repo.as_ref(), &user.id, query.page_number()).await?;
-    let options = WorkoutFormOptions::from(
-        workout_form_choices(
-            &user.id,
-        )
-        .await?,
-    );
+    let options = WorkoutFormOptions::from(workout_form_choices(&user.id).await?);
     let new_row = WorkoutFormRow::to_add("/workouts", options);
     Ok(WorkoutsIndexPage::new(layout, listing, new_row).into_response())
 }
@@ -102,12 +101,7 @@ async fn add_workout(
     hx: HxRequest,
     Form(form): Form<WorkoutForm>,
 ) -> Result<Response, AppError> {
-    let options = WorkoutFormOptions::from(
-        workout_form_choices(
-            &user.id,
-        )
-        .await?,
-    );
+    let options = WorkoutFormOptions::from(workout_form_choices(&user.id).await?);
     let created = match WorkoutInput::try_from(form.clone()) {
         Ok(input) => {
             create_workout(
@@ -128,12 +122,21 @@ async fn add_workout(
         }
         (Ok(_), HxRequest::FullPage) => Ok(htmx::redirect(hx, "/workouts")),
         (Err(CreateWorkoutError::Invalid(errors)), HxRequest::Htmx) => {
-            let new_row = WorkoutFormRow { form, errors, ..new_row };
+            let new_row = WorkoutFormRow {
+                form,
+                errors,
+                ..new_row
+            };
             Ok((StatusCode::UNPROCESSABLE_ENTITY, new_row).into_response())
         }
         (Err(CreateWorkoutError::Invalid(errors)), HxRequest::FullPage) => {
-            let listing = list_workouts(state.workout_repo.as_ref(), &user.id, PageNumber::first()).await?;
-            let new_row = WorkoutFormRow { form, errors, ..new_row };
+            let listing =
+                list_workouts(state.workout_repo.as_ref(), &user.id, PageNumber::first()).await?;
+            let new_row = WorkoutFormRow {
+                form,
+                errors,
+                ..new_row
+            };
             let page = WorkoutsIndexPage::new(layout, listing, new_row);
             Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
         }
@@ -151,12 +154,7 @@ async fn edit_workout(
     let workout = find_workout(state.workout_repo.as_ref(), &user.id, id)
         .await?
         .ok_or(AppError::NotFound)?;
-    let options = WorkoutFormOptions::from(
-        workout_form_choices(
-            &user.id,
-        )
-        .await?,
-    );
+    let options = WorkoutFormOptions::from(workout_form_choices(&user.id).await?);
     let form = WorkoutForm::from(&workout);
     let row = WorkoutFormRow::to_edit(id, form, &format!("/workouts/{id}"), options);
     Ok(row.into_response())
@@ -170,12 +168,7 @@ async fn save_workout(
     Path(id): Path<WorkoutId>,
     Form(form): Form<WorkoutForm>,
 ) -> Result<Response, AppError> {
-    let options = WorkoutFormOptions::from(
-        workout_form_choices(
-            &user.id,
-        )
-        .await?,
-    );
+    let options = WorkoutFormOptions::from(workout_form_choices(&user.id).await?);
     let updated = match WorkoutInput::try_from(form.clone()) {
         Ok(input) => {
             update_workout(
@@ -218,10 +211,8 @@ async fn remove_workout(
 /// The use case's choices are the form's options: the same lists, field by field.
 impl From<WorkoutFormChoices> for WorkoutFormOptions {
     fn from(choices: WorkoutFormChoices) -> WorkoutFormOptions {
-        let WorkoutFormChoices {
-        } = choices;
-        WorkoutFormOptions {
-        }
+        let WorkoutFormChoices {} = choices;
+        WorkoutFormOptions {}
     }
 }
 
@@ -266,9 +257,20 @@ async fn show_workout(
     State(state): State<AppState>,
     user: CurrentUser,
     layout: Layout,
-    hx: HxRequest,
+    Path(id): Path<WorkoutId>,
 ) -> Result<Response, AppError> {
-    todo!("hole body: call one use case for the user, then render a page or a component, or redirect")
+    let input = GetWorkoutInput { id };
+    let workout = get_workout(state.workout_repo.as_ref(), &user.id, input).await?;
+    Ok(WorkoutShowPage { layout, workout }.into_response())
+}
+
+impl From<GetWorkoutError> for AppError {
+    fn from(error: GetWorkoutError) -> AppError {
+        match error {
+            GetWorkoutError::NotFound => AppError::NotFound,
+            GetWorkoutError::Repo(error) => error.into(),
+        }
+    }
 }
 
 /// `GET /sets`: the person's sets, newest first, a page at a time
@@ -332,12 +334,20 @@ async fn add_set(
         }
         (Ok(_), HxRequest::FullPage) => Ok(htmx::redirect(hx, "/sets")),
         (Err(CreateSetError::Invalid(errors)), HxRequest::Htmx) => {
-            let new_row = SetFormRow { form, errors, ..new_row };
+            let new_row = SetFormRow {
+                form,
+                errors,
+                ..new_row
+            };
             Ok((StatusCode::UNPROCESSABLE_ENTITY, new_row).into_response())
         }
         (Err(CreateSetError::Invalid(errors)), HxRequest::FullPage) => {
             let listing = list_sets(state.set_repo.as_ref(), &user.id, PageNumber::first()).await?;
-            let new_row = SetFormRow { form, errors, ..new_row };
+            let new_row = SetFormRow {
+                form,
+                errors,
+                ..new_row
+            };
             let page = SetsIndexPage::new(layout, listing, new_row);
             Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
         }
@@ -428,14 +438,8 @@ async fn remove_set(
 /// The use case's choices are the form's options: the same lists, field by field.
 impl From<SetFormChoices> for SetFormOptions {
     fn from(choices: SetFormChoices) -> SetFormOptions {
-        let SetFormChoices {
-            workout,
-            exercise,
-        } = choices;
-        SetFormOptions {
-            workout,
-            exercise,
-        }
+        let SetFormChoices { workout, exercise } = choices;
+        SetFormOptions { workout, exercise }
     }
 }
 

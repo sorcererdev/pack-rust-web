@@ -1,5 +1,5 @@
 use super::*;
-use crate::features::exercises::adapters::sqlite_exercise_repo::{sample, SqliteExerciseRepo};
+use crate::features::exercises::adapters::sqlite_exercise_repo::{SqliteExerciseRepo, sample};
 use crate::shared::{db, test};
 
 #[tokio::test]
@@ -19,7 +19,12 @@ async fn find_exercise_of_another_person_is_none() {
     let user = test::a_user(&pool).await;
     let stored = sample(&pool, &user.id).await.unwrap();
 
-    let found = find_exercise(&SqliteExerciseRepo::new(pool.clone()), &UserId::new(), stored.id).await;
+    let found = find_exercise(
+        &SqliteExerciseRepo::new(pool.clone()),
+        &UserId::new(),
+        stored.id,
+    )
+    .await;
 
     assert_eq!(found.unwrap(), None);
 }

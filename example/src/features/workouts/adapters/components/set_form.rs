@@ -5,11 +5,11 @@ use askama::Template;
 use askama_web::WebTemplate;
 use serde::Deserialize;
 
+use crate::features::exercises::domain::exercise::ExerciseId;
 use crate::features::workouts::domain::set::Set;
 use crate::features::workouts::domain::set::SetId;
 use crate::features::workouts::domain::set::SetInput;
 use crate::features::workouts::domain::workout::WorkoutId;
-use crate::features::exercises::domain::exercise::ExerciseId;
 use crate::shared::form::{self, FieldErrors};
 
 /// The form as the browser sends it: every field as text. An unticked checkbox sends nothing,
@@ -70,7 +70,10 @@ impl SetForm {
 fn problems(form: &SetForm) -> FieldErrors {
     FieldErrors::from_problems([
         ("workout_id", form::id::<WorkoutId>(&form.workout_id).err()),
-        ("exercise_id", form::id::<ExerciseId>(&form.exercise_id).err()),
+        (
+            "exercise_id",
+            form::id::<ExerciseId>(&form.exercise_id).err(),
+        ),
         ("reps", form::int(&form.reps).err()),
         ("weight_kg", form::float(&form.weight_kg).err()),
         ("rpe", form::optional(&form.rpe, form::float).err()),
@@ -129,12 +132,7 @@ impl SetFormRow {
 
     /// The form that edits the set `id`, filled in with `form`, sent to `action`, the
     /// row's address.
-    pub fn to_edit(
-        id: SetId,
-        form: SetForm,
-        action: &str,
-        options: SetFormOptions,
-    ) -> SetFormRow {
+    pub fn to_edit(id: SetId, form: SetForm, action: &str, options: SetFormOptions) -> SetFormRow {
         SetFormRow::drawn(form, action, "put", options, format!("set-{id}"))
     }
 

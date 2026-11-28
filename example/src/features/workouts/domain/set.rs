@@ -3,8 +3,8 @@
 use time::OffsetDateTime;
 
 use crate::features::accounts::domain::user::UserId;
-use crate::features::workouts::domain::workout::WorkoutId;
 use crate::features::exercises::domain::exercise::ExerciseId;
+use crate::features::workouts::domain::workout::WorkoutId;
 use crate::shared::form::FieldErrors;
 
 crate::id_newtype!(SetId);
@@ -40,22 +40,14 @@ impl Set {
     /// field.
     ///
     /// Example: with a required text left as spaces, the error has `Fill this in` for it.
-    pub fn new(
-        user: UserId,
-        input: SetInput,
-        now: OffsetDateTime,
-    ) -> Result<Set, FieldErrors> {
+    pub fn new(user: UserId, input: SetInput, now: OffsetDateTime) -> Result<Set, FieldErrors> {
         let input = checked(input)?;
         Ok(Set::from_parts(SetId::new(), user, input, now, now))
     }
 
     /// This set with `input`'s values, changed at `now`, under the same rules as
     /// `new`. The id, the owner and the time it was made stay.
-    pub fn update(
-        self,
-        input: SetInput,
-        now: OffsetDateTime,
-    ) -> Result<Set, FieldErrors> {
+    pub fn update(self, input: SetInput, now: OffsetDateTime) -> Result<Set, FieldErrors> {
         let input = checked(input)?;
         Ok(Set::from_parts(
             self.id,
@@ -119,7 +111,9 @@ fn checked(input: SetInput) -> Result<SetInput, FieldErrors> {
 /// keeps them. A rule that needs other rows (a name unique to the person) belongs to the
 /// repository, through `RepoError::Conflict`, and the use case that turns it into a message.
 fn invariants(input: &SetInput) -> FieldErrors {
-    todo!("hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()")
+    FieldErrors::default()
+        .with_when(input.reps < 1, "reps", "At least 1")
+        .with_when(input.weight_kg < 0.0, "weight_kg", "Not below 0")
 }
 
 /// An input every rule of the fields accepts: the one sample the tests of the domain, the

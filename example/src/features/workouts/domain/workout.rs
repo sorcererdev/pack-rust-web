@@ -45,11 +45,7 @@ impl Workout {
 
     /// This workout with `input`'s values, changed at `now`, under the same rules as
     /// `new`. The id, the owner and the time it was made stay.
-    pub fn update(
-        self,
-        input: WorkoutInput,
-        now: OffsetDateTime,
-    ) -> Result<Workout, FieldErrors> {
+    pub fn update(self, input: WorkoutInput, now: OffsetDateTime) -> Result<Workout, FieldErrors> {
         let input = checked(input)?;
         Ok(Workout::from_parts(
             self.id,
@@ -109,7 +105,13 @@ fn checked(input: WorkoutInput) -> Result<WorkoutInput, FieldErrors> {
 /// keeps them. A rule that needs other rows (a name unique to the person) belongs to the
 /// repository, through `RepoError::Conflict`, and the use case that turns it into a message.
 fn invariants(input: &WorkoutInput) -> FieldErrors {
-    todo!("hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()")
+    FieldErrors::default().with_when(
+        input
+            .started_at
+            .is_some_and(|started| started.date() != input.performed_on),
+        "started_at",
+        "Start on the day of the workout",
+    )
 }
 
 /// An input every rule of the fields accepts: the one sample the tests of the domain, the

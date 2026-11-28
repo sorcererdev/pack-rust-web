@@ -7,6 +7,13 @@ use crate::shared::form::FieldErrors;
 
 crate::id_newtype!(ExerciseId);
 
+/// The longest name accepted.
+pub const LONGEST_NAME: usize = 80;
+
+/// The message for a name the person has given another exercise already: names are unique to
+/// each person (a unique index; the use cases turn its conflict into this message).
+pub const NAME_TAKEN: &str = "You have an exercise by that name";
+
 /// One of a person's exercises.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Exercise {
@@ -40,7 +47,13 @@ impl Exercise {
         now: OffsetDateTime,
     ) -> Result<Exercise, FieldErrors> {
         let input = checked(input)?;
-        Ok(Exercise::from_parts(ExerciseId::new(), user, input, now, now))
+        Ok(Exercise::from_parts(
+            ExerciseId::new(),
+            user,
+            input,
+            now,
+            now,
+        ))
     }
 
     /// This exercise with `input`'s values, changed at `now`, under the same rules as
@@ -110,7 +123,11 @@ fn checked(input: ExerciseInput) -> Result<ExerciseInput, FieldErrors> {
 /// keeps them. A rule that needs other rows (a name unique to the person) belongs to the
 /// repository, through `RepoError::Conflict`, and the use case that turns it into a message.
 fn invariants(input: &ExerciseInput) -> FieldErrors {
-    todo!("hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()")
+    FieldErrors::default().with_when(
+        input.name.trim().chars().count() > LONGEST_NAME,
+        "name",
+        format!("Use at most {LONGEST_NAME} characters"),
+    )
 }
 
 /// An input every rule of the fields accepts: the one sample the tests of the domain, the

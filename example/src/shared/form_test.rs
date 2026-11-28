@@ -39,7 +39,10 @@ fn errors_from_problems_keep_only_the_fields_that_failed() {
 fn combined_keeps_every_message() {
     let ours = FieldErrors::default().with("a", "x");
 
-    assert_eq!(FieldErrors::default().combined(Ok::<_, FieldErrors>(1)), Ok(1));
+    assert_eq!(
+        FieldErrors::default().combined(Ok::<_, FieldErrors>(1)),
+        Ok(1)
+    );
     assert!(ours.clone().combined(Ok::<_, FieldErrors>(1)).is_err());
     let both = ours.combined(Err::<i32, _>(FieldErrors::default().with("b", "y")));
     assert_eq!(both.unwrap_err().for_field("b"), ["y"]);

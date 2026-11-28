@@ -32,7 +32,9 @@ async fn with_a_good_workout_form(app: TestApp) -> (TestApp, Vec<(&'static str, 
 }
 
 /// The person's workouts, newest first, as stored.
-async fn stored_workouts(app: &TestApp) -> Vec<crate::features::workouts::domain::workout::Workout> {
+async fn stored_workouts(
+    app: &TestApp,
+) -> Vec<crate::features::workouts::domain::workout::Workout> {
     sqlite_workout_repo::SqliteWorkoutRepo::new(app.pool.clone())
         .list(&app.user_id(), 1000, 0)
         .await
@@ -75,7 +77,11 @@ async fn sending_the_workout_form_by_htmx_answers_a_blank_form_and_the_new_row()
     let stored = stored_workouts(&app).await;
     assert_eq!(stored.len(), 1);
     let row = format!(r#"id="workout-{}""#, stored[0].id);
-    assert!(response.body.contains(r#"id="workout-new""#), "{}", response.body);
+    assert!(
+        response.body.contains(r#"id="workout-new""#),
+        "{}",
+        response.body
+    );
     assert!(response.body.contains(&row), "{}", response.body);
     assert!(!response.body.contains("<html"), "a component, not a page");
 }
@@ -101,8 +107,15 @@ async fn the_workout_form_with_a_bad_performed_on_comes_back_with_its_message() 
     let response = app.htmx_form("POST", "/workouts", &form).await;
 
     assert_eq!(response.status, 422, "{}", response.body);
-    assert!(response.body.contains("Enter a date like 2026-11-27"), "{}", response.body);
-    assert!(response.body.contains(r#"id="workout-new""#), "the form, again");
+    assert!(
+        response.body.contains("Enter a date like 2026-11-27"),
+        "{}",
+        response.body
+    );
+    assert!(
+        response.body.contains(r#"id="workout-new""#),
+        "the form, again"
+    );
     assert!(stored_workouts(&app).await.is_empty());
 }
 
@@ -115,8 +128,15 @@ async fn the_workout_form_with_a_bad_started_at_comes_back_with_its_message() {
     let response = app.htmx_form("POST", "/workouts", &form).await;
 
     assert_eq!(response.status, 422, "{}", response.body);
-    assert!(response.body.contains("Enter a date and time"), "{}", response.body);
-    assert!(response.body.contains(r#"id="workout-new""#), "the form, again");
+    assert!(
+        response.body.contains("Enter a date and time"),
+        "{}",
+        response.body
+    );
+    assert!(
+        response.body.contains(r#"id="workout-new""#),
+        "the form, again"
+    );
     assert!(stored_workouts(&app).await.is_empty());
 }
 
@@ -148,7 +168,11 @@ async fn editing_workout_rows_in_place_saves_them() {
 
     let edit = app.htmx_get(&format!("{path}/edit")).await;
     assert_eq!(edit.status, 200, "{}", edit.body);
-    assert!(edit.body.contains(&format!(r#"hx-put="{path}""#)), "{}", edit.body);
+    assert!(
+        edit.body.contains(&format!(r#"hx-put="{path}""#)),
+        "{}",
+        edit.body
+    );
 
     let saved = app.htmx_form("PUT", &path, &form).await;
     assert_eq!(saved.status, 200, "{}", saved.body);
@@ -188,25 +212,43 @@ async fn page_2_of_workouts_shows_the_rows_after_the_first_page() {
     let first = app.get("/workouts").await.body;
     let second = app.get("/workouts?page=2").await.body;
 
-    assert!(first.contains(&newest) && !first.contains(&oldest), "{first}");
-    assert!(second.contains(&oldest) && !second.contains(&newest), "{second}");
+    assert!(
+        first.contains(&newest) && !first.contains(&oldest),
+        "{first}"
+    );
+    assert!(
+        second.contains(&oldest) && !second.contains(&newest),
+        "{second}"
+    );
 }
 
 #[tokio::test]
 async fn show_workout_answers() {
-    let app = TestApp::new().await.signed_up_as("someone@example.test").await;
-
-    let response = app
-        .request("GET", &crate::shared::test::fill_path("/workouts/{id}"))
+    let app = TestApp::new()
+        .await
+        .signed_up_as("someone@example.test")
         .await;
+    let workout = sqlite_workout_repo::sample(&app.pool, &app.user_id())
+        .await
+        .unwrap();
 
-    // A path's {id} is a fresh one that no row has, so 404 is an answer; 400 and 5xx are not.
-    assert!(
-        response.status != 400 && response.status < 500,
-        "{} {}",
-        response.status,
-        response.body
-    );
+    let response = app.get(&format!("/workouts/{}", workout.id)).await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    assert!(response.body.contains("2026-11-27"), "{}", response.body);
+}
+
+#[tokio::test]
+async fn another_persons_workout_page_is_not_found() {
+    let ana = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let theirs = sqlite_workout_repo::sample(&ana.pool, &ana.user_id())
+        .await
+        .unwrap();
+    let ben = ana.signed_up_as("ben@example.test").await;
+
+    let response = ben.get(&format!("/workouts/{}", theirs.id)).await;
+
+    assert_eq!(response.status, 404);
 }
 
 /// `app` and a new set form every rule accepts: the fields of a sample row, whose
@@ -268,7 +310,11 @@ async fn sending_the_set_form_by_htmx_answers_a_blank_form_and_the_new_row() {
     let stored = stored_sets(&app).await;
     assert_eq!(stored.len(), 1);
     let row = format!(r#"id="set-{}""#, stored[0].id);
-    assert!(response.body.contains(r#"id="set-new""#), "{}", response.body);
+    assert!(
+        response.body.contains(r#"id="set-new""#),
+        "{}",
+        response.body
+    );
     assert!(response.body.contains(&row), "{}", response.body);
     assert!(!response.body.contains("<html"), "a component, not a page");
 }
@@ -322,7 +368,11 @@ async fn the_set_form_with_a_bad_reps_comes_back_with_its_message() {
     let response = app.htmx_form("POST", "/sets", &form).await;
 
     assert_eq!(response.status, 422, "{}", response.body);
-    assert!(response.body.contains("Enter a whole number"), "{}", response.body);
+    assert!(
+        response.body.contains("Enter a whole number"),
+        "{}",
+        response.body
+    );
     assert!(response.body.contains(r#"id="set-new""#), "the form, again");
     assert!(stored_sets(&app).await.is_empty());
 }
@@ -336,7 +386,11 @@ async fn the_set_form_with_a_bad_weight_kg_comes_back_with_its_message() {
     let response = app.htmx_form("POST", "/sets", &form).await;
 
     assert_eq!(response.status, 422, "{}", response.body);
-    assert!(response.body.contains("Enter a number"), "{}", response.body);
+    assert!(
+        response.body.contains("Enter a number"),
+        "{}",
+        response.body
+    );
     assert!(response.body.contains(r#"id="set-new""#), "the form, again");
     assert!(stored_sets(&app).await.is_empty());
 }
@@ -350,7 +404,11 @@ async fn the_set_form_with_a_bad_rpe_comes_back_with_its_message() {
     let response = app.htmx_form("POST", "/sets", &form).await;
 
     assert_eq!(response.status, 422, "{}", response.body);
-    assert!(response.body.contains("Enter a number"), "{}", response.body);
+    assert!(
+        response.body.contains("Enter a number"),
+        "{}",
+        response.body
+    );
     assert!(response.body.contains(r#"id="set-new""#), "the form, again");
     assert!(stored_sets(&app).await.is_empty());
 }
@@ -358,32 +416,44 @@ async fn the_set_form_with_a_bad_rpe_comes_back_with_its_message() {
 #[tokio::test]
 async fn the_set_form_naming_another_persons_workout_is_refused() {
     let ana = TestApp::new().await.signed_up_as("ana@example.test").await;
-    let theirs = crate::features::workouts::adapters::sqlite_workout_repo::sample(&ana.pool, &ana.user_id())
-        .await
-        .unwrap();
+    let theirs =
+        crate::features::workouts::adapters::sqlite_workout_repo::sample(&ana.pool, &ana.user_id())
+            .await
+            .unwrap();
     let (ben, form) = with_a_good_set_form(ana.signed_up_as("ben@example.test").await).await;
     let form = crate::shared::test::with_field(form, "workout_id", &theirs.id.to_string());
 
     let response = ben.htmx_form("POST", "/sets", &form).await;
 
     assert_eq!(response.status, 422, "{}", response.body);
-    assert!(response.body.contains("Choose one of yours"), "{}", response.body);
+    assert!(
+        response.body.contains("Choose one of yours"),
+        "{}",
+        response.body
+    );
     assert!(stored_sets(&ben).await.is_empty());
 }
 
 #[tokio::test]
 async fn the_set_form_naming_another_persons_exercise_is_refused() {
     let ana = TestApp::new().await.signed_up_as("ana@example.test").await;
-    let theirs = crate::features::exercises::adapters::sqlite_exercise_repo::sample(&ana.pool, &ana.user_id())
-        .await
-        .unwrap();
+    let theirs = crate::features::exercises::adapters::sqlite_exercise_repo::sample(
+        &ana.pool,
+        &ana.user_id(),
+    )
+    .await
+    .unwrap();
     let (ben, form) = with_a_good_set_form(ana.signed_up_as("ben@example.test").await).await;
     let form = crate::shared::test::with_field(form, "exercise_id", &theirs.id.to_string());
 
     let response = ben.htmx_form("POST", "/sets", &form).await;
 
     assert_eq!(response.status, 422, "{}", response.body);
-    assert!(response.body.contains("Choose one of yours"), "{}", response.body);
+    assert!(
+        response.body.contains("Choose one of yours"),
+        "{}",
+        response.body
+    );
     assert!(stored_sets(&ben).await.is_empty());
 }
 
@@ -415,7 +485,11 @@ async fn editing_set_rows_in_place_saves_them() {
 
     let edit = app.htmx_get(&format!("{path}/edit")).await;
     assert_eq!(edit.status, 200, "{}", edit.body);
-    assert!(edit.body.contains(&format!(r#"hx-put="{path}""#)), "{}", edit.body);
+    assert!(
+        edit.body.contains(&format!(r#"hx-put="{path}""#)),
+        "{}",
+        edit.body
+    );
 
     let saved = app.htmx_form("PUT", &path, &form).await;
     assert_eq!(saved.status, 200, "{}", saved.body);
@@ -432,9 +506,7 @@ async fn deleting_set_rows_removes_them() {
         .await
         .unwrap();
 
-    let response = app
-        .request("DELETE", &format!("/sets/{}", stored.id))
-        .await;
+    let response = app.request("DELETE", &format!("/sets/{}", stored.id)).await;
 
     assert_eq!(response.status, 200, "{}", response.body);
     assert!(stored_sets(&app).await.is_empty());
@@ -455,6 +527,12 @@ async fn page_2_of_sets_shows_the_rows_after_the_first_page() {
     let first = app.get("/sets").await.body;
     let second = app.get("/sets?page=2").await.body;
 
-    assert!(first.contains(&newest) && !first.contains(&oldest), "{first}");
-    assert!(second.contains(&oldest) && !second.contains(&newest), "{second}");
+    assert!(
+        first.contains(&newest) && !first.contains(&oldest),
+        "{first}"
+    );
+    assert!(
+        second.contains(&oldest) && !second.contains(&newest),
+        "{second}"
+    );
 }

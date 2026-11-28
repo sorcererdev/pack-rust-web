@@ -85,8 +85,7 @@ fn parsed(form: &WeighInForm) -> Option<WeighInInput> {
 
 /// The choices the form's `<select>`s offer: the person's own rows, one list per reference.
 #[derive(Debug, Clone, Default)]
-pub struct WeighInFormOptions {
-}
+pub struct WeighInFormOptions {}
 
 /// The form as a table row: blank to add a new weigh in, filled in to edit one, with each
 /// field's messages after a try that did not read.

@@ -1,5 +1,5 @@
 use super::*;
-use crate::features::workouts::adapters::sqlite_workout_repo::{sample, SqliteWorkoutRepo};
+use crate::features::workouts::adapters::sqlite_workout_repo::{SqliteWorkoutRepo, sample};
 use crate::shared::{db, test};
 
 #[tokio::test]
@@ -23,6 +23,9 @@ async fn delete_workout_of_another_person_is_not_found() {
 
     let deleted = delete_workout(&repo, &UserId::new(), stored.id).await;
 
-    assert!(matches!(deleted, Err(DeleteWorkoutError::NotFound)), "{deleted:?}");
+    assert!(
+        matches!(deleted, Err(DeleteWorkoutError::NotFound)),
+        "{deleted:?}"
+    );
     assert_eq!(repo.get(&user.id, stored.id).await.unwrap(), Some(stored));
 }

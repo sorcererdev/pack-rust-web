@@ -28,7 +28,9 @@ async fn with_a_good_weigh_in_form(app: TestApp) -> (TestApp, Vec<(&'static str,
 }
 
 /// The person's bodyweight, newest first, as stored.
-async fn stored_bodyweight(app: &TestApp) -> Vec<crate::features::bodyweight::domain::weigh_in::WeighIn> {
+async fn stored_bodyweight(
+    app: &TestApp,
+) -> Vec<crate::features::bodyweight::domain::weigh_in::WeighIn> {
     sqlite_weigh_in_repo::SqliteWeighInRepo::new(app.pool.clone())
         .list(&app.user_id(), 1000, 0)
         .await
@@ -71,7 +73,11 @@ async fn sending_the_weigh_in_form_by_htmx_answers_a_blank_form_and_the_new_row(
     let stored = stored_bodyweight(&app).await;
     assert_eq!(stored.len(), 1);
     let row = format!(r#"id="weigh-in-{}""#, stored[0].id);
-    assert!(response.body.contains(r#"id="weigh-in-new""#), "{}", response.body);
+    assert!(
+        response.body.contains(r#"id="weigh-in-new""#),
+        "{}",
+        response.body
+    );
     assert!(response.body.contains(&row), "{}", response.body);
     assert!(!response.body.contains("<html"), "a component, not a page");
 }
@@ -97,8 +103,15 @@ async fn the_weigh_in_form_with_a_bad_measured_on_comes_back_with_its_message() 
     let response = app.htmx_form("POST", "/bodyweight", &form).await;
 
     assert_eq!(response.status, 422, "{}", response.body);
-    assert!(response.body.contains("Enter a date like 2026-11-27"), "{}", response.body);
-    assert!(response.body.contains(r#"id="weigh-in-new""#), "the form, again");
+    assert!(
+        response.body.contains("Enter a date like 2026-11-27"),
+        "{}",
+        response.body
+    );
+    assert!(
+        response.body.contains(r#"id="weigh-in-new""#),
+        "the form, again"
+    );
     assert!(stored_bodyweight(&app).await.is_empty());
 }
 
@@ -111,8 +124,15 @@ async fn the_weigh_in_form_with_a_bad_kg_comes_back_with_its_message() {
     let response = app.htmx_form("POST", "/bodyweight", &form).await;
 
     assert_eq!(response.status, 422, "{}", response.body);
-    assert!(response.body.contains("Enter a number"), "{}", response.body);
-    assert!(response.body.contains(r#"id="weigh-in-new""#), "the form, again");
+    assert!(
+        response.body.contains("Enter a number"),
+        "{}",
+        response.body
+    );
+    assert!(
+        response.body.contains(r#"id="weigh-in-new""#),
+        "the form, again"
+    );
     assert!(stored_bodyweight(&app).await.is_empty());
 }
 
@@ -144,7 +164,11 @@ async fn editing_weigh_in_rows_in_place_saves_them() {
 
     let edit = app.htmx_get(&format!("{path}/edit")).await;
     assert_eq!(edit.status, 200, "{}", edit.body);
-    assert!(edit.body.contains(&format!(r#"hx-put="{path}""#)), "{}", edit.body);
+    assert!(
+        edit.body.contains(&format!(r#"hx-put="{path}""#)),
+        "{}",
+        edit.body
+    );
 
     let saved = app.htmx_form("PUT", &path, &form).await;
     assert_eq!(saved.status, 200, "{}", saved.body);
@@ -184,13 +208,22 @@ async fn page_2_of_bodyweight_shows_the_rows_after_the_first_page() {
     let first = app.get("/bodyweight").await.body;
     let second = app.get("/bodyweight?page=2").await.body;
 
-    assert!(first.contains(&newest) && !first.contains(&oldest), "{first}");
-    assert!(second.contains(&oldest) && !second.contains(&newest), "{second}");
+    assert!(
+        first.contains(&newest) && !first.contains(&oldest),
+        "{first}"
+    );
+    assert!(
+        second.contains(&oldest) && !second.contains(&newest),
+        "{second}"
+    );
 }
 
 #[tokio::test]
 async fn show_weight_trend_answers() {
-    let app = TestApp::new().await.signed_up_as("someone@example.test").await;
+    let app = TestApp::new()
+        .await
+        .signed_up_as("someone@example.test")
+        .await;
 
     let response = app
         .request("GET", &crate::shared::test::fill_path("/bodyweight/trend"))

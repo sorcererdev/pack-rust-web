@@ -1,7 +1,7 @@
 use sqlx::SqlitePool;
 
 use super::*;
-use crate::features::workouts::adapters::sqlite_workout_repo::{sample, SqliteWorkoutRepo};
+use crate::features::workouts::adapters::sqlite_workout_repo::{SqliteWorkoutRepo, sample};
 use crate::shared::clock::FixedClock;
 use crate::shared::{db, test};
 
@@ -23,14 +23,9 @@ async fn create_workout_keeps_it_for_the_user() {
     let repo = SqliteWorkoutRepo::new(pool.clone());
     let input = an_input(&pool, &user.id).await;
 
-    let created = create_workout(
-        &repo,
-        &FixedClock::default(),
-        &user.id,
-        input.clone(),
-    )
-    .await
-    .unwrap();
+    let created = create_workout(&repo, &FixedClock::default(), &user.id, input.clone())
+        .await
+        .unwrap();
 
     assert_eq!(created.as_input(), input);
     assert_eq!(repo.get(&user.id, created.id).await.unwrap(), Some(created));
