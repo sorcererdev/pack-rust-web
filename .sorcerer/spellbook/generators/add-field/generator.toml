@@ -39,7 +39,6 @@ model_      = "{= model|snake =}"
 plural_     = "{= plural|snake =}"
 dir         = "src/features/{= feature|snake =}"
 domain      = "src/features/{= feature|snake =}/domain/{= model|snake =}.rs"
-domain_test = "src/features/{= feature|snake =}/domain/{= model|snake =}_test.rs"
 repo        = "src/features/{= feature|snake =}/adapters/sqlite_{= model|snake =}_repo.rs"
 form        = "src/features/{= feature|snake =}/adapters/components/{= model|snake =}_form.rs"
 form_test   = "src/features/{= feature|snake =}/adapters/components/{= model|snake =}_form_test.rs"
@@ -111,8 +110,8 @@ let errors = errors.with_when(input.{= f.name =}.trim().is_empty(), "{= f.name =
 {= end =}"""
 
 [[edits]]
-insert = "{= domain_test =}"
-at     = "before marker // fields"
+insert = "{= domain =}"
+at     = "before marker // sample input fields"
 text   = """
 {= for f in fields =}
 {= if f.kind != "ref" =}
@@ -207,7 +206,7 @@ at     = "before marker // sample fields"
 text   = """
 {= for f in fields =}
 {= if f.kind != "ref" =}
-{= f.name =}: {= if f.optional =}Some({= end =}{= kinds[f.kind].sample =}{= if f.optional =}){= end =},
+{= f.name =}: input.{= f.name =},
 {= end =}
 {= end =}"""
 
@@ -262,17 +261,7 @@ text   = """
 {= end =}
 {= end =}"""
 
-# The form test's good and bad forms.
-[[edits]]
-insert = "{= form_test =}"
-at     = "before marker // good fields"
-text   = """
-{= for f in fields =}
-{= if f.kind != "ref" =}
-{= f.name =}: "{= kinds[f.kind].typed =}".to_string(),
-{= end =}
-{= end =}"""
-
+# The form test's bad forms (the good one is the sample input's).
 [[edits]]
 insert = "{= form_test =}"
 at     = "before marker // bad fields"

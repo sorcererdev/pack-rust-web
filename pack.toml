@@ -2,7 +2,7 @@
 # (`spellbook init --pack`); the rest is for people.
 name     = "rust-web"
 version  = "0.1.0"
-sorcerer = ">=0.4"
+sorcerer = ">=0.6"
 repo     = "https://github.com/sorcererdev/pack-rust-web"
 
 [stack]

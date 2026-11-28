@@ -3,7 +3,15 @@
 async fn {= handler_ =}_answers() {
     let app = TestApp::new().await.signed_up_as("someone@example.test").await;
 
-    let response = app.request("{= method|upper =}", "{= path =}").await;
+    let response = app
+        .request("{= method|upper =}", &crate::shared::test::fill_path("{= path =}"))
+        .await;
 
-    assert!(response.status < 400, "{} {}", response.status, response.body);
+    // A path's {id} is a fresh one that no row has, so 404 is an answer; 400 and 5xx are not.
+    assert!(
+        response.status != 400 && response.status < 500,
+        "{} {}",
+        response.status,
+        response.body
+    );
 }

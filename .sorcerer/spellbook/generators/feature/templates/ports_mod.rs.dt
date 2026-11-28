@@ -1,4 +1,4 @@
-//! What {= feature|words =} need from the outside, as traits.
+//! What the {= feature|words =} feature needs from the outside, as traits.
 
 // spellbook:region modules
 // spellbook:end modules
