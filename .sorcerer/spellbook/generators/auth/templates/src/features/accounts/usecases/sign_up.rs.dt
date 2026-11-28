@@ -48,7 +48,7 @@ pub async fn sign_up(
     let user = User::new(email, password::hash(&input.password)?, clock.now());
     match users.insert(&user).await {
         Ok(()) => Ok(user),
-        Err(RepoError::Conflict) => Err(SignUpError::EmailTaken),
+        Err(RepoError::Conflict(_)) => Err(SignUpError::EmailTaken),
         Err(error) => Err(SignUpError::Repo(error)),
     }
 }

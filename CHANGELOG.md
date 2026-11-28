@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+Unique fields, and forms hosted on another page:
+
+- `name:text:unique`. The third part of a field is the table of a `ref`, or a modifier for any
+  other kind; `unique` is the only one. The part is called `extra` in the item pattern (was
+  `target`). The create-table migration writes a unique index on `(user_id, field)` for each
+  unique field, the domain file lists them in `pub const UNIQUE: &[&str]`, and `create_<model>`
+  and `update_<model>` turn a second one of a person's into "Already taken" on the field (422),
+  through `shared::form::conflict_errors`. Two people may share a value. An unknown modifier, or
+  `unique` on a `ref` or a `bool`, stops the build with a `compile_error!` that names the item.
+  A unique field's sample is a new value each call (`tables.toml`'s new `distinct` column;
+  `shared::test::sample_number` and `sample_day`). Generated tests: the same value twice for one
+  person is refused (create and update), the same value for two people is fine.
+- `RepoError::Conflict` carries the columns of the unique index that refused the row, read from
+  SQLite's message by `shared::repo::conflicting_columns` (an unreadable message gives none).
+  The accounts feature matches `Conflict(_)` for a taken email.
+- `add-unique`: makes a field of a model crud already made unique (the index's migration, the
+  field in `UNIQUE` at the new `// unique fields` marker, two tests). `add-field` refuses a third
+  part and points to it.
+- Every form carries `return_to`, a hidden input when set, and its row gains `prefilled(form)`,
+  `returning_to(path)` and `after_adding(sent)`. crud's `POST /<plural>` follows `return_to`
+  when `shared::htmx::local_path` passes it (exactly one leading `/`; no `//`, `\`, scheme,
+  control character or encoded slash): a plain post redirects there, and over htmx the next blank
+  form keeps the references just sent. Any other `return_to` goes back to `/<plural>`.
+- `embed-form`: a model's add form on a page of any feature (`page`, `model`, `plural`, an
+  optional `fixed` reference the page fills in, and `model_feature` when the model lives in
+  another feature). The page's struct and template gain the row, and the page file gains
+  `<model>_form_row(options, [fixed,] here)` with a test. The handler that renders the page
+  builds the row. No second handler.
+- example/: the exercise's name is `name:text:unique` (`exercises.patch` drops its hand-written
+  index, message and Conflict arms), and the workout page hosts the add-set form through
+  `embed-form`.
+- README: the `invariants` text points to `:unique` and `add-unique`; a step for `embed-form`.
+
 Fixes from a dogfood trial (building a lift tracker with the pack):
 
 - `endpoint`'s test asks for `test::fill_path(PATH)`, which gives each `{name}` part of the path a

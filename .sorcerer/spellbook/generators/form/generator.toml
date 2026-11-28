@@ -1,6 +1,6 @@
 name        = "Form"
 summary     = "A model's form: the struct the browser sends, its parse into the model's input with every field's message, and the form as a table row"
-description = "adapters/components/MODEL_form.rs: MODELForm (every field as text), TryFrom<MODELForm> for MODELInput that collects the message of every field that does not read (not only the first), From<&MODEL> to fill it in for editing, MODELFormOptions (the choices of each reference's <select>) and MODELFormRow { form, errors, action, method, options }. MODEL_form.html: one cell per field (a <select> for a reference, a checkbox for a bool, a textarea for notes or description), and the <form> in the last cell. Give it the fields the model was made with; `spellbook new crud` does."
+description = "adapters/components/MODEL_form.rs: MODELForm (every field as text, and return_to: where a form hosted on another page goes back to), TryFrom<MODELForm> for MODELInput that collects the message of every field that does not read (not only the first), From<&MODEL> to fill it in for editing, MODELFormOptions (the choices of each reference's <select>) and MODELFormRow { form, errors, action, method, options } with to_add, to_edit, prefilled(form), returning_to(path) and after_adding(sent) (the next blank form after an add: a hosted form keeps its references and return_to, when return_to is a path on this site). MODEL_form.html: one cell per field (a <select> for a reference, a checkbox for a bool, a textarea for notes or description), and the <form> in the last cell. Give it the fields the model was made with; `spellbook new crud` does."
 language    = "rust"
 examples    = ["spellbook new form --set feature=workouts --set model=workout --set fields=\"performed_on:date,notes:text?\""]
 
@@ -16,7 +16,7 @@ prompt = "The model it edits (one of the feature's domain/ files)"
 
 [inputs.fields]
 type    = "list"
-item    = "{name}:{kind}:{target?}"
+item    = "{name}:{kind}:{extra?}"
 keys_of = { kind = "kinds" }
 prompt  = "The model's fields, as `spellbook new model` was given them (performed_on:date,notes:text?,exercise:ref:exercises)"
 

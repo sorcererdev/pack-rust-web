@@ -54,7 +54,7 @@ tagline) and commit. `spellbook check` is clean and `spellbook sync --check` up 
 ```sh
 spellbook new feature --set feature=exercises
 spellbook new crud    --set feature=exercises --set model=exercise --set plural=exercises \
-                      --set fields="name:text,muscle_group:text?,notes:text?"
+                      --set fields="name:text:unique,muscle_group:text?,notes:text?"
 ```
 
 That lands the domain type and its rules, the repository port and its SQLite adapter, the
@@ -62,13 +62,13 @@ migration, the use cases (list a page at a time, create, update, delete, find on
 choices), five routes, the
 index page with its add form, the row that edits itself in place over htmx, and the tests of all
 of it, and a link to `/exercises` in the nav (a file of `src/shared/layout/links/`, which the
-nav's `nav` region includes). The one hole is the model's `invariants`: the rules on **one input**
-beyond "filled in" (a value in a range, two fields that must agree). It is not where a rule that
-needs other rows goes. A name unique to its person takes three edits by hand (example/ makes an
-exercise's name unique): a migration with a unique index on `(user_id, name)`, a `Conflict` arm in
-`create_exercise` and one in `update_exercise`, each turning `RepoError::Conflict` into a message
-on the field. conjure cannot write the migration: `.sorcerer/config.toml` fences it out of
-`migrations/`. Then `cargo test`, and `/exercises` adds, edits and deletes rows.
+nav's `nav` region includes). `name:text:unique` makes the name unique to its person: a unique
+index on `(user_id, "name")` in the migration, `UNIQUE` in the domain file, and a second exercise
+by the same name gets "Already taken" on the field (422), while another person may use it. The
+one hole is the model's `invariants`: the rules on **one input** beyond "filled in" (a value in a
+range, two fields that must agree). A rule that needs other rows is not one of them: a unique
+field is `:unique`, or `spellbook new add-unique` for a model you have already made. Then `cargo
+test`, and `/exercises` adds, edits and deletes rows.
 
 The tests of a model start from one `sample_input()` in its domain file (a `#[cfg(test)]`
 function: every field's sample value, such as `82.5` for a float). The domain test, the
@@ -101,6 +101,28 @@ spellbook new crud --set feature=workouts --set model=set --set plural=sets \
 A reference is a `<select>` of the person's own workouts and exercises, and the use cases refuse
 any other id ("Choose one of yours", 422): another person's rows can never be stored.
 
+**3b. The add-set form on the workout page.**
+
+```sh
+spellbook new embed-form --set feature=workouts --set page=workout_show --set model=set \
+                         --set plural=sets --set fixed=workout
+```
+
+The workout page gets crud's own add-set form: `WorkoutShowPage.set_form`, drawn in a table, and
+`set_form_row(options, workout, here)` in `pages/workout_show.rs`, which fills in the workout and
+sets `return_to` to `here`. The form still posts to `/sets`: a plain post comes back to `here`,
+and over htmx the next blank form keeps the workout and exercise just sent. A `return_to` that is
+not a path on this site (`//evil.example`, `https://…`) is ignored, by `htmx::local_path`. Write
+the handler line yourself, since only the handler knows its options and its own path:
+
+```rust
+let options = SetFormOptions::from(set_form_choices(/* the repos */, &user.id).await?);
+let set_form = workout_show::set_form_row(options, id, &format!("/workouts/{id}"));
+```
+
+A model in another feature takes `--set model_feature=<its feature>`; leave out `fixed` when the
+page supplies nothing.
+
 **4. Body weight: fields added later, and a chart.**
 
 ```sh
@@ -118,12 +140,14 @@ spellbook new page      --set feature=bodyweight --set page=bodyweight_trend --s
 `add-field` inserts the new fields everywhere crud listed the fields (at the markers its files
 carry) and writes the migration that adds the columns. `chart` draws a line as inline SVG on the
 server. `scripts/exercises.patch` is the hand-written part of these four steps: the invariants,
-the home page's tagline, the workout page and the weight trend.
+the home page's tagline, the workout page (its handler builds the set form) and the weight
+trend.
 
 ### Fields
 
 `fields` is one line: items separated by commas, each `name:kind`, with `?` after it when it may
-be empty. Names are snake_case and not a Rust keyword (`type`, `match`, `where`: the build stops
+be empty. A third part is the table a `ref` refers to, or `unique` for any other kind
+(`name:text:unique`, `code:int:unique?`). Names are snake_case and not a Rust keyword (`type`, `match`, `where`: the build stops
 on them); SQL words (`group`, `order`) are fine, since the columns are quoted.
 
 | kind | Rust | SQLite | form |
@@ -136,13 +160,19 @@ on them); SQL words (`group`, `order`) are fine, since the columns are quoted.
 | `datetime` | `time::OffsetDateTime` | `TEXT`, RFC 3339 | datetime-local, read as UTC |
 | `ref:<plural>` | `<Name>Id` | `TEXT REFERENCES <plural> (id)` | select of the person's own rows |
 | `…?` | `Option<…>` | nullable | may be left empty |
+| `…:unique` | listed in `UNIQUE` | `CREATE UNIQUE INDEX … (user_id, field)` | a second one of the person's gets "Already taken" |
 
-A reference `exercise:ref:exercises` is a field `exercise_id: ExerciseId`. Its target is both the
-table and the feature folder that holds the model named like the field: `ExerciseId` comes from
+A reference `exercise:ref:exercises` is a field `exercise_id: ExerciseId`. The table it names is
+also the feature folder that holds the model named like the field: `ExerciseId` comes from
 `crate::features::exercises::domain::exercise`. When your feature is named otherwise, the build
 fails on that import and names the path; fix the imports by hand. Deleting a referenced row deletes
 the rows that need it (`ON DELETE CASCADE`), or empties an optional reference (`SET NULL`). The
 kinds are pack data, in `.sorcerer/spellbook/tables.toml`.
+
+A unique field is unique to each person: two people may share a value. Its sample in
+`sample_input()` is a new value each time (`sample_text()`, `sample_number()`, `sample_day()`),
+so the generated tests can store many sample rows. Any other third part stops the build with a
+`compile_error!` naming the item, and so do `unique` on a `ref` and on a `bool`.
 
 ## The generators
 
@@ -161,6 +191,8 @@ kinds are pack data, in `.sorcerer/spellbook/tables.toml`.
 | `form` | the model's form: what the browser sends, its parse with every field's message, the form as a table row |
 | `crud` | `model` and `form`, then six use cases, five routes, the index page, the row, and their tests |
 | `add-field` | more fields on a crud's model, at its markers, and the migration that adds the columns |
+| `add-unique` | one field of a crud's model made unique: the index's migration, the field in `UNIQUE`, two tests |
+| `embed-form` | a model's add form on another page: the row in the page, filled in, coming back to the page |
 | `chart` | a line chart as inline SVG (`shared/chart.rs`) and the component that draws one |
 | `use-port`, `add-port`, `use-clock`, `question-mark` | the fixes the rules offer |
 
@@ -176,9 +208,10 @@ fails when the committed `example/` differs from what the generators write. It n
 
 `# gap:` comments in the generators mark the places the pack works around spellbook today: an
 add-field migration is named `add_fields_to_<plural>` (a path cannot loop over the fields), an
-insert whose loop writes nothing leaves an empty line (`cargo fmt` removes it), and a crud model
+insert whose loop writes nothing leaves an empty line (`cargo fmt` removes it), a crud model
 without references carries an `#[allow(unused_variables)]` on its `<model>_form_choices` use case (a template
-cannot ask whether any field is a reference). The generated code is formatted by `cargo fmt`,
+cannot ask whether any field is a reference), and `embed-form` asks for the model's feature
+(`model_feature`) and plural, since a query cannot find the feature that holds a form. The generated code is formatted by `cargo fmt`,
 which regenerate.sh runs: a template cannot know how long a line will be.
 
 The vendored htmx, `al.css` and the alder-ui fonts are copied byte for byte from the app
