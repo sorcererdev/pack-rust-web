@@ -172,8 +172,10 @@ pub async fn sample(pool: &SqlitePool, user: &UserId) -> Result<{= Model =}, Rep
         id: {= Model =}Id::new(),
         user_id: *user,
         {= for f in fields =}
-        {= if f.kind == "ref" =}
+        {= if f.kind == "ref" and f.target =}
         {= f.name =}_id: {= if f.optional =}Some({= end =}crate::features::{= f.target =}::adapters::sqlite_{= f.name =}_repo::sample(pool, user).await?.id{= if f.optional =}){= end =},
+        {= elif f.kind == "ref" =}
+        {= f.name =}_id: {= if f.optional =}Some({= end =}{= f.name|pascal =}Id::new(){= if f.optional =}){= end =},
         {= else =}
         {= f.name =}: {= if f.optional =}Some({= end =}{= kinds[f.kind].sample =}{= if f.optional =}){= end =},
         {= end =}

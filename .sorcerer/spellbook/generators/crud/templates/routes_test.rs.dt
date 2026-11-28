@@ -82,7 +82,7 @@ async fn the_{= model_ =}_form_with_a_bad_{= f.name =}_comes_back_with_its_messa
 {= end =}
 {= end =}
 {= for f in fields =}
-{= if f.kind == "ref" =}
+{= if f.kind == "ref" and f.target =}
 
 #[tokio::test]
 async fn the_{= model_ =}_form_naming_another_persons_{= f.name =}_is_refused() {

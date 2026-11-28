@@ -46,7 +46,7 @@ async fn create_{= model_ =}_keeps_it_for_the_user() {
     assert_eq!(repo.get(&user.id, created.id).await.unwrap(), Some(created));
 }
 {= for f in fields =}
-{= if f.kind == "ref" =}
+{= if f.kind == "ref" and f.target =}
 
 /// Another person's {= f.name|words =} is refused like a typo, and nothing is stored.
 #[tokio::test]
