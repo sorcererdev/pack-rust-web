@@ -33,35 +33,44 @@ index 6d16131..f6f7d17 100644
 +    pub chart: LineChart,
  }
 diff --git a/src/features/bodyweight/adapters/routes.rs b/src/features/bodyweight/adapters/routes.rs
-index 4a86e4d..98daf48 100644
+index bf811e7..ca75d84 100644
 --- a/src/features/bodyweight/adapters/routes.rs
 +++ b/src/features/bodyweight/adapters/routes.rs
-@@ -15,6 +15,11 @@ use axum::routing::put;
- use crate::app::AppState;
- use crate::features::accounts::adapters::current_user::CurrentUser;
- use crate::features::bodyweight::adapters::components::weigh_in_form::WeighInForm;
-+use crate::features::bodyweight::adapters::components::weight_trend::WeightTrend;
-+use crate::features::bodyweight::adapters::pages::bodyweight_trend::BodyweightTrendPage;
-+use crate::features::bodyweight::usecases::weight_series::{
-+    WeightSeriesError, WeightSeriesInput, weight_series,
-+};
+@@ -7,7 +7,9 @@ use crate::features::bodyweight::adapters::components::weigh_in_form::WeighInFor
  use crate::features::bodyweight::adapters::components::weigh_in_form::WeighInFormOptions;
  use crate::features::bodyweight::adapters::components::weigh_in_form::WeighInFormRow;
  use crate::features::bodyweight::adapters::components::weigh_in_row::WeighInRow;
-@@ -250,7 +255,23 @@ async fn show_weight_trend(
++use crate::features::bodyweight::adapters::components::weight_trend::WeightTrend;
+ use crate::features::bodyweight::adapters::pages::bodyweight_index::BodyweightIndexPage;
++use crate::features::bodyweight::adapters::pages::bodyweight_trend::BodyweightTrendPage;
+ use crate::features::bodyweight::domain::weigh_in::WeighInId;
+ use crate::features::bodyweight::domain::weigh_in::WeighInInput;
+ use crate::features::bodyweight::usecases::create_weigh_in::CreateWeighInError;
+@@ -21,6 +23,9 @@ use crate::features::bodyweight::usecases::update_weigh_in::UpdateWeighInError;
+ use crate::features::bodyweight::usecases::update_weigh_in::update_weigh_in;
+ use crate::features::bodyweight::usecases::weigh_in_form_choices::WeighInFormChoices;
+ use crate::features::bodyweight::usecases::weigh_in_form_choices::weigh_in_form_choices;
++use crate::features::bodyweight::usecases::weight_series::{
++    WeightSeriesError, WeightSeriesInput, weight_series,
++};
+ use crate::shared::error::AppError;
+ use crate::shared::htmx;
+ use crate::shared::htmx::HxRequest;
+@@ -246,9 +251,23 @@ async fn show_weight_trend(
      State(state): State<AppState>,
      user: CurrentUser,
      layout: Layout,
 -    hx: HxRequest,
  ) -> Result<Response, AppError> {
--    todo!("hole body: call one use case for the user, then render a page or a component, or redirect")
+-    todo!(
+-        "hole body: call one use case for the user, then render a page or a component, or redirect"
 +    let input = WeightSeriesInput { days: 90 };
 +    let points = weight_series(
 +        state.weigh_in_repo.as_ref(),
 +        &user.id,
 +        input,
 +        state.clock.as_ref(),
-+    )
+     )
 +    .await?;
 +    let chart = WeightTrend::new(points).chart;
 +    Ok(BodyweightTrendPage { layout, chart }.into_response())
@@ -75,14 +84,16 @@ index 4a86e4d..98daf48 100644
 +    }
  }
 diff --git a/src/features/bodyweight/domain/weigh_in.rs b/src/features/bodyweight/domain/weigh_in.rs
-index 3ab967e..54e6d78 100644
+index 523d807..7dc0ab2 100644
 --- a/src/features/bodyweight/domain/weigh_in.rs
 +++ b/src/features/bodyweight/domain/weigh_in.rs
-@@ -125,7 +125,7 @@ fn checked(input: WeighInInput) -> Result<WeighInInput, FieldErrors> {
+@@ -121,9 +121,7 @@ fn checked(input: WeighInInput) -> Result<WeighInInput, FieldErrors> {
  /// a field written `name:text:unique` (or `spellbook new add-unique` for a model already made),
  /// kept by the database and listed in `UNIQUE`.
  fn invariants(input: &WeighInInput) -> FieldErrors {
--    todo!("hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()")
+-    todo!(
+-        "hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()"
+-    )
 +    FieldErrors::default().with_when(input.kg <= 0.0, "kg", "More than 0")
  }
  
@@ -184,7 +195,7 @@ index af192c5..8585c5e 100644
 +    assert_eq!(series.unwrap(), vec![(recent.measured_on, recent.kg)]);
  }
 diff --git a/src/features/exercises/domain/exercise.rs b/src/features/exercises/domain/exercise.rs
-index 8abc780..ad02a64 100644
+index 7c337bd..5c6610a 100644
 --- a/src/features/exercises/domain/exercise.rs
 +++ b/src/features/exercises/domain/exercise.rs
 @@ -18,6 +18,9 @@ pub const UNIQUE: &[&str] = &[
@@ -197,19 +208,19 @@ index 8abc780..ad02a64 100644
  /// One of a person's exercises.
  #[derive(Debug, Clone, PartialEq)]
  pub struct Exercise {
-@@ -122,7 +125,11 @@ fn checked(input: ExerciseInput) -> Result<ExerciseInput, FieldErrors> {
+@@ -128,8 +131,10 @@ fn checked(input: ExerciseInput) -> Result<ExerciseInput, FieldErrors> {
  /// a field written `name:text:unique` (or `spellbook new add-unique` for a model already made),
  /// kept by the database and listed in `UNIQUE`.
  fn invariants(input: &ExerciseInput) -> FieldErrors {
--    todo!("hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()")
+-    todo!(
+-        "hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()"
 +    FieldErrors::default().with_when(
 +        input.name.trim().chars().count() > LONGEST_NAME,
 +        "name",
 +        format!("Use at most {LONGEST_NAME} characters"),
-+    )
+     )
  }
  
- /// An input every rule of the fields accepts: the one sample the tests of the domain, the
 diff --git a/src/features/workouts/adapters/pages/workout_show.html b/src/features/workouts/adapters/pages/workout_show.html
 index 0a3235c..a5ff0f9 100644
 --- a/src/features/workouts/adapters/pages/workout_show.html
@@ -232,7 +243,7 @@ index 0a3235c..a5ff0f9 100644
      <table>
        <tbody>
 diff --git a/src/features/workouts/adapters/pages/workout_show.rs b/src/features/workouts/adapters/pages/workout_show.rs
-index 30dad42..a9becbe 100644
+index 4cbadc5..6528615 100644
 --- a/src/features/workouts/adapters/pages/workout_show.rs
 +++ b/src/features/workouts/adapters/pages/workout_show.rs
 @@ -6,13 +6,15 @@ use askama_web::WebTemplate;
@@ -253,10 +264,10 @@ index 30dad42..a9becbe 100644
  }
  
 diff --git a/src/features/workouts/adapters/routes.rs b/src/features/workouts/adapters/routes.rs
-index 2432657..cce3021 100644
+index 2440a41..d931f00 100644
 --- a/src/features/workouts/adapters/routes.rs
 +++ b/src/features/workouts/adapters/routes.rs
-@@ -23,6 +23,7 @@ use crate::features::workouts::adapters::components::workout_form::WorkoutFormOp
+@@ -12,6 +12,7 @@ use crate::features::workouts::adapters::components::workout_form::WorkoutFormOp
  use crate::features::workouts::adapters::components::workout_form::WorkoutFormRow;
  use crate::features::workouts::adapters::components::workout_row::WorkoutRow;
  use crate::features::workouts::adapters::pages::sets_index::SetsIndexPage;
@@ -264,15 +275,7 @@ index 2432657..cce3021 100644
  use crate::features::workouts::adapters::pages::workouts_index::WorkoutsIndexPage;
  use crate::features::workouts::domain::set::SetId;
  use crate::features::workouts::domain::set::SetInput;
-@@ -36,6 +37,7 @@ use crate::features::workouts::usecases::delete_set::DeleteSetError;
- use crate::features::workouts::usecases::delete_set::delete_set;
- use crate::features::workouts::usecases::delete_workout::DeleteWorkoutError;
- use crate::features::workouts::usecases::delete_workout::delete_workout;
-+use crate::features::workouts::usecases::get_workout::{GetWorkoutError, GetWorkoutInput, get_workout};
- use crate::features::workouts::usecases::find_set::find_set;
- use crate::features::workouts::usecases::find_workout::find_workout;
- use crate::features::workouts::usecases::list_sets::ListSetsError;
-@@ -266,14 +268,39 @@ impl From<DeleteWorkoutError> for AppError {
+@@ -257,16 +258,31 @@ impl From<DeleteWorkoutError> for AppError {
      }
  }
  
@@ -285,9 +288,12 @@ index 2432657..cce3021 100644
 -    hx: HxRequest,
 +    Path(id): Path<WorkoutId>,
  ) -> Result<Response, AppError> {
--    todo!("hole body: call one use case for the user, then render a page or a component, or redirect")
-+    let input = GetWorkoutInput { id };
-+    let workout = get_workout(state.workout_repo.as_ref(), &user.id, input).await?;
+-    todo!(
+-        "hole body: call one use case for the user, then render a page or a component, or redirect"
+-    )
++    let workout = find_workout(state.workout_repo.as_ref(), &user.id, id)
++        .await?
++        .ok_or(AppError::NotFound)?;
 +    let options = SetFormOptions::from(
 +        set_form_choices(
 +            state.workout_repo.as_ref(),
@@ -303,33 +309,23 @@ index 2432657..cce3021 100644
 +        set_form,
 +    };
 +    Ok(page.into_response())
-+}
-+
-+impl From<GetWorkoutError> for AppError {
-+    fn from(error: GetWorkoutError) -> AppError {
-+        match error {
-+            GetWorkoutError::NotFound => AppError::NotFound,
-+            GetWorkoutError::Repo(error) => error.into(),
-+        }
-+    }
  }
  
  /// `GET /sets`: the person's sets, newest first, a page at a time
 diff --git a/src/features/workouts/adapters/routes_test.rs b/src/features/workouts/adapters/routes_test.rs
-index 43acfe3..4174efc 100644
+index 1491b53..1269616 100644
 --- a/src/features/workouts/adapters/routes_test.rs
 +++ b/src/features/workouts/adapters/routes_test.rs
-@@ -235,18 +235,47 @@ async fn page_2_of_workouts_shows_the_rows_after_the_first_page() {
- #[tokio::test]
- async fn show_workout_answers() {
-     let app = TestApp::new().await.signed_up_as("someone@example.test").await;
+@@ -267,18 +267,54 @@ async fn show_workout_answers() {
+         .await
+         .signed_up_as("someone@example.test")
+         .await;
 +    let workout = sqlite_workout_repo::sample(&app.pool, &app.user_id())
 +        .await
 +        .unwrap();
  
 -    let response = app
 -        .request("GET", &crate::shared::test::fill_path("/workouts/{id}"))
--        .await;
 +    let response = app.get(&format!("/workouts/{}", workout.id)).await;
 +
 +    assert_eq!(response.status, 200, "{}", response.body);
@@ -340,18 +336,29 @@ index 43acfe3..4174efc 100644
 +/// the workout chosen.
 +#[tokio::test]
 +async fn the_workout_page_adds_a_set_to_its_workout() {
-+    let app = TestApp::new().await.signed_up_as("someone@example.test").await;
++    let app = TestApp::new()
++        .await
++        .signed_up_as("someone@example.test")
+         .await;
 +    let workout = sqlite_workout_repo::sample(&app.pool, &app.user_id())
 +        .await
 +        .unwrap();
 +    let here = format!("/workouts/{}", workout.id);
-+
+ 
+-    // A path's {id} is a fresh one that no row has, so 404 is an answer; 400 and 5xx are not.
 +    let response = app.get(&here).await;
 +
 +    assert_eq!(response.status, 200, "{}", response.body);
 +    let returns = format!(r#"name="return_to" value="{here}""#);
 +    let chosen = format!(r#"value="{}" selected"#, workout.id);
-+    assert!(response.body.contains(r#"hx-post="/sets""#), "{}", response.body);
+     assert!(
+-        response.status != 400 && response.status < 500,
+-        "{} {}",
+-        response.status,
++        response.body.contains(r#"hx-post="/sets""#),
++        "{}",
+         response.body
+     );
 +    assert!(response.body.contains(&returns), "{}", response.body);
 +    assert!(response.body.contains(&chosen), "{}", response.body);
 +}
@@ -365,27 +372,22 @@ index 43acfe3..4174efc 100644
 +    let ben = ana.signed_up_as("ben@example.test").await;
 +
 +    let response = ben.get(&format!("/workouts/{}", theirs.id)).await;
- 
--    // A path's {id} is a fresh one that no row has, so 404 is an answer; 400 and 5xx are not.
--    assert!(
--        response.status != 400 && response.status < 500,
--        "{} {}",
--        response.status,
--        response.body
--    );
++
 +    assert_eq!(response.status, 404);
  }
  
  /// `app` and a new set form every rule accepts: the fields of a sample row, whose
 diff --git a/src/features/workouts/domain/set.rs b/src/features/workouts/domain/set.rs
-index 4ff53d6..ae2e4c9 100644
+index 0790913..a4020a2 100644
 --- a/src/features/workouts/domain/set.rs
 +++ b/src/features/workouts/domain/set.rs
-@@ -130,7 +130,9 @@ fn checked(input: SetInput) -> Result<SetInput, FieldErrors> {
+@@ -122,9 +122,9 @@ fn checked(input: SetInput) -> Result<SetInput, FieldErrors> {
  /// a field written `name:text:unique` (or `spellbook new add-unique` for a model already made),
  /// kept by the database and listed in `UNIQUE`.
  fn invariants(input: &SetInput) -> FieldErrors {
--    todo!("hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()")
+-    todo!(
+-        "hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()"
+-    )
 +    FieldErrors::default()
 +        .with_when(input.reps < 1, "reps", "At least 1")
 +        .with_when(input.weight_kg < 0.0, "weight_kg", "Not below 0")
@@ -393,112 +395,24 @@ index 4ff53d6..ae2e4c9 100644
  
  /// An input every rule of the fields accepts: the one sample the tests of the domain, the
 diff --git a/src/features/workouts/domain/workout.rs b/src/features/workouts/domain/workout.rs
-index 7765864..bade4e0 100644
+index 23687d3..dfcccc0 100644
 --- a/src/features/workouts/domain/workout.rs
 +++ b/src/features/workouts/domain/workout.rs
-@@ -120,7 +120,13 @@ fn checked(input: WorkoutInput) -> Result<WorkoutInput, FieldErrors> {
+@@ -116,8 +116,12 @@ fn checked(input: WorkoutInput) -> Result<WorkoutInput, FieldErrors> {
  /// a field written `name:text:unique` (or `spellbook new add-unique` for a model already made),
  /// kept by the database and listed in `UNIQUE`.
  fn invariants(input: &WorkoutInput) -> FieldErrors {
--    todo!("hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()")
+-    todo!(
+-        "hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()"
 +    FieldErrors::default().with_when(
 +        input
 +            .started_at
 +            .is_some_and(|started| started.date() != input.performed_on),
 +        "started_at",
 +        "Start on the day of the workout",
-+    )
+     )
  }
  
- /// An input every rule of the fields accepts: the one sample the tests of the domain, the
-diff --git a/src/features/workouts/usecases/get_workout.rs b/src/features/workouts/usecases/get_workout.rs
-index 87be780..fbad9e6 100644
---- a/src/features/workouts/usecases/get_workout.rs
-+++ b/src/features/workouts/usecases/get_workout.rs
-@@ -1,30 +1,34 @@
--//! Get workout.
-+//! One of a person's workouts, for its page.
- 
- use crate::features::accounts::domain::user::UserId;
-+use crate::features::workouts::domain::workout::{Workout, WorkoutId};
- use crate::features::workouts::ports::workout_repo::WorkoutRepo;
--use crate::shared::form::FieldErrors;
- use crate::shared::repo::RepoError;
- 
- /// What the person asks for.
- pub struct GetWorkoutInput {
--    pub todo_field: (),
-+    pub id: WorkoutId,
- }
- 
- #[derive(Debug, thiserror::Error)]
- pub enum GetWorkoutError {
--    /// The input breaks a rule of the domain (a query that cannot be wrong drops this).
--    #[error("invalid input")]
--    Invalid(FieldErrors),
-+    /// The person has no workout with this id (it may be another person's).
-+    #[error("not found")]
-+    NotFound,
-     #[error(transparent)]
-     Repo(#[from] RepoError),
- }
- 
-+/// The workout `input.id` of `user`'s; another person's is `NotFound`.
- pub async fn get_workout(
-     workout_repo: &dyn WorkoutRepo,
-     user: &UserId,
-     input: GetWorkoutInput,
--) -> Result<(), GetWorkoutError> {
--    todo!("hole handle: its first case, from the test beside it, for this user only")
-+) -> Result<Workout, GetWorkoutError> {
-+    workout_repo
-+        .get(user, input.id)
-+        .await?
-+        .ok_or(GetWorkoutError::NotFound)
- }
- 
- #[cfg(test)]
-diff --git a/src/features/workouts/usecases/get_workout_test.rs b/src/features/workouts/usecases/get_workout_test.rs
-index 1b1ca48..97a0540 100644
---- a/src/features/workouts/usecases/get_workout_test.rs
-+++ b/src/features/workouts/usecases/get_workout_test.rs
-@@ -1,16 +1,30 @@
- use super::*;
--use crate::features::workouts::adapters::sqlite_workout_repo::SqliteWorkoutRepo;
-+use crate::features::workouts::adapters::sqlite_workout_repo::{SqliteWorkoutRepo, sample};
- use crate::shared::{db, test};
- 
- #[tokio::test]
--async fn get_workout_works() {
-+async fn get_workout_finds_the_persons_workout() {
-     let pool = db::in_memory().await;
-     let user = test::a_user(&pool).await;
--    let input = GetWorkoutInput {
--        todo_field: Default::default(),
--    };
-+    let stored = sample(&pool, &user.id).await.unwrap();
-+    let input = GetWorkoutInput { id: stored.id };
- 
-     let result = get_workout(&SqliteWorkoutRepo::new(pool.clone()), &user.id, input).await;
- 
--    assert!(result.is_ok(), "{result:?}");
-+    assert_eq!(result.unwrap(), stored);
-+}
-+
-+#[tokio::test]
-+async fn another_persons_workout_is_not_found() {
-+    let pool = db::in_memory().await;
-+    let user = test::a_user(&pool).await;
-+    let stored = sample(&pool, &user.id).await.unwrap();
-+    let input = GetWorkoutInput { id: stored.id };
-+
-+    let result = get_workout(&SqliteWorkoutRepo::new(pool.clone()), &UserId::new(), input).await;
-+
-+    assert!(
-+        matches!(result, Err(GetWorkoutError::NotFound)),
-+        "{result:?}"
-+    );
- }
 diff --git a/src/shared/pages/home.html b/src/shared/pages/home.html
 index 5dd30ce..1ae2f0e 100644
 --- a/src/shared/pages/home.html
