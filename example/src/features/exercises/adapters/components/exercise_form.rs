@@ -62,10 +62,7 @@ impl ExerciseForm {
 fn problems(form: &ExerciseForm) -> FieldErrors {
     FieldErrors::from_problems([
         ("name", form::text(&form.name).err()),
-        (
-            "muscle_group",
-            form::optional(&form.muscle_group, form::text).err(),
-        ),
+        ("muscle_group", form::optional(&form.muscle_group, form::text).err()),
         ("notes", form::optional(&form.notes, form::text).err()),
         // problems
     ])
@@ -83,9 +80,10 @@ fn parsed(form: &ExerciseForm) -> Option<ExerciseInput> {
 
 /// The choices the form's `<select>`s offer: the person's own rows, one list per reference.
 #[derive(Debug, Clone, Default)]
-pub struct ExerciseFormOptions {}
+pub struct ExerciseFormOptions {
+}
 
-/// The form as a table row: blank to add a exercise, filled in to edit one, with each
+/// The form as a table row: blank to add a new exercise, filled in to edit one, with each
 /// field's messages after a try that did not read.
 #[derive(Template, WebTemplate)]
 #[template(path = "features/exercises/adapters/components/exercise_form.html")]
@@ -104,7 +102,7 @@ pub struct ExerciseFormRow {
 }
 
 impl ExerciseFormRow {
-    /// The blank form that adds a exercise, sent to `action`, the list's address.
+    /// The blank form that adds a new exercise, sent to `action`, the list's address.
     pub fn to_add(action: &str, options: ExerciseFormOptions) -> ExerciseFormRow {
         ExerciseFormRow::drawn(
             ExerciseForm::default(),

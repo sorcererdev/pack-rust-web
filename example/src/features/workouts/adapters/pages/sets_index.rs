@@ -30,7 +30,11 @@ pub struct SetsIndexPage {
 
 impl SetsIndexPage {
     /// The page for `listing`, with `new_row` as its add form.
-    pub fn new(layout: Layout, listing: Listing<Set>, new_row: SetFormRow) -> SetsIndexPage {
+    pub fn new(
+        layout: Layout,
+        listing: Listing<Set>,
+        new_row: SetFormRow,
+    ) -> SetsIndexPage {
         let SetFormRow {
             form,
             errors,

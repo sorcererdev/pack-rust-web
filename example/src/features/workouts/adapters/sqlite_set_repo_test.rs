@@ -8,14 +8,8 @@ async fn stored_set_rows_read_back_change_and_go_for_their_user() {
     let repo = SqliteSetRepo::new(pool.clone());
     let stored = sample(&pool, &user.id).await.unwrap();
 
-    assert_eq!(
-        repo.get(&user.id, stored.id).await.unwrap(),
-        Some(stored.clone())
-    );
-    assert_eq!(
-        repo.list(&user.id, 10, 0).await.unwrap(),
-        vec![stored.clone()]
-    );
+    assert_eq!(repo.get(&user.id, stored.id).await.unwrap(), Some(stored.clone()));
+    assert_eq!(repo.list(&user.id, 10, 0).await.unwrap(), vec![stored.clone()]);
 
     let other = sample(&pool, &user.id).await.unwrap();
     repo.delete(&user.id, other.id).await.unwrap();
@@ -62,7 +56,7 @@ async fn the_list_is_newest_first_a_page_at_a_time() {
     assert_eq!(repo.list(&user.id, 1, 1).await.unwrap(), vec![first]);
 }
 
-/// Foreign keys are on: a set cannot point at a workout that is not stored.
+/// Foreign keys are on: no set can point at any workout that is not stored.
 #[tokio::test]
 async fn each_set_row_needs_a_stored_workout() {
     let pool = db::in_memory().await;
@@ -79,7 +73,7 @@ async fn each_set_row_needs_a_stored_workout() {
     assert!(inserted.is_err(), "{inserted:?}");
 }
 
-/// Foreign keys are on: a set cannot point at a exercise that is not stored.
+/// Foreign keys are on: no set can point at any exercise that is not stored.
 #[tokio::test]
 async fn each_set_row_needs_a_stored_exercise() {
     let pool = db::in_memory().await;

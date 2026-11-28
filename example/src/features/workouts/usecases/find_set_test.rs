@@ -1,5 +1,5 @@
 use super::*;
-use crate::features::workouts::adapters::sqlite_set_repo::{SqliteSetRepo, sample};
+use crate::features::workouts::adapters::sqlite_set_repo::{sample, SqliteSetRepo};
 use crate::shared::{db, test};
 
 #[tokio::test]

@@ -69,7 +69,9 @@ mod tests;
 (`routes.rs` declares it after its imports, since `spellbook new endpoint` adds handlers at the
 end.) Repositories and use cases are tested on `db::in_memory()`, a fresh migrated database per
 test; routes through `TestApp`, the whole app driven request by request
-(`TestApp::new().await.signed_up_as("ana@example.test").await`). A generator that writes known
+(`TestApp::new().await.signed_up_as("ana@example.test").await`). A path with `{id}` parts is
+asked for as `test::fill_path("/workouts/{id}")`, each part a fresh id that no row has (so 404);
+a test of a row's own page formats the stored row's id in. A generator that writes known
 boilerplate ships passing tests; one that writes behaviour you decide ships a red test wired to
 its hole.
 
@@ -86,17 +88,25 @@ kinds are in `.sorcerer/spellbook/tables.toml`, the table in the README). What i
 
 - the domain type with `new`, `update`, `as_input` and `label`; `new` and `update` refuse an empty
   required text with "Fill this in", and `invariants` (the one hole) holds the other rules. A rule
-  that needs other rows, such as a name unique to its person, is a unique index whose
-  `RepoError::Conflict` the use case turns into a field message;
+  that needs other rows, such as a name unique to its person, is not an `invariants` rule: it
+  takes three edits by hand, which conjure cannot make (it is fenced out of `migrations/`), a
+  migration with a unique index on `(user_id, <field>)`, and a `Conflict` arm that turns
+  `RepoError::Conflict` into a field message in `create_<model>` and in `update_<model>`. In the
+  domain, `#[cfg(test)] sample_input()` is the one sample of a valid input; change a value there
+  when a rule refuses it;
 - the repository (`list(user, limit, offset)`, newest first; `get`, `insert`, `update`, `delete`,
   each for one user) and its SQLite adapter, with `#[cfg(test)] sample(pool, user)`: a stored row
-  every test starts from;
+  (of `sample_input()`) every test starts from. The domain, repository and form tests all take
+  their values from `sample_input()`, so a rule needs one edit;
 - the form (every field as text; the parse collects every field's message, not the first only);
 - the use cases `list_<plural>`, `create_<model>`, `update_<model>`, `delete_<model>`,
   `find_<model>` (the row an edit starts from) and `<model>_form_choices` (each reference's
   choices); the routes reach data only through use cases;
 - five routes (`GET /<plural>?page=N`, `POST /<plural>`, `GET /<plural>/{id}/edit`,
-  `PUT /<plural>/{id}`, `DELETE /<plural>/{id}`), the index page and the row component.
+  `PUT /<plural>/{id}`, `DELETE /<plural>/{id}`), the index page and the row component;
+- a link in the nav: `src/shared/layout/links/<plural>.html`, which the `nav` region of
+  `shared/layout/nav.html` includes (a signed-in person sees one link per crud, sorted). A page
+  written by hand adds its own link to `nav.html` outside the region.
 
 **References.** `exercise:ref:exercises` is a field `exercise_id: ExerciseId` and a column
 `exercise_id TEXT NOT NULL REFERENCES exercises (id)`. The target names both the table and the
@@ -125,11 +135,10 @@ struct's fields need no marker: add-field inserts at the end of the struct.
 
 | file | markers |
 |---|---|
-| `domain/<model>.rs` | `// input fields` (`as_input`), `// fields` (`from_parts`), `// checks` (`checked`); the ends of `<Model>` and `<Model>Input` |
-| `domain/<model>_test.rs` | `// fields` (`an_input`) |
+| `domain/<model>.rs` | `// input fields` (`as_input`), `// fields` (`from_parts`), `// checks` (`checked`), `// sample input fields` (`sample_input`); the ends of `<Model>` and `<Model>Input` |
 | `adapters/sqlite_<model>_repo.rs` | `-- columns` (`COLUMNS`), `// fields` (the stored row into the model), `-- insert columns`, `-- insert values`, `// insert binds`, `-- update columns`, `// update binds`, `// sample fields`; the end of `Stored<Model>` |
 | `adapters/components/<model>_form.rs` | `// shown`, `// pairs`, `// problems`, `// parsed`; the end of `<Model>Form` |
-| `adapters/components/<model>_form_test.rs` | `// good fields`, `// bad fields`, `// fallible` |
+| `adapters/components/<model>_form_test.rs` | `// bad fields`, `// fallible` (the good form is `sample_input()`'s) |
 | `adapters/components/<model>_form.html` | `<!-- fields end -->` |
 | `adapters/components/<model>_row.html` | `<!-- cells end -->` |
 | `adapters/pages/<plural>_index.html` | `<!-- headers end -->` |

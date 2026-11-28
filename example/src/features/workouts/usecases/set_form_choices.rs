@@ -2,8 +2,8 @@
 //! rows.
 
 use crate::features::accounts::domain::user::UserId;
-use crate::features::exercises::ports::exercise_repo::ExerciseRepo;
 use crate::features::workouts::ports::workout_repo::WorkoutRepo;
+use crate::features::exercises::ports::exercise_repo::ExerciseRepo;
 use crate::shared::repo::RepoError;
 
 /// How many of a person's rows each `<select>` of the set form offers, newest
@@ -19,10 +19,7 @@ pub struct SetFormChoices {
 
 /// For each reference of the set form, `user`'s own rows, at most
 /// `SET_CHOICES` of them, newest first, each named by its `label()`.
-#[allow(
-    unused_variables,
-    reason = "a model without references has no choices to read"
-)]
+#[allow(unused_variables, reason = "a model without references has no choices to read")]
 pub async fn set_form_choices(
     workout_repo: &dyn WorkoutRepo,
     exercise_repo: &dyn ExerciseRepo,

@@ -13,8 +13,12 @@ use crate::shared::repo::RepoError;
 pub trait WeighInRepo: Send + Sync {
     /// The user's bodyweight, newest first: at most `limit` of them, after skipping
     /// `offset`.
-    async fn list(&self, user: &UserId, limit: u32, offset: u32)
-    -> Result<Vec<WeighIn>, RepoError>;
+    async fn list(
+        &self,
+        user: &UserId,
+        limit: u32,
+        offset: u32,
+    ) -> Result<Vec<WeighIn>, RepoError>;
 
     /// The user's weigh in with this id; `None` when there is none, or it is another
     /// person's.

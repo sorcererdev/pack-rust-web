@@ -1,5 +1,5 @@
 use super::*;
-use crate::features::bodyweight::adapters::sqlite_weigh_in_repo::{SqliteWeighInRepo, sample};
+use crate::features::bodyweight::adapters::sqlite_weigh_in_repo::{sample, SqliteWeighInRepo};
 use crate::shared::{db, test};
 
 #[tokio::test]
@@ -9,13 +9,9 @@ async fn list_bodyweight_is_newest_first() {
     let first = sample(&pool, &user.id).await.unwrap();
     let second = sample(&pool, &user.id).await.unwrap();
 
-    let listing = list_bodyweight(
-        &SqliteWeighInRepo::new(pool.clone()),
-        &user.id,
-        PageNumber::first(),
-    )
-    .await
-    .unwrap();
+    let listing = list_bodyweight(&SqliteWeighInRepo::new(pool.clone()), &user.id, PageNumber::first())
+        .await
+        .unwrap();
 
     assert_eq!(listing.rows, vec![second, first]);
     assert!(!listing.has_next);

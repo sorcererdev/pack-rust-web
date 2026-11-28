@@ -13,8 +13,12 @@ use crate::shared::repo::RepoError;
 pub trait WorkoutRepo: Send + Sync {
     /// The user's workouts, newest first: at most `limit` of them, after skipping
     /// `offset`.
-    async fn list(&self, user: &UserId, limit: u32, offset: u32)
-    -> Result<Vec<Workout>, RepoError>;
+    async fn list(
+        &self,
+        user: &UserId,
+        limit: u32,
+        offset: u32,
+    ) -> Result<Vec<Workout>, RepoError>;
 
     /// The user's workout with this id; `None` when there is none, or it is another
     /// person's.

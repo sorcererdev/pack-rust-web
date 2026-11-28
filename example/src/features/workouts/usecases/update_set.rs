@@ -1,12 +1,12 @@
 //! Changes one of a person's sets.
 
 use crate::features::accounts::domain::user::UserId;
-use crate::features::exercises::ports::exercise_repo::ExerciseRepo;
 use crate::features::workouts::domain::set::Set;
 use crate::features::workouts::domain::set::SetId;
 use crate::features::workouts::domain::set::SetInput;
 use crate::features::workouts::ports::set_repo::SetRepo;
 use crate::features::workouts::ports::workout_repo::WorkoutRepo;
+use crate::features::exercises::ports::exercise_repo::ExerciseRepo;
 use crate::shared::clock::Clock;
 use crate::shared::form::FieldErrors;
 use crate::shared::repo::RepoError;

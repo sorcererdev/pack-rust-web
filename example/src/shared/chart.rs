@@ -45,14 +45,8 @@ impl LineChart {
             polyline,
             lowest: number_label(lowest),
             highest: number_label(highest),
-            first: points
-                .first()
-                .map(|(date, _)| date.to_string())
-                .unwrap_or_default(),
-            last: points
-                .last()
-                .map(|(date, _)| date.to_string())
-                .unwrap_or_default(),
+            first: points.first().map(|(date, _)| date.to_string()).unwrap_or_default(),
+            last: points.last().map(|(date, _)| date.to_string()).unwrap_or_default(),
         }
     }
 

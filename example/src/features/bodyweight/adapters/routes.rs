@@ -1,15 +1,24 @@
 //! The bodyweight routes: each handler calls one use case and renders a page, a
 //! component, or a redirect.
 
+use askama::Template;
+use axum::Router;
+use axum::extract::Form;
+use axum::extract::Path;
+use axum::extract::Query;
+use axum::extract::State;
+use axum::http::StatusCode;
+use axum::response::IntoResponse;
+use axum::response::Response;
+use axum::routing::get;
+use axum::routing::put;
 use crate::app::AppState;
 use crate::features::accounts::adapters::current_user::CurrentUser;
 use crate::features::bodyweight::adapters::components::weigh_in_form::WeighInForm;
 use crate::features::bodyweight::adapters::components::weigh_in_form::WeighInFormOptions;
 use crate::features::bodyweight::adapters::components::weigh_in_form::WeighInFormRow;
 use crate::features::bodyweight::adapters::components::weigh_in_row::WeighInRow;
-use crate::features::bodyweight::adapters::components::weight_trend::WeightTrend;
 use crate::features::bodyweight::adapters::pages::bodyweight_index::BodyweightIndexPage;
-use crate::features::bodyweight::adapters::pages::bodyweight_trend::BodyweightTrendPage;
 use crate::features::bodyweight::domain::weigh_in::WeighInId;
 use crate::features::bodyweight::domain::weigh_in::WeighInInput;
 use crate::features::bodyweight::usecases::create_weigh_in::CreateWeighInError;
@@ -23,26 +32,12 @@ use crate::features::bodyweight::usecases::update_weigh_in::UpdateWeighInError;
 use crate::features::bodyweight::usecases::update_weigh_in::update_weigh_in;
 use crate::features::bodyweight::usecases::weigh_in_form_choices::WeighInFormChoices;
 use crate::features::bodyweight::usecases::weigh_in_form_choices::weigh_in_form_choices;
-use crate::features::bodyweight::usecases::weight_series::{
-    WeightSeriesError, WeightSeriesInput, weight_series,
-};
 use crate::shared::error::AppError;
-use crate::shared::htmx;
 use crate::shared::htmx::HxRequest;
+use crate::shared::htmx;
 use crate::shared::layout::Layout;
 use crate::shared::paging::PageNumber;
 use crate::shared::paging::PageQuery;
-use askama::Template;
-use axum::Router;
-use axum::extract::Form;
-use axum::extract::Path;
-use axum::extract::Query;
-use axum::extract::State;
-use axum::http::StatusCode;
-use axum::response::IntoResponse;
-use axum::response::Response;
-use axum::routing::get;
-use axum::routing::put;
 
 // The tests sit here, not at the end: `spellbook new endpoint` adds each handler at the end.
 #[cfg(test)]
@@ -53,10 +48,7 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/bodyweight/trend", get(show_weight_trend))
         .route("/bodyweight", get(show_bodyweight).post(add_weigh_in))
-        .route(
-            "/bodyweight/{id}",
-            put(save_weigh_in).delete(remove_weigh_in),
-        )
+        .route("/bodyweight/{id}", put(save_weigh_in).delete(remove_weigh_in))
         .route("/bodyweight/{id}/edit", get(edit_weigh_in))
 }
 
@@ -68,9 +60,13 @@ async fn show_bodyweight(
     layout: Layout,
     Query(query): Query<PageQuery>,
 ) -> Result<Response, AppError> {
-    let listing =
-        list_bodyweight(state.weigh_in_repo.as_ref(), &user.id, query.page_number()).await?;
-    let options = WeighInFormOptions::from(weigh_in_form_choices(&user.id).await?);
+    let listing = list_bodyweight(state.weigh_in_repo.as_ref(), &user.id, query.page_number()).await?;
+    let options = WeighInFormOptions::from(
+        weigh_in_form_choices(
+            &user.id,
+        )
+        .await?,
+    );
     let new_row = WeighInFormRow::to_add("/bodyweight", options);
     Ok(BodyweightIndexPage::new(layout, listing, new_row).into_response())
 }
@@ -85,7 +81,12 @@ async fn add_weigh_in(
     hx: HxRequest,
     Form(form): Form<WeighInForm>,
 ) -> Result<Response, AppError> {
-    let options = WeighInFormOptions::from(weigh_in_form_choices(&user.id).await?);
+    let options = WeighInFormOptions::from(
+        weigh_in_form_choices(
+            &user.id,
+        )
+        .await?,
+    );
     let created = match WeighInInput::try_from(form.clone()) {
         Ok(input) => {
             create_weigh_in(
@@ -106,22 +107,12 @@ async fn add_weigh_in(
         }
         (Ok(_), HxRequest::FullPage) => Ok(htmx::redirect(hx, "/bodyweight")),
         (Err(CreateWeighInError::Invalid(errors)), HxRequest::Htmx) => {
-            let new_row = WeighInFormRow {
-                form,
-                errors,
-                ..new_row
-            };
+            let new_row = WeighInFormRow { form, errors, ..new_row };
             Ok((StatusCode::UNPROCESSABLE_ENTITY, new_row).into_response())
         }
         (Err(CreateWeighInError::Invalid(errors)), HxRequest::FullPage) => {
-            let listing =
-                list_bodyweight(state.weigh_in_repo.as_ref(), &user.id, PageNumber::first())
-                    .await?;
-            let new_row = WeighInFormRow {
-                form,
-                errors,
-                ..new_row
-            };
+            let listing = list_bodyweight(state.weigh_in_repo.as_ref(), &user.id, PageNumber::first()).await?;
+            let new_row = WeighInFormRow { form, errors, ..new_row };
             let page = BodyweightIndexPage::new(layout, listing, new_row);
             Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
         }
@@ -139,7 +130,12 @@ async fn edit_weigh_in(
     let weigh_in = find_weigh_in(state.weigh_in_repo.as_ref(), &user.id, id)
         .await?
         .ok_or(AppError::NotFound)?;
-    let options = WeighInFormOptions::from(weigh_in_form_choices(&user.id).await?);
+    let options = WeighInFormOptions::from(
+        weigh_in_form_choices(
+            &user.id,
+        )
+        .await?,
+    );
     let form = WeighInForm::from(&weigh_in);
     let row = WeighInFormRow::to_edit(id, form, &format!("/bodyweight/{id}"), options);
     Ok(row.into_response())
@@ -153,7 +149,12 @@ async fn save_weigh_in(
     Path(id): Path<WeighInId>,
     Form(form): Form<WeighInForm>,
 ) -> Result<Response, AppError> {
-    let options = WeighInFormOptions::from(weigh_in_form_choices(&user.id).await?);
+    let options = WeighInFormOptions::from(
+        weigh_in_form_choices(
+            &user.id,
+        )
+        .await?,
+    );
     let updated = match WeighInInput::try_from(form.clone()) {
         Ok(input) => {
             update_weigh_in(
@@ -196,8 +197,10 @@ async fn remove_weigh_in(
 /// The use case's choices are the form's options: the same lists, field by field.
 impl From<WeighInFormChoices> for WeighInFormOptions {
     fn from(choices: WeighInFormChoices) -> WeighInFormOptions {
-        let WeighInFormChoices {} = choices;
-        WeighInFormOptions {}
+        let WeighInFormChoices {
+        } = choices;
+        WeighInFormOptions {
+        }
     }
 }
 
@@ -242,23 +245,7 @@ async fn show_weight_trend(
     State(state): State<AppState>,
     user: CurrentUser,
     layout: Layout,
+    hx: HxRequest,
 ) -> Result<Response, AppError> {
-    let input = WeightSeriesInput { days: 90 };
-    let points = weight_series(
-        state.weigh_in_repo.as_ref(),
-        &user.id,
-        input,
-        state.clock.as_ref(),
-    )
-    .await?;
-    let chart = WeightTrend::new(points).chart;
-    Ok(BodyweightTrendPage { layout, chart }.into_response())
-}
-
-impl From<WeightSeriesError> for AppError {
-    fn from(error: WeightSeriesError) -> AppError {
-        match error {
-            WeightSeriesError::Repo(error) => error.into(),
-        }
-    }
+    todo!("hole body: call one use case for the user, then render a page or a component, or redirect")
 }

@@ -5,11 +5,11 @@ use askama::Template;
 use askama_web::WebTemplate;
 use serde::Deserialize;
 
-use crate::features::exercises::domain::exercise::ExerciseId;
 use crate::features::workouts::domain::set::Set;
 use crate::features::workouts::domain::set::SetId;
 use crate::features::workouts::domain::set::SetInput;
 use crate::features::workouts::domain::workout::WorkoutId;
+use crate::features::exercises::domain::exercise::ExerciseId;
 use crate::shared::form::{self, FieldErrors};
 
 /// The form as the browser sends it: every field as text. An unticked checkbox sends nothing,
@@ -70,10 +70,7 @@ impl SetForm {
 fn problems(form: &SetForm) -> FieldErrors {
     FieldErrors::from_problems([
         ("workout_id", form::id::<WorkoutId>(&form.workout_id).err()),
-        (
-            "exercise_id",
-            form::id::<ExerciseId>(&form.exercise_id).err(),
-        ),
+        ("exercise_id", form::id::<ExerciseId>(&form.exercise_id).err()),
         ("reps", form::int(&form.reps).err()),
         ("weight_kg", form::float(&form.weight_kg).err()),
         ("rpe", form::optional(&form.rpe, form::float).err()),
@@ -100,7 +97,7 @@ pub struct SetFormOptions {
     pub exercise: crate::shared::form::Choices,
 }
 
-/// The form as a table row: blank to add a set, filled in to edit one, with each
+/// The form as a table row: blank to add a new set, filled in to edit one, with each
 /// field's messages after a try that did not read.
 #[derive(Template, WebTemplate)]
 #[template(path = "features/workouts/adapters/components/set_form.html")]
@@ -119,7 +116,7 @@ pub struct SetFormRow {
 }
 
 impl SetFormRow {
-    /// The blank form that adds a set, sent to `action`, the list's address.
+    /// The blank form that adds a new set, sent to `action`, the list's address.
     pub fn to_add(action: &str, options: SetFormOptions) -> SetFormRow {
         SetFormRow::drawn(
             SetForm::default(),
@@ -132,7 +129,12 @@ impl SetFormRow {
 
     /// The form that edits the set `id`, filled in with `form`, sent to `action`, the
     /// row's address.
-    pub fn to_edit(id: SetId, form: SetForm, action: &str, options: SetFormOptions) -> SetFormRow {
+    pub fn to_edit(
+        id: SetId,
+        form: SetForm,
+        action: &str,
+        options: SetFormOptions,
+    ) -> SetFormRow {
         SetFormRow::drawn(form, action, "put", options, format!("set-{id}"))
     }
 

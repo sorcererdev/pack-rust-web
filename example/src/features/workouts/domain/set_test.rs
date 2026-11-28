@@ -1,23 +1,11 @@
 use super::*;
 use crate::shared::clock::{Clock, FixedClock};
 
-/// An input every rule of the fields accepts.
-fn an_input() -> SetInput {
-    SetInput {
-        workout_id: WorkoutId::new(),
-        exercise_id: ExerciseId::new(),
-        reps: 5,
-        weight_kg: 82.5,
-        rpe: Some(82.5),
-        // fields
-    }
-}
-
 #[test]
 fn new_keeps_the_input_for_its_user() {
     let user = UserId::new();
     let now = FixedClock::default().now();
-    let input = an_input();
+    let input = sample_input();
 
     let made = Set::new(user, input.clone(), now).unwrap();
 
@@ -29,9 +17,9 @@ fn new_keeps_the_input_for_its_user() {
 #[test]
 fn update_keeps_the_id_the_owner_and_the_time_it_was_made() {
     let now = FixedClock::default().now();
-    let made = Set::new(UserId::new(), an_input(), now).unwrap();
+    let made = Set::new(UserId::new(), sample_input(), now).unwrap();
     let later = now + time::Duration::hours(1);
-    let input = an_input();
+    let input = sample_input();
 
     let updated = made.clone().update(input.clone(), later).unwrap();
 
@@ -45,7 +33,7 @@ fn update_keeps_the_id_the_owner_and_the_time_it_was_made() {
 
 #[test]
 fn a_sample_has_a_label() {
-    let made = Set::new(UserId::new(), an_input(), FixedClock::default().now()).unwrap();
+    let made = Set::new(UserId::new(), sample_input(), FixedClock::default().now()).unwrap();
 
     assert!(!made.label().is_empty());
 }

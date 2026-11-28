@@ -1,6 +1,6 @@
 use super::*;
-use crate::features::exercises::adapters::sqlite_exercise_repo::SqliteExerciseRepo;
 use crate::features::workouts::adapters::sqlite_workout_repo::SqliteWorkoutRepo;
+use crate::features::exercises::adapters::sqlite_exercise_repo::SqliteExerciseRepo;
 use crate::shared::{db, test};
 
 #[tokio::test]
@@ -27,10 +27,9 @@ async fn set_form_choices_offer_only_the_persons_own_workout() {
     let mine = crate::features::workouts::adapters::sqlite_workout_repo::sample(&pool, &user.id)
         .await
         .unwrap();
-    let theirs =
-        crate::features::workouts::adapters::sqlite_workout_repo::sample(&pool, &stranger.id)
-            .await
-            .unwrap();
+    let theirs = crate::features::workouts::adapters::sqlite_workout_repo::sample(&pool, &stranger.id)
+        .await
+        .unwrap();
 
     let choices = set_form_choices(
         &SqliteWorkoutRepo::new(pool.clone()),
@@ -54,10 +53,9 @@ async fn set_form_choices_offer_only_the_persons_own_exercise() {
     let mine = crate::features::exercises::adapters::sqlite_exercise_repo::sample(&pool, &user.id)
         .await
         .unwrap();
-    let theirs =
-        crate::features::exercises::adapters::sqlite_exercise_repo::sample(&pool, &stranger.id)
-            .await
-            .unwrap();
+    let theirs = crate::features::exercises::adapters::sqlite_exercise_repo::sample(&pool, &stranger.id)
+        .await
+        .unwrap();
 
     let choices = set_form_choices(
         &SqliteWorkoutRepo::new(pool.clone()),

@@ -33,7 +33,7 @@ pub struct {= Model =} {
     pub updated_at: OffsetDateTime,
 }
 
-/// What a person gives to make a {= model|words =} or to change one: every field but the id, the
+/// What a person gives to make a new {= model|words =} or to change one: every field but the id, the
 /// owner and the times.
 #[derive(Debug, Clone, PartialEq)]
 pub struct {= Model =}Input {
@@ -104,7 +104,7 @@ impl {= Model =} {
         {= end =}
     }
 
-    /// The one place a {= model|words =} is put together from its parts.
+    /// The one place a new {= model|words =} is put together from its parts.
     fn from_parts(
         id: {= Model =}Id,
         user_id: UserId,
@@ -138,11 +138,26 @@ fn checked(input: {= Model =}Input) -> Result<{= Model =}Input, FieldErrors> {
     errors.or_ok(input)
 }
 
-/// The rules a {= model|words =} keeps beyond "filled in", as messages per field; none when it
+/// The rules every {= model|words =} keeps beyond "filled in", as messages per field; none when it
 /// keeps them. A rule that needs other rows (a name unique to the person) belongs to the
 /// repository, through `RepoError::Conflict`, and the use case that turns it into a message.
 fn invariants(input: &{= Model =}Input) -> FieldErrors {
     {= ? invariants: block | the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default() =}
+}
+
+/// An input every rule of the fields accepts: the one sample the tests of the domain, the
+/// repository and the form all start from. When a rule refuses one of these values, change it
+/// here and every test follows.
+///
+/// Example: with a rule that `rpe` is at most 10, change its `82.5` to `7.5`.
+#[cfg(test)]
+pub fn sample_input() -> {= Model =}Input {
+    {= Model =}Input {
+        {= for f in fields =}
+        {= f.name =}{= kinds[f.kind].suffix =}: {= if f.optional =}Some({= end =}{= if f.kind == "ref" =}{= f.name|pascal =}Id::new(){= else =}{= kinds[f.kind].sample =}{= end =}{= if f.optional =}){= end =},
+        {= end =}
+        // sample input fields
+    }
 }
 
 #[cfg(test)]

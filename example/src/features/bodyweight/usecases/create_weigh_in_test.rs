@@ -1,7 +1,7 @@
 use sqlx::SqlitePool;
 
 use super::*;
-use crate::features::bodyweight::adapters::sqlite_weigh_in_repo::{SqliteWeighInRepo, sample};
+use crate::features::bodyweight::adapters::sqlite_weigh_in_repo::{sample, SqliteWeighInRepo};
 use crate::shared::clock::FixedClock;
 use crate::shared::{db, test};
 
@@ -23,9 +23,14 @@ async fn create_weigh_in_keeps_it_for_the_user() {
     let repo = SqliteWeighInRepo::new(pool.clone());
     let input = an_input(&pool, &user.id).await;
 
-    let created = create_weigh_in(&repo, &FixedClock::default(), &user.id, input.clone())
-        .await
-        .unwrap();
+    let created = create_weigh_in(
+        &repo,
+        &FixedClock::default(),
+        &user.id,
+        input.clone(),
+    )
+    .await
+    .unwrap();
 
     assert_eq!(created.as_input(), input);
     assert_eq!(repo.get(&user.id, created.id).await.unwrap(), Some(created));

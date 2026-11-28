@@ -4,7 +4,6 @@ use crate::features::accounts::domain::user::UserId;
 use crate::features::exercises::domain::exercise::Exercise;
 use crate::features::exercises::domain::exercise::ExerciseId;
 use crate::features::exercises::domain::exercise::ExerciseInput;
-use crate::features::exercises::domain::exercise::NAME_TAKEN;
 use crate::features::exercises::ports::exercise_repo::ExerciseRepo;
 use crate::shared::clock::Clock;
 use crate::shared::form::FieldErrors;
@@ -40,13 +39,10 @@ pub async fn update_exercise(
     let updated = errors
         .combined(current.update(input, clock.now()))
         .map_err(UpdateExerciseError::Invalid)?;
-    match exercise_repo.update(user, &updated).await {
-        Ok(true) => Ok(updated),
-        Ok(false) => Err(UpdateExerciseError::NotFound),
-        Err(RepoError::Conflict) => Err(UpdateExerciseError::Invalid(
-            FieldErrors::default().with("name", NAME_TAKEN),
-        )),
-        Err(error) => Err(error.into()),
+    if exercise_repo.update(user, &updated).await? {
+        Ok(updated)
+    } else {
+        Err(UpdateExerciseError::NotFound)
     }
 }
 

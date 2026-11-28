@@ -8,14 +8,8 @@ async fn stored_workout_rows_read_back_change_and_go_for_their_user() {
     let repo = SqliteWorkoutRepo::new(pool.clone());
     let stored = sample(&pool, &user.id).await.unwrap();
 
-    assert_eq!(
-        repo.get(&user.id, stored.id).await.unwrap(),
-        Some(stored.clone())
-    );
-    assert_eq!(
-        repo.list(&user.id, 10, 0).await.unwrap(),
-        vec![stored.clone()]
-    );
+    assert_eq!(repo.get(&user.id, stored.id).await.unwrap(), Some(stored.clone()));
+    assert_eq!(repo.list(&user.id, 10, 0).await.unwrap(), vec![stored.clone()]);
 
     let other = sample(&pool, &user.id).await.unwrap();
     repo.delete(&user.id, other.id).await.unwrap();

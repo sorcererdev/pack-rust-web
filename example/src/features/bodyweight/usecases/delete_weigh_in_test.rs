@@ -1,5 +1,5 @@
 use super::*;
-use crate::features::bodyweight::adapters::sqlite_weigh_in_repo::{SqliteWeighInRepo, sample};
+use crate::features::bodyweight::adapters::sqlite_weigh_in_repo::{sample, SqliteWeighInRepo};
 use crate::shared::{db, test};
 
 #[tokio::test]
@@ -23,9 +23,6 @@ async fn delete_weigh_in_of_another_person_is_not_found() {
 
     let deleted = delete_weigh_in(&repo, &UserId::new(), stored.id).await;
 
-    assert!(
-        matches!(deleted, Err(DeleteWeighInError::NotFound)),
-        "{deleted:?}"
-    );
+    assert!(matches!(deleted, Err(DeleteWeighInError::NotFound)), "{deleted:?}");
     assert_eq!(repo.get(&user.id, stored.id).await.unwrap(), Some(stored));
 }

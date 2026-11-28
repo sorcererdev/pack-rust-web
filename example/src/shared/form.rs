@@ -51,13 +51,12 @@ impl FieldErrors {
     pub fn from_problems(
         problems: impl IntoIterator<Item = (&'static str, Option<String>)>,
     ) -> FieldErrors {
-        problems.into_iter().fold(
-            FieldErrors::default(),
-            |errors, (field, problem)| match problem {
+        problems
+            .into_iter()
+            .fold(FieldErrors::default(), |errors, (field, problem)| match problem {
                 Some(message) => errors.with(field, message),
                 None => errors,
-            },
-        )
+            })
     }
 
     /// Both sets of messages, field by field.

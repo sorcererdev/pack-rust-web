@@ -1,9 +1,9 @@
 use sqlx::SqlitePool;
 
 use super::*;
-use crate::features::exercises::adapters::sqlite_exercise_repo::SqliteExerciseRepo;
-use crate::features::workouts::adapters::sqlite_set_repo::{SqliteSetRepo, sample};
+use crate::features::workouts::adapters::sqlite_set_repo::{sample, SqliteSetRepo};
 use crate::features::workouts::adapters::sqlite_workout_repo::SqliteWorkoutRepo;
+use crate::features::exercises::adapters::sqlite_exercise_repo::SqliteExerciseRepo;
 use crate::shared::clock::{Clock, FixedClock};
 use crate::shared::{db, test};
 
@@ -66,10 +66,7 @@ async fn update_set_of_another_person_is_not_found() {
     )
     .await;
 
-    assert!(
-        matches!(updated, Err(UpdateSetError::NotFound)),
-        "{updated:?}"
-    );
+    assert!(matches!(updated, Err(UpdateSetError::NotFound)), "{updated:?}");
     assert_eq!(repo.get(&user.id, stored.id).await.unwrap(), Some(stored));
 }
 
@@ -79,10 +76,9 @@ async fn update_set_refuses_another_persons_workout() {
     let pool = db::in_memory().await;
     let user = test::a_user(&pool).await;
     let stranger = test::a_user_called(&pool, "stranger@example.test").await;
-    let theirs =
-        crate::features::workouts::adapters::sqlite_workout_repo::sample(&pool, &stranger.id)
-            .await
-            .unwrap();
+    let theirs = crate::features::workouts::adapters::sqlite_workout_repo::sample(&pool, &stranger.id)
+        .await
+        .unwrap();
     let repo = SqliteSetRepo::new(pool.clone());
     let stored = sample(&pool, &user.id).await.unwrap();
     let mut input = stored.as_input();
@@ -102,10 +98,7 @@ async fn update_set_refuses_another_persons_workout() {
     let Err(UpdateSetError::Invalid(errors)) = updated else {
         panic!("{updated:?}");
     };
-    assert_eq!(
-        errors.for_field("workout_id"),
-        [crate::shared::form::NOT_YOURS]
-    );
+    assert_eq!(errors.for_field("workout_id"), [crate::shared::form::NOT_YOURS]);
     assert_eq!(repo.get(&user.id, stored.id).await.unwrap(), Some(stored));
 }
 
@@ -115,10 +108,9 @@ async fn update_set_refuses_another_persons_exercise() {
     let pool = db::in_memory().await;
     let user = test::a_user(&pool).await;
     let stranger = test::a_user_called(&pool, "stranger@example.test").await;
-    let theirs =
-        crate::features::exercises::adapters::sqlite_exercise_repo::sample(&pool, &stranger.id)
-            .await
-            .unwrap();
+    let theirs = crate::features::exercises::adapters::sqlite_exercise_repo::sample(&pool, &stranger.id)
+        .await
+        .unwrap();
     let repo = SqliteSetRepo::new(pool.clone());
     let stored = sample(&pool, &user.id).await.unwrap();
     let mut input = stored.as_input();
@@ -138,9 +130,6 @@ async fn update_set_refuses_another_persons_exercise() {
     let Err(UpdateSetError::Invalid(errors)) = updated else {
         panic!("{updated:?}");
     };
-    assert_eq!(
-        errors.for_field("exercise_id"),
-        [crate::shared::form::NOT_YOURS]
-    );
+    assert_eq!(errors.for_field("exercise_id"), [crate::shared::form::NOT_YOURS]);
     assert_eq!(repo.get(&user.id, stored.id).await.unwrap(), Some(stored));
 }

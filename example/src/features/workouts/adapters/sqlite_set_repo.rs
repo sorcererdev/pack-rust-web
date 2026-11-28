@@ -6,10 +6,10 @@ use sqlx::{AssertSqlSafe, SqlitePool};
 use time::OffsetDateTime;
 
 use crate::features::accounts::domain::user::UserId;
-use crate::features::exercises::domain::exercise::ExerciseId;
 use crate::features::workouts::domain::set::Set;
 use crate::features::workouts::domain::set::SetId;
 use crate::features::workouts::domain::workout::WorkoutId;
+use crate::features::exercises::domain::exercise::ExerciseId;
 use crate::features::workouts::ports::set_repo::SetRepo;
 use crate::shared::repo::RepoError;
 
@@ -71,7 +71,12 @@ impl From<StoredSet> for Set {
 
 #[async_trait]
 impl SetRepo for SqliteSetRepo {
-    async fn list(&self, user: &UserId, limit: u32, offset: u32) -> Result<Vec<Set>, RepoError> {
+    async fn list(
+        &self,
+        user: &UserId,
+        limit: u32,
+        offset: u32,
+    ) -> Result<Vec<Set>, RepoError> {
         let sql = format!(
             "SELECT {COLUMNS} FROM sets WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?"
         );
@@ -171,28 +176,27 @@ impl SetRepo for SqliteSetRepo {
     }
 }
 
-/// A set of `user`'s, stored, with the sample value of each field (its references
+/// One set of `user`'s, stored, with the values of `sample_input` (its references
 /// are stored first, each through its own repository's `sample`): the row the tests start from.
 #[cfg(test)]
 pub async fn sample(pool: &SqlitePool, user: &UserId) -> Result<Set, RepoError> {
     let now = crate::shared::clock::FixedClock::default().0;
+    let input = crate::features::workouts::domain::set::sample_input();
     let set = Set {
         id: SetId::new(),
         user_id: *user,
-        workout_id: crate::features::workouts::adapters::sqlite_workout_repo::sample(pool, user)
-            .await?
-            .id,
-        exercise_id: crate::features::exercises::adapters::sqlite_exercise_repo::sample(pool, user)
-            .await?
-            .id,
-        reps: 5,
-        weight_kg: 82.5,
-        rpe: Some(82.5),
+        workout_id: crate::features::workouts::adapters::sqlite_workout_repo::sample(pool, user).await?.id,
+        exercise_id: crate::features::exercises::adapters::sqlite_exercise_repo::sample(pool, user).await?.id,
+        reps: input.reps,
+        weight_kg: input.weight_kg,
+        rpe: input.rpe,
         // sample fields
         created_at: now,
         updated_at: now,
     };
-    SqliteSetRepo::new(pool.clone()).insert(user, &set).await?;
+    SqliteSetRepo::new(pool.clone())
+        .insert(user, &set)
+        .await?;
     Ok(set)
 }
 

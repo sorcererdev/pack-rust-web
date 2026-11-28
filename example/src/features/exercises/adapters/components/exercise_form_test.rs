@@ -1,20 +1,19 @@
 use super::*;
+use crate::features::accounts::domain::user::UserId;
+use crate::features::exercises::domain::exercise::sample_input;
+use crate::shared::clock::{Clock, FixedClock};
 
-/// The form as a person fills it in, every field good.
+/// The form as a person fills it in, every field good: the sample input, as its form shows it.
 fn a_good_form() -> ExerciseForm {
-    ExerciseForm {
-        name: "Sample text".to_string(),
-        muscle_group: "Sample text".to_string(),
-        notes: "Sample text".to_string(),
-        // good fields
-    }
+    let made = Exercise::new(UserId::new(), sample_input(), FixedClock::default().now()).unwrap();
+    ExerciseForm::from(&made)
 }
 
 #[test]
 fn a_good_form_reads_into_the_input() {
     let input = ExerciseInput::try_from(a_good_form());
 
-    assert!(input.is_ok(), "{input:?}");
+    assert_eq!(input.unwrap(), sample_input());
 }
 
 /// Every field gets a text its parser refuses: each field that can refuse one (all but an

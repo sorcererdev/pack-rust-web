@@ -19,7 +19,7 @@ pub struct Workout {
     pub updated_at: OffsetDateTime,
 }
 
-/// What a person gives to make a workout or to change one: every field but the id, the
+/// What a person gives to make a new workout or to change one: every field but the id, the
 /// owner and the times.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WorkoutInput {
@@ -45,7 +45,11 @@ impl Workout {
 
     /// This workout with `input`'s values, changed at `now`, under the same rules as
     /// `new`. The id, the owner and the time it was made stay.
-    pub fn update(self, input: WorkoutInput, now: OffsetDateTime) -> Result<Workout, FieldErrors> {
+    pub fn update(
+        self,
+        input: WorkoutInput,
+        now: OffsetDateTime,
+    ) -> Result<Workout, FieldErrors> {
         let input = checked(input)?;
         Ok(Workout::from_parts(
             self.id,
@@ -72,7 +76,7 @@ impl Workout {
         self.performed_on.to_string()
     }
 
-    /// The one place a workout is put together from its parts.
+    /// The one place a new workout is put together from its parts.
     fn from_parts(
         id: WorkoutId,
         user_id: UserId,
@@ -101,17 +105,26 @@ fn checked(input: WorkoutInput) -> Result<WorkoutInput, FieldErrors> {
     errors.or_ok(input)
 }
 
-/// The rules a workout keeps beyond "filled in", as messages per field; none when it
+/// The rules every workout keeps beyond "filled in", as messages per field; none when it
 /// keeps them. A rule that needs other rows (a name unique to the person) belongs to the
 /// repository, through `RepoError::Conflict`, and the use case that turns it into a message.
 fn invariants(input: &WorkoutInput) -> FieldErrors {
-    FieldErrors::default().with_when(
-        input
-            .started_at
-            .is_some_and(|started| started.date() != input.performed_on),
-        "started_at",
-        "Start on the day of the workout",
-    )
+    todo!("hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()")
+}
+
+/// An input every rule of the fields accepts: the one sample the tests of the domain, the
+/// repository and the form all start from. When a rule refuses one of these values, change it
+/// here and every test follows.
+///
+/// Example: with a rule that `rpe` is at most 10, change its `82.5` to `7.5`.
+#[cfg(test)]
+pub fn sample_input() -> WorkoutInput {
+    WorkoutInput {
+        performed_on: time::macros::date!(2026 - 11 - 27),
+        started_at: Some(time::macros::datetime!(2026-11-27 18:30 UTC)),
+        notes: Some(crate::shared::test::sample_text()),
+        // sample input fields
+    }
 }
 
 #[cfg(test)]

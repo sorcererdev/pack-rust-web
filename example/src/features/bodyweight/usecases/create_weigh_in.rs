@@ -1,4 +1,4 @@
-//! Adds a weigh in to a person's bodyweight.
+//! Adds a new weigh in to a person's bodyweight.
 
 use crate::features::accounts::domain::user::UserId;
 use crate::features::bodyweight::domain::weigh_in::WeighIn;

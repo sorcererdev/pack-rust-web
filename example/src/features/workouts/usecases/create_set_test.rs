@@ -1,9 +1,9 @@
 use sqlx::SqlitePool;
 
 use super::*;
-use crate::features::exercises::adapters::sqlite_exercise_repo::SqliteExerciseRepo;
-use crate::features::workouts::adapters::sqlite_set_repo::{SqliteSetRepo, sample};
+use crate::features::workouts::adapters::sqlite_set_repo::{sample, SqliteSetRepo};
 use crate::features::workouts::adapters::sqlite_workout_repo::SqliteWorkoutRepo;
+use crate::features::exercises::adapters::sqlite_exercise_repo::SqliteExerciseRepo;
 use crate::shared::clock::FixedClock;
 use crate::shared::{db, test};
 
@@ -46,10 +46,9 @@ async fn create_set_refuses_another_persons_workout() {
     let pool = db::in_memory().await;
     let user = test::a_user(&pool).await;
     let stranger = test::a_user_called(&pool, "stranger@example.test").await;
-    let theirs =
-        crate::features::workouts::adapters::sqlite_workout_repo::sample(&pool, &stranger.id)
-            .await
-            .unwrap();
+    let theirs = crate::features::workouts::adapters::sqlite_workout_repo::sample(&pool, &stranger.id)
+        .await
+        .unwrap();
     let repo = SqliteSetRepo::new(pool.clone());
     let mut input = an_input(&pool, &user.id).await;
     input.workout_id = theirs.id;
@@ -67,10 +66,7 @@ async fn create_set_refuses_another_persons_workout() {
     let Err(CreateSetError::Invalid(errors)) = created else {
         panic!("{created:?}");
     };
-    assert_eq!(
-        errors.for_field("workout_id"),
-        [crate::shared::form::NOT_YOURS]
-    );
+    assert_eq!(errors.for_field("workout_id"), [crate::shared::form::NOT_YOURS]);
     assert_eq!(repo.list(&user.id, 10, 0).await.unwrap(), vec![]);
 }
 
@@ -80,10 +76,9 @@ async fn create_set_refuses_another_persons_exercise() {
     let pool = db::in_memory().await;
     let user = test::a_user(&pool).await;
     let stranger = test::a_user_called(&pool, "stranger@example.test").await;
-    let theirs =
-        crate::features::exercises::adapters::sqlite_exercise_repo::sample(&pool, &stranger.id)
-            .await
-            .unwrap();
+    let theirs = crate::features::exercises::adapters::sqlite_exercise_repo::sample(&pool, &stranger.id)
+        .await
+        .unwrap();
     let repo = SqliteSetRepo::new(pool.clone());
     let mut input = an_input(&pool, &user.id).await;
     input.exercise_id = theirs.id;
@@ -101,9 +96,6 @@ async fn create_set_refuses_another_persons_exercise() {
     let Err(CreateSetError::Invalid(errors)) = created else {
         panic!("{created:?}");
     };
-    assert_eq!(
-        errors.for_field("exercise_id"),
-        [crate::shared::form::NOT_YOURS]
-    );
+    assert_eq!(errors.for_field("exercise_id"), [crate::shared::form::NOT_YOURS]);
     assert_eq!(repo.list(&user.id, 10, 0).await.unwrap(), vec![]);
 }
