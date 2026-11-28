@@ -1,6 +1,6 @@
 name        = "CRUD"
-summary     = "A whole resource from a list of fields: the model, its form, the four use cases, five routes, the index page, the row, and their tests"
-description = "Uses `model` (domain type, port, SQLite adapter, migration, AppState) and `form`, then writes list_PLURAL (newest first, a page at a time: ?page=N), create_MODEL, update_MODEL and delete_MODEL with their tests; in adapters/routes.rs GET /PLURAL (the index page), POST /PLURAL, GET /PLURAL/{id}/edit, PUT /PLURAL/{id} and DELETE /PLURAL/{id}, each for the signed-in person only, with their tests in routes_test.rs; the index page (PLURAL_index) and the row component (MODEL_row). A reference (exercise:ref:exercises) is a <select> of the person's own exercises, and create and update refuse an id that is not one of them (\"Choose one of yours\", 422). The one hole is the model's `invariants`. Run `spellbook new feature` first; a second model in the same feature adds its routes to the same routes.rs."
+summary     = "A whole resource from a list of fields: the model, its form, six use cases, five routes, the index page, the row, and their tests"
+description = "Uses `model` (domain type, port, SQLite adapter, migration, AppState) and `form`, then writes list_PLURAL (newest first, a page at a time: ?page=N), create_MODEL, update_MODEL, delete_MODEL, find_MODEL (the row an edit starts from) and MODEL_form_choices (each reference's <select>, the person's own rows) with their tests; the routes reach data only through them; in adapters/routes.rs GET /PLURAL (the index page), POST /PLURAL, GET /PLURAL/{id}/edit, PUT /PLURAL/{id} and DELETE /PLURAL/{id}, each for the signed-in person only, with their tests in routes_test.rs; the index page (PLURAL_index) and the row component (MODEL_row). A reference (exercise:ref:exercises) is a <select> of the person's own exercises, and create and update refuse an id that is not one of them (\"Choose one of yours\", 422). The one hole is the model's `invariants`. Run `spellbook new feature` first; a second model in the same feature adds its routes to the same routes.rs."
 language    = "rust"
 examples    = ["spellbook new crud --set feature=exercises --set model=exercise --set plural=exercises --set fields=\"name:text,muscle_group:text?,notes:text?\""]
 
@@ -71,6 +71,25 @@ create   = "{= dir =}/usecases/update_{= model_ =}_test.rs"
 template = "update_test.rs.dt"
 
 [[edits]]
+create   = "{= dir =}/usecases/find_{= model_ =}.rs"
+template = "find.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/usecases/find_{= model_ =}_test.rs"
+template = "find_test.rs.dt"
+
+# gap: a template cannot test whether any field is a reference (a condition sees one item), so
+# MODEL_form_choices is written for every model, and a model without references does not read
+# its `user`: the function carries #[allow(unused_variables)] instead of being left out.
+[[edits]]
+create   = "{= dir =}/usecases/{= model_ =}_form_choices.rs"
+template = "form_choices.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/usecases/{= model_ =}_form_choices_test.rs"
+template = "form_choices_test.rs.dt"
+
+[[edits]]
 create   = "{= dir =}/usecases/delete_{= model_ =}.rs"
 template = "delete.rs.dt"
 
@@ -106,9 +125,6 @@ text   = """
     .route("/{= plural_ =}/{id}/edit", get(edit_{= model_ =}))"""
 unless = { matches = "\\bget\\(show_{= plural_ =}\\)" }
 
-# gap: a template cannot test whether any field is a reference (a condition sees one item), so
-# MODEL_form_options is written for every model and a model without references reads neither of
-# its parameters: it carries #[allow(unused_variables)] instead of being left out.
 [[edits]]
 insert   = "{= routes =}"
 at       = "end of file"
@@ -185,12 +201,6 @@ unless = { matches = "^use .*\\bCurrentUser\\b" }
 [[edits]]
 insert = "{= routes =}"
 at     = "end of imports"
-text   = "use crate::features::accounts::domain::user::UserId;"
-unless = { matches = "^use .*\\bUserId\\b" }
-
-[[edits]]
-insert = "{= routes =}"
-at     = "end of imports"
 text   = "use {= adapters =}::components::{= model_ =}_form::{= Model =}Form;"
 unless = { matches = "^use .*::{= Model =}Form;" }
 
@@ -253,6 +263,24 @@ insert = "{= routes =}"
 at     = "end of imports"
 text   = "use {= usecases =}::delete_{= model_ =}::delete_{= model_ =};"
 unless = { matches = "^use .*::delete_{= model_ =};" }
+
+[[edits]]
+insert = "{= routes =}"
+at     = "end of imports"
+text   = "use {= usecases =}::find_{= model_ =}::find_{= model_ =};"
+unless = { matches = "^use .*::find_{= model_ =};" }
+
+[[edits]]
+insert = "{= routes =}"
+at     = "end of imports"
+text   = "use {= usecases =}::{= model_ =}_form_choices::{= Model =}FormChoices;"
+unless = { matches = "^use .*::{= Model =}FormChoices;" }
+
+[[edits]]
+insert = "{= routes =}"
+at     = "end of imports"
+text   = "use {= usecases =}::{= model_ =}_form_choices::{= model_ =}_form_choices;"
+unless = { matches = "^use .*::{= model_ =}_form_choices;" }
 
 [[edits]]
 insert = "{= routes =}"

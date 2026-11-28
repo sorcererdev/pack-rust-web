@@ -7,7 +7,8 @@ Tier 2: the model-shaped generators, built against sorcerer main 1fc982a (list i
 
 - Generators: `model` (domain type, repository port, SQLite adapter with a `sample` row,
   migration, their tests, the repository in `AppState`), `form` (the form struct, its parse with
-  every field's message, the form row), `crud` (`model` and `form`, then the four use cases, five
+  every field's message, the form row), `crud` (`model` and `form`, then six use cases (list, create, update, delete,
+  `find_<model>` for the edit form, `<model>_form_choices` for the selects), five
   routes, the index page with paging, the row, their tests), `add-field` (more fields at the
   markers, and the migration), `chart` (`shared/chart.rs` and a component: a line as inline SVG).
 - `.sorcerer/spellbook/tables.toml`: the field kinds `text`, `int`, `float`, `bool`, `date`,

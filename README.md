@@ -60,7 +60,8 @@ spellbook new crud    --set feature=exercises --set model=exercise --set plural=
 ```
 
 That lands the domain type and its rules, the repository port and its SQLite adapter, the
-migration, the four use cases (list a page at a time, create, update, delete), five routes, the
+migration, the use cases (list a page at a time, create, update, delete, find one to edit, the form's
+choices), five routes, the
 index page with its add form, the row that edits itself in place over htmx, and the tests of all
 of it. The one hole is the model's `invariants`: the rules beyond "filled in" (example/ makes an
 exercise's name unique to its person, through a unique index and `RepoError::Conflict`). Then
@@ -148,7 +149,7 @@ kinds are pack data, in `.sorcerer/spellbook/tables.toml`.
 | `migration` | one SQL file |
 | `model` | from `fields`: the domain type, the repository port, its SQLite adapter, the migration, their tests; the repository in `AppState` |
 | `form` | the model's form: what the browser sends, its parse with every field's message, the form as a table row |
-| `crud` | `model` and `form`, then the four use cases, five routes, the index page, the row, and their tests |
+| `crud` | `model` and `form`, then six use cases, five routes, the index page, the row, and their tests |
 | `add-field` | more fields on a crud's model, at its markers, and the migration that adds the columns |
 | `chart` | a line chart as inline SVG (`shared/chart.rs`) and the component that draws one |
 | `use-port`, `add-port`, `use-clock`, `question-mark` | the fixes the rules offer |
@@ -166,7 +167,7 @@ from git at 1fc982a or later (see above), a C compiler, `cargo`, `git`, `curl`, 
 `# gap:` comments in the generators mark the places the pack works around spellbook today: an
 add-field migration is named `add_fields_to_<plural>` (a path cannot loop over the fields), an
 insert whose loop writes nothing leaves an empty line (`cargo fmt` removes it), and a crud model
-without references carries an `#[allow(unused_variables)]` on its choices function (a template
+without references carries an `#[allow(unused_variables)]` on its `<model>_form_choices` use case (a template
 cannot ask whether any field is a reference). The generated code is formatted by `cargo fmt`,
 which regenerate.sh runs: a template cannot know how long a line will be.
 

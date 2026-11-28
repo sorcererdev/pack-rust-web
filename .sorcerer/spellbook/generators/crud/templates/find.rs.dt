@@ -1,0 +1,20 @@
+//! One of a person's {= plural|words =}, by its id: what editing it starts from.
+
+use crate::features::accounts::domain::user::UserId;
+use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =};
+use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =}Id;
+use crate::features::{= feature_ =}::ports::{= model_ =}_repo::{= Model =}Repo;
+use crate::shared::repo::RepoError;
+
+/// `user`'s {= model|words =} `id`; `None` when there is none, or it is another person's.
+pub async fn find_{= model_ =}(
+    {= model_ =}_repo: &dyn {= Model =}Repo,
+    user: &UserId,
+    id: {= Model =}Id,
+) -> Result<Option<{= Model =}>, RepoError> {
+    {= model_ =}_repo.get(user, id).await
+}
+
+#[cfg(test)]
+#[path = "find_{= model_ =}_test.rs"]
+mod tests;
