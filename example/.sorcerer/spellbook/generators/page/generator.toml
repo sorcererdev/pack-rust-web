@@ -17,6 +17,11 @@ prompt = "The page (exercises_index, exercise_detail)"
 type   = "text"
 prompt = "Its title, as the browser tab and the heading show it (Exercises)"
 
+[notes]
+after = [
+  "spellbook new nav-link --set path=<its address> --set \"label={= title =}\"   # a link in the nav, when the page has an address of its own",
+]
+
 [query.features]
 glob  = "src/features/*/adapters"
 value = "parent folder"

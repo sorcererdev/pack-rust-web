@@ -1,6 +1,6 @@
 {= if fixed =}
 
-/// The form that adds a {= model|words =} on this page, posting to `/{= plural|snake =}`: its
+/// The form that adds {= plural|words =} on this page, posting to `/{= plural|snake =}`: its
 /// {= fixed|words =} is `{= fixed|snake =}`, filled in already, and after each add the person
 /// comes back to `here`, this page's own path.
 ///
@@ -20,7 +20,7 @@ pub fn {= model_ =}_form_row(
 }
 {= else =}
 
-/// The form that adds a {= model|words =} on this page, posting to `/{= plural|snake =}`: after
+/// The form that adds {= plural|words =} on this page, posting to `/{= plural|snake =}`: after
 /// each add the person comes back to `here`, this page's own path.
 ///
 /// Example: on the page at `/workouts/7`, `{= model_ =}_form_row(options, "/workouts/7")`.

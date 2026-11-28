@@ -1,8 +1,13 @@
-
 #[tokio::test]
 async fn {= handler_ =}_answers() {
     let app = TestApp::new().await.signed_up_as("someone@example.test").await;
 
+    {= if method == "get" and parameters == "none" =}
+    let response = app.get("{= path =}").await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    assert!(response.body.contains("<html"), "{}", response.body);
+    {= else =}
     let response = app
         .request("{= method|upper =}", &crate::shared::test::fill_path("{= path =}"))
         .await;
@@ -14,4 +19,5 @@ async fn {= handler_ =}_answers() {
         response.status,
         response.body
     );
+    {= end =}
 }

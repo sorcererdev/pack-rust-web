@@ -17,6 +17,11 @@ prompt = "The chart, named for what it shows (weight_trend)"
 type   = "text"
 prompt = "What the line measures, as its title says it (kg, Best set in kg)"
 
+[notes]
+after = [
+  "spellbook new nav-link --set path=<the address of the page that shows it> --set \"label={= chart|sentence =}\"   # a link in the nav, when that page is one to go to",
+]
+
 [query.features]
 glob  = "src/features/*/adapters"
 value = "parent folder"

@@ -49,8 +49,12 @@ use axum::routing::put;
 #[path = "routes_test.rs"]
 mod tests;
 
+// The comment inside the router is where `spellbook new crud` and `endpoint` add their route
+// lines. Keep it: cargo fmt leaves a comment on a line of its own, but joins a lone
+// `Router::new().route(...)` into one line that has no place to insert after.
 pub fn routes() -> Router<AppState> {
     Router::new()
+        // routes
         .route("/bodyweight/trend", get(show_weight_trend))
         .route("/bodyweight", get(show_bodyweight).post(add_weigh_in))
         .route(

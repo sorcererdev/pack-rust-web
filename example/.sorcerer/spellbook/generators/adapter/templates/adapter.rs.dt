@@ -19,10 +19,10 @@ impl Sqlite{= Port =} {
 
 #[async_trait]
 impl {= Port =} for Sqlite{= Port =} {
-    async fn {= ? method: ident | the port's first method =}(
+    async fn {= if method =}{= method|snake =}{= else =}{= ? method: ident | the port's first method, spelled as the port spells it (rename both when you rename one) =}{= end =}(
         &self,
         user: &UserId,
-    ) -> Result<{= ? returns: type | what that method returns, as the port says =}, RepoError> {
+    ) -> Result<{= if returns =}{= returns =}{= else =}{= ? returns: type | what that method returns, as the port says =}{= end =}, RepoError> {
         {= ? body: block | the SQL for it through self.pool, every statement scoped by user_id =}
     }
 }

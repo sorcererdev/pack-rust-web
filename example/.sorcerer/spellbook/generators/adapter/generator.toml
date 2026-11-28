@@ -14,6 +14,21 @@ type   = "enum"
 one_of = "ports"
 prompt = "The port it implements (one of the feature's ports/)"
 
+[inputs.method]
+type     = "ident"
+optional = true
+prompt   = "Its first method, as the port names it (leave empty to name it later: the adapter and its test each get a hole to rename)"
+
+[inputs.returns]
+type     = "text"
+optional = true
+prompt   = "What that method returns, as Rust writes it (Vec<Exercise>; leave empty to fill it in later)"
+
+[notes]
+after = [
+  "The method is named in the port, here and in the test: give --set method and --set returns the same as the port has, or rename all three when you fill the holes",
+]
+
 [query.features]
 glob  = "src/features/*/adapters"
 value = "parent folder"

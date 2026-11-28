@@ -1,8 +1,8 @@
 name        = "Endpoint"
 summary     = "One route: its line in the feature's router, its handler, and a red test"
-description = "In adapters/routes.rs: `.route(PATH, METHOD(HANDLER))` and the handler, which takes the signed-in user (delete `user` for a public route), the layout and whether htmx asked; its body is a hole (call one use case, then render a page or a component, or redirect). In routes_test.rs: a test that signs in and sends the request (each `{name}` part of the path filled with a fresh id, which no row has), red until the body answers, and green when the answer is neither 400 nor a 5xx (404 is fine). The page or component it renders comes from `spellbook new page` or `spellbook new component`."
+description = "In adapters/routes.rs: `.route(PATH, METHOD(HANDLER))` after the `// routes` comment of the router (keep it: cargo fmt leaves it on its own line) and the handler, which takes the signed-in user (delete `user` for a public route), the layout and whether htmx asked; its body is a hole (call one use case, then render a page or a component, or redirect). In routes_test.rs: a test that signs in and sends the request, red until the body answers. For a GET of a path with no `{name}` part (`parameters` none, the default) it asserts a 200 and that a page of HTML comes back; for any other, each `{name}` part is filled with a fresh id that no row has and the test is green when the answer is neither 400 nor a 5xx (404 is fine). The page or component it renders comes from `spellbook new page` or `spellbook new component`."
 language    = "rust"
-examples    = ["spellbook new endpoint --set feature=exercises --set method=get --set path=/exercises --set handler=list_exercises_page"]
+examples    = ["spellbook new endpoint --set feature=exercises --set method=get --set path=/exercises --set handler=list_exercises_page", "spellbook new endpoint --set feature=exercises --set method=get --set \"path=/exercises/{id}\" --set parameters=some --set handler=show_exercise"]
 
 [inputs.feature]
 type   = "enum"
@@ -22,6 +22,12 @@ prompt = "The path, with {name} for a parameter (/exercises, /exercises/{id}/edi
 type   = "ident"
 prompt = "The handler, named for what it does (list_exercises_page, create_exercise)"
 
+[inputs.parameters]
+type    = "enum"
+choices = ["none", "some"]
+default = "none"
+prompt  = "Does the path have {name} parts, a row's id (some: /workouts/{id}; none: /bodyweight/trend)"
+
 [query.features]
 glob  = "src/features/*/adapters"
 value = "parent folder"
@@ -33,7 +39,7 @@ tests    = "src/features/{= feature|snake =}/adapters/routes_test.rs"
 
 [[edits]]
 insert = "{= routes =}"
-at     = "after marker Router::new()"
+at     = "after marker // routes"
 text   = "    .route(\"{= path =}\", {= method =}({= handler_ =}))"
 unless = { matches = "\\b{= method =}\\({= handler_ =}\\)" }
 

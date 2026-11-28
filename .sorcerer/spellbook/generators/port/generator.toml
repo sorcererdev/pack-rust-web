@@ -13,6 +13,21 @@ prompt = "The feature it belongs to"
 type   = "ident"
 prompt = "The port, named for what it does (exercise_repo, email_sender)"
 
+[inputs.method]
+type     = "ident"
+optional = true
+prompt   = "Its first method, named for what it answers or does (leave empty to name it later: the port, the adapter and its test each get a hole to rename)"
+
+[inputs.returns]
+type     = "text"
+optional = true
+prompt   = "What that method returns, as Rust writes it (Vec<Exercise>; leave empty to fill it in later)"
+
+[notes]
+after = [
+  "The method is named again in the port's adapter and its test: give `spellbook new adapter` the same --set method=… and --set returns=… and they follow; with them left empty, renaming the method means renaming it in all three files",
+]
+
 [query.features]
 glob  = "src/features/*/adapters"
 value = "parent folder"

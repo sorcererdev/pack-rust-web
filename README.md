@@ -81,15 +81,29 @@ change it once.
 spellbook new feature  --set feature=workouts
 spellbook new crud     --set feature=workouts --set model=workout --set plural=workouts \
                        --set fields="performed_on:date,started_at:datetime?,notes:text?"
-spellbook new usecase  --set feature=workouts --set usecase=get_workout --set port=workout_repo
-spellbook new endpoint --set feature=workouts --set method=get --set "path=/workouts/{id}" --set handler=show_workout
+spellbook new endpoint --set feature=workouts --set method=get --set "path=/workouts/{id}" \
+                       --set parameters=some --set handler=show_workout
 spellbook new page     --set feature=workouts --set page=workout_show --set title=Workout
 ```
 
-The granular generators write what crud does not: here a query, its route and its page, with
-their holes for you to fill. The route's test asks for `test::fill_path("/workouts/{id}")`: each
-`{name}` part becomes a fresh id that no row has, so the test passes on a 404 and fails on a 400
-or a 5xx. Add a test that stores a row and asks for its own id (the patch does).
+The granular generators write what crud does not: here a route and its page, with their holes
+for you to fill. The page needs one workout, which crud already wrote as `find_workout` (the row
+an edit starts from): the handler calls it and no use case is added for it. A page that shows more
+than the row, say the workout with its sets, gets a query of its own, `spellbook new usecase`
+(`get_workout`, say), which you then give the sets' port with `spellbook new use-port`. The
+route's test says what it asks for in `parameters`: `none` (the default) is a path such as
+`/bodyweight/trend`, whose test asserts a 200 and a page of HTML; `some` is a path with `{name}`
+parts, whose test asks for `test::fill_path("/workouts/{id}")`: each part becomes a fresh id that
+no row has, so the test passes on a 404 and fails on a 400 or a 5xx. Add a test that stores a row
+and asks for its own id (the patch does).
+
+**Pasting several steps at once.** `{= timestamp =}` is the time in seconds, and a migration is
+named for it, so `crud` and `add-field` run in the same second write two migrations with the same
+version, and the second sorts first (`add_…` before `create_…`): every test then fails on a
+missing table. Until spellbook gives each plan a later timestamp than the last, add
+`--set timestamp=<14 digits>` to each of them, one second apart (`regenerate.sh` does), or run them
+one at a time. `cargo fmt` between steps is fine: the router keeps a `// routes` comment on its own
+line for `crud` and `endpoint` to insert after.
 
 **3. Sets: a second model in a feature, with references.**
 
@@ -135,11 +149,14 @@ spellbook new chart     --set feature=bodyweight --set chart=weight_trend --set 
 spellbook new usecase   --set feature=bodyweight --set usecase=weight_series --set port=weigh_in_repo
 spellbook new endpoint  --set feature=bodyweight --set method=get --set path=/bodyweight/trend --set handler=show_weight_trend
 spellbook new page      --set feature=bodyweight --set page=bodyweight_trend --set "title=Weight trend"
+spellbook new nav-link  --set path=/bodyweight/trend --set "label=Weight trend"
 ```
 
 `add-field` inserts the new fields everywhere crud listed the fields (at the markers its files
 carry) and writes the migration that adds the columns. `chart` draws a line as inline SVG on the
-server. `scripts/exercises.patch` is the hand-written part of these four steps: the invariants,
+server. `nav-link` adds a link to the nav for a page that is not a crud's index (crud writes its
+own); `page` and `chart` print the command, since a generator cannot make one of its files
+optional. `scripts/exercises.patch` is the hand-written part of these four steps: the invariants,
 the home page's tagline, the workout page (its handler builds the set form) and the weight
 trend.
 
@@ -181,10 +198,10 @@ so the generated tests can store many sample rows. Any other third part stops th
 | `app` | the whole app outside `src/features/`, then `auth` |
 | `auth` | the accounts feature and the users migration; `AppState.users` |
 | `feature` | an empty slice and its router (the regions wire it) |
-| `port` | an `#[async_trait]` trait with one method that takes the user |
-| `adapter` | the port in SQLite with its test; the port in `AppState` |
+| `port` | an `#[async_trait]` trait with one method that takes the user; give `method` and `returns` and the adapter follows them |
+| `adapter` | the port in SQLite with its test; the port in `AppState`. Pass the same `method` and `returns` as the port, or rename the method in the three files |
 | `usecase` | `pub async fn` with its port, the user and its input, and a red test |
-| `endpoint` | the route line, the handler (takes `CurrentUser` and `HxRequest`: delete what it does not use) and a red test |
+| `endpoint` | the route line (after the router's `// routes` comment), the handler (takes `CurrentUser` and `HxRequest`: delete what it does not use) and a red test: a GET with no `{name}` part must answer 200 with HTML, any other answers anything but 400 or a 5xx |
 | `page`, `component` | an askama struct and template; a page extends the layout, a component never does |
 | `migration` | one SQL file |
 | `model` | from `fields`: the domain type, the repository port, its SQLite adapter, the migration, their tests; the repository in `AppState` |
@@ -194,11 +211,13 @@ so the generated tests can store many sample rows. Any other third part stops th
 | `add-unique` | one field of a crud's model made unique: the index's migration, the field in `UNIQUE`, two tests |
 | `embed-form` | a model's add form on another page: the row in the page, filled in, coming back to the page |
 | `chart` | a line chart as inline SVG (`shared/chart.rs`) and the component that draws one |
-| `use-port`, `add-port`, `use-clock`, `question-mark` | the fixes the rules offer |
+| `nav-link` | one link in the nav, for a page or a chart that has an address of its own |
+| `use-port`, `add-port`, `use-clock`, `question-mark` | the fixes the rules offer. `use-port` and `use-clock` look for the argument on the line of the call, so another handler that passes the same port does not hide a call that lacks it |
 
 ## Developing the pack
 
-`scripts/regenerate.sh` rebuilds `example/` from the generators (walkthrough steps 0 to 4),
+`scripts/regenerate.sh` rebuilds `example/` from the generators (walkthrough steps 0 to 4, each
+generator followed by `cargo fmt`, as a person works),
 fills its holes from `scripts/exercises.patch`, and runs `cargo test`, `cargo clippy -- -D
 warnings`, `spellbook check`, `spellbook sync --check` and `cargo fmt --check`. CI runs it and
 fails when the committed `example/` differs from what the generators write. It needs spellbook

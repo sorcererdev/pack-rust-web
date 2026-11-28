@@ -124,7 +124,7 @@ template = "nav_link.html.dt"
 # feature adds its own lines; each import is added once.
 [[edits]]
 insert = "{= routes =}"
-at     = "after marker Router::new()"
+at     = "after marker // routes"
 text   = """
     .route("/{= plural_ =}", get(show_{= plural_ =}).post(add_{= model_ =}))
     .route("/{= plural_ =}/{id}", put(save_{= model_ =}).delete(remove_{= model_ =}))

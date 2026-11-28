@@ -8,8 +8,8 @@ use crate::shared::repo::RepoError;
 /// `spellbook new adapter` implements it in SQLite; a use case takes it as `&dyn {= Port =}`.
 #[async_trait]
 pub trait {= Port =}: Send + Sync {
-    async fn {= ? method: ident | its first method, named for what it answers or does =}(
+    async fn {= if method =}{= method|snake =}{= else =}{= ? method: ident | its first method, named for what it answers or does; the adapter and its test name it too: rename them with it =}{= end =}(
         &self,
         user: &UserId,
-    ) -> Result<{= ? returns: type | what that method returns =}, RepoError>;
+    ) -> Result<{= if returns =}{= returns =}{= else =}{= ? returns: type | what that method returns =}{= end =}, RepoError>;
 }

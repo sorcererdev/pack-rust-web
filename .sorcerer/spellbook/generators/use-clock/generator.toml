@@ -13,6 +13,12 @@ prompt = "The feature it belongs to"
 type   = "ident"
 prompt = "The use case (its module's name)"
 
+# A call that is not on one line with its use case's name is left alone, so the notes say what to check.
+[notes]
+after = [
+  "A handler or a test whose call of {= usecase_ =} shows as (unchanged) or is not listed was not given the clock: pass state.clock.as_ref() in the handler's call and &FixedClock::default() in the test's; cargo build names a call that is short of an argument",
+]
+
 [query.features]
 glob  = "src/features/*/adapters"
 value = "parent folder"
@@ -46,12 +52,12 @@ on_missing = "skip"
 insert     = "{= test =}"
 at         = "end of call {= usecase_ =}"
 text       = "&FixedClock::default()"
-unless     = { matches = "&FixedClock::default\\(\\)\\s*[,)]" }
+unless     = { matches = "\\b{= usecase_ =}\\(.*&FixedClock::default\\(\\)\\s*[,)]" }
 on_missing = "skip"
 
 [[edits]]
 insert     = "{= routes =}"
 at         = "end of call {= usecase_ =}"
 text       = "state.clock.as_ref()"
-unless     = { matches = "state\\.clock\\.as_ref\\(\\)" }
+unless     = { matches = "\\b{= usecase_ =}\\(.*state\\.clock\\.as_ref\\(\\)" }
 on_missing = "skip"

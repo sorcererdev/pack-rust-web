@@ -28,9 +28,6 @@ use crate::features::workouts::usecases::delete_workout::DeleteWorkoutError;
 use crate::features::workouts::usecases::delete_workout::delete_workout;
 use crate::features::workouts::usecases::find_set::find_set;
 use crate::features::workouts::usecases::find_workout::find_workout;
-use crate::features::workouts::usecases::get_workout::{
-    GetWorkoutError, GetWorkoutInput, get_workout,
-};
 use crate::features::workouts::usecases::list_sets::ListSetsError;
 use crate::features::workouts::usecases::list_sets::list_sets;
 use crate::features::workouts::usecases::list_workouts::ListWorkoutsError;
@@ -66,8 +63,12 @@ use axum::routing::put;
 #[path = "routes_test.rs"]
 mod tests;
 
+// The comment inside the router is where `spellbook new crud` and `endpoint` add their route
+// lines. Keep it: cargo fmt leaves a comment on a line of its own, but joins a lone
+// `Router::new().route(...)` into one line that has no place to insert after.
 pub fn routes() -> Router<AppState> {
     Router::new()
+        // routes
         .route("/sets", get(show_sets).post(add_set))
         .route("/sets/{id}", put(save_set).delete(remove_set))
         .route("/sets/{id}/edit", get(edit_set))
@@ -264,8 +265,9 @@ async fn show_workout(
     layout: Layout,
     Path(id): Path<WorkoutId>,
 ) -> Result<Response, AppError> {
-    let input = GetWorkoutInput { id };
-    let workout = get_workout(state.workout_repo.as_ref(), &user.id, input).await?;
+    let workout = find_workout(state.workout_repo.as_ref(), &user.id, id)
+        .await?
+        .ok_or(AppError::NotFound)?;
     let options = SetFormOptions::from(
         set_form_choices(
             state.workout_repo.as_ref(),
@@ -281,15 +283,6 @@ async fn show_workout(
         set_form,
     };
     Ok(page.into_response())
-}
-
-impl From<GetWorkoutError> for AppError {
-    fn from(error: GetWorkoutError) -> AppError {
-        match error {
-            GetWorkoutError::NotFound => AppError::NotFound,
-            GetWorkoutError::Repo(error) => error.into(),
-        }
-    }
 }
 
 /// `GET /sets`: the person's sets, newest first, a page at a time
