@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Tier 2: the model-shaped generators, built against sorcerer main 1fc982a (list inputs,
+Tier 2: the model-shaped generators, built against spellbook 0.6.0 (list inputs,
 `tables.toml`, `for`/`if` in template bodies).
 
 - Generators: `model` (domain type, repository port, SQLite adapter with a `sample` row,
@@ -24,7 +24,7 @@ Tier 2: the model-shaped generators, built against sorcerer main 1fc982a (list i
   references), body weight with two fields added and a trend chart. `scripts/exercises.patch`
   fills only the holes. The walkthrough no longer runs `port`, `adapter`, `component` or
   `migration`.
-- CI installs spellbook from sorcerer 1fc982a.
+- CI installs spellbook 0.6.0 from crates.io.
 
 ## 0.1.0 (unreleased)
 

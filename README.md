@@ -28,12 +28,10 @@ spellbook init --pack https://github.com/sorcererdev/pack-rust-web
 
 That clones the pack, copies its `.sorcerer/` into your project and records where it came from
 (the repository and the commit) in `.sorcerer/pack.toml`. Add `@v0.1.0` (a tag or commit) to pin
-a rev. It needs the spellbook with list inputs, which is not released yet: until it is, install
-spellbook from git (needs a C compiler; grammars are fetched and compiled the first time they are
-used):
+a rev. It needs spellbook 0.6.0 or later (the first with list inputs):
 
 ```sh
-cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 1fc982a sorcerer-spellbook
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/sorcererdev/sorcerer/releases/latest/download/sorcerer-spellbook-installer.sh | sh
 ```
 
 ## Walkthrough
@@ -160,7 +158,7 @@ kinds are pack data, in `.sorcerer/spellbook/tables.toml`.
 fills its holes from `scripts/exercises.patch`, and runs `cargo test`, `cargo clippy -- -D
 warnings`, `spellbook check`, `spellbook sync --check` and `cargo fmt --check`. CI runs it and
 fails when the committed `example/` differs from what the generators write. It needs spellbook
-from git at 1fc982a or later (see above), a C compiler, `cargo`, `git`, `curl`, `patch` and
+0.6.0 or later (see above), a C compiler, `cargo`, `git`, `curl`, `patch` and
 `perl` on the PATH. The walkthrough no longer runs `port`, `adapter`, `component` or
 `migration`: `crud` writes what they would.
 

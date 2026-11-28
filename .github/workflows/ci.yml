@@ -20,11 +20,9 @@ jobs:
         with:
           workspaces: ". -> target"
       - name: Install spellbook
-        # TODO: the list inputs are not in a released sorcerer. Switch to
-        # `cargo install sorcerer-spellbook --version 0.6.0 --locked` when 0.6.0 is out. 1fc982a is the
-        # sorcerer commit with list inputs, `tables.toml` and `for`/`if` in template bodies (S1), on top
-        # of `copy`, `{= timestamp =}`, `[notes]`, `init --pack`, bare region markers and `[query] exclude`.
-        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 1fc982a sorcerer-spellbook
+        # 0.6.0 is the first release with list inputs, `tables.toml` and `for`/`if` in template
+        # bodies, which the Tier 2 generators need.
+        run: cargo install --locked sorcerer-spellbook --version 0.6.0
       - name: Regenerate and check example/
         run: scripts/regenerate.sh
       - name: The committed example/ is up to date
