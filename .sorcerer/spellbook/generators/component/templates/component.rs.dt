@@ -1,0 +1,10 @@
+//! The {= component|words =} component: an htmx fragment, never a whole page.
+
+use askama::Template;
+use askama_web::WebTemplate;
+
+#[derive(Template, WebTemplate)]
+#[template(path = "{= path =}")]
+pub struct {= Component =} {
+    pub {= ? field: ident | the record it shows, named like the page's loop variable =}: {= ? field_type: type | that record's type =},
+}

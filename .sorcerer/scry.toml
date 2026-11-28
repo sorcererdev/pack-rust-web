@@ -1,0 +1,62 @@
+# pack-rust-web: what scry's reviewer knows about the app, and the rules it holds a change to.
+# The rules are the prose twins of .sorcerer/spellbook/rules.toml; the reasons are in the notes.
+
+context = """
+A Rust web app: axum 0.8, sqlx 0.9 on SQLite, askama 0.16 + htmx 4 (vendored), alder-ui.
+Layered inside each feature under src/features/<feature>/: domain (pure), ports (traits),
+usecases (one `pub async fn` per command or query, its ports as `&dyn` parameters), adapters
+(routes.rs handlers, sqlite_*_repo.rs, pages/, components/). src/shared/ holds the layout,
+db, errors, clock, ids (UUIDv7 text newtypes), forms, htmx helpers, the cross-origin guard,
+sessions. Every user-owned table has user_id and every repository method takes the user.
+Tests sit beside the file they test (x_test.rs, declared with #[path] at the end of x.rs).
+mod.rs files and the router list in app.rs are spellbook regions: never edit inside the
+markers. A **must** rule is one we hold every change to; **taste** is how we like it."""
+include = [".sorcerer/notes/conventions.md"]
+
+[[rule]]
+id   = "layers"
+text = "Dependencies point inward (must): adapters → usecases → ports → domain; domain and usecases never name sqlx, axum, askama or an adapter."
+
+[[rule]]
+id   = "user-scoping"
+text = "User-owned data is read and written only for the current user (must): the use case takes `user: &UserId` and the SQL has `user_id = ?`, joins included."
+
+[[rule]]
+id   = "statuses-in-one-place"
+text = "A handler maps its use case's error to a response through `From<…Error> for AppError` in routes.rs, or re-renders its form with the field errors and 422 (must); it does not pick other statuses inline."
+
+[[rule]]
+id   = "failures-returned"
+text = "Anything a user can cause is a variant of the use case's Error, returned, never panicked (must); `?` not `unwrap` outside tests."
+
+[[rule]]
+id   = "clock"
+text = "Time comes from the Clock port (must), never `::now()` in domain or use cases; the domain takes `now` as a parameter."
+
+[[rule]]
+id   = "route-tests"
+text = "Every route has a test in routes_test.rs that signs in and asserts the status and a piece of the HTML (must)."
+
+[[rule]]
+id   = "get-never-mutates"
+text = "A GET handler changes nothing (must): the cross-origin guard lets every GET through, so a GET that writes is a CSRF hole."
+
+[[rule]]
+id   = "migrations-append"
+text = "A migration that has been committed is never edited (must); add a new one."
+
+[[rule]]
+id   = "htmx-components"
+text = "An htmx response is a component (a <tr>/<div> fragment), a full request gets a page or a 303 (must); components never extend the layout."
+
+[[rule]]
+id   = "escape"
+text = "Templates rely on askama's escaping; `|safe` only renders another component (must)."
+
+[[rule]]
+id   = "repo-one-op"
+text = "A repository method is one read or one write (taste); the use case composes."
+
+[[rule]]
+id   = "al-elements"
+text = "UI is alder-ui elements with real controls inside (<al-button><button>) and a label on every input (taste)."

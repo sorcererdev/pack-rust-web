@@ -1,0 +1,8 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}Something went wrong{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">Something went wrong</h1>
+  <p>That did not work, and it is not your fault. Try again in a moment.</p>
+</al-card>
+{% endblock %}

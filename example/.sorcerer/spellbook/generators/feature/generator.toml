@@ -1,0 +1,49 @@
+name        = "Feature"
+summary     = "An empty vertical slice: domain, ports, use cases, adapters, and a router app.rs merges"
+description = "src/features/NAME/ with its layer folders and their mod.rs files (each a spellbook region), adapters/routes.rs (an empty router) and its test. The features region adds `pub mod NAME;` and the routes region in app.rs merges the router: nothing to wire by hand."
+language    = "rust"
+examples    = ["spellbook new feature --set feature=exercises"]
+
+[inputs.feature]
+type   = "ident"
+prompt = "The feature, a plural noun (exercises, workouts)"
+
+[derive]
+f   = "{= feature|snake =}"
+dir = "src/features/{= feature|snake =}"
+
+[[edits]]
+create   = "{= dir =}/mod.rs"
+template = "mod.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/domain/mod.rs"
+template = "domain_mod.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/ports/mod.rs"
+template = "ports_mod.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/usecases/mod.rs"
+template = "usecases_mod.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/adapters/mod.rs"
+template = "adapters_mod.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/adapters/pages/mod.rs"
+template = "pages_mod.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/adapters/components/mod.rs"
+template = "components_mod.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/adapters/routes.rs"
+template = "routes.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/adapters/routes_test.rs"
+template = "routes_test.rs.dt"

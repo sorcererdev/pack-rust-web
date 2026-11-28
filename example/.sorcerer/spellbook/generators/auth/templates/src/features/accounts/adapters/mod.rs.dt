@@ -1,0 +1,7 @@
+//! Accounts on the web and in SQLite: routes, pages, the user repository, `CurrentUser`.
+
+// spellbook:region modules (from src/features/accounts/adapters/*.rs; edit .sorcerer/spellbook/regions.toml, not this block)
+// spellbook:end modules
+
+// spellbook:region folders (from src/features/accounts/adapters/*/mod.rs; edit .sorcerer/spellbook/regions.toml, not this block)
+// spellbook:end folders

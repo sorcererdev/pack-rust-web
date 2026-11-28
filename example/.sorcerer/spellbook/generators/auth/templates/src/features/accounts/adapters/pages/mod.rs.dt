@@ -1,0 +1,4 @@
+//! The accounts pages.
+
+// spellbook:region modules (from src/features/accounts/adapters/pages/*.rs; edit .sorcerer/spellbook/regions.toml, not this block)
+// spellbook:end modules

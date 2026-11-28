@@ -1,0 +1,38 @@
+name        = "Add a port and use it"
+summary     = "A new port for the feature, its SQLite adapter wired into AppState, taken by a use case"
+description = "The port generator's trait, the adapter generator's SQLite implementation and AppState wiring, then use-port on the use case, in one plan. The fix the usecases-use-ports rule offers second."
+language    = "rust"
+examples    = ["spellbook new add-port --set feature=exercises --set usecase=create_exercise --set port=exercise_repo"]
+
+[inputs.feature]
+type   = "enum"
+one_of = "features"
+prompt = "The feature it belongs to"
+
+[inputs.usecase]
+type   = "ident"
+prompt = "The use case (its module's name)"
+
+[inputs.port]
+type   = "ident"
+prompt = "The new port (exercise_repo, email_sender)"
+
+[query.features]
+glob  = "src/features/*/adapters"
+value = "parent folder"
+
+# The fix's statement case names the port's parameter, as use-port does.
+[derive]
+param = "{= port|snake =}"
+
+[[uses]]
+generator = "port"
+with      = { feature = "{= feature =}", port = "{= port =}" }
+
+[[uses]]
+generator = "adapter"
+with      = { feature = "{= feature =}", port = "{= port|snake =}" }
+
+[[uses]]
+generator = "use-port"
+with      = { feature = "{= feature =}", usecase = "{= usecase =}", port = "{= port|snake =}" }

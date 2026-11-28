@@ -1,0 +1,44 @@
+[package]
+name = "tracker"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+publish = false
+
+# Pinned to exact versions (pack-rust-web, 2026-11-27). Bump them together: sqlx and
+# tower-sessions-sqlx-store must agree on sqlx's version.
+[dependencies]
+anyhow = "=1.0.105"
+argon2 = "=0.6.0"
+askama = "=0.16.1"
+askama_web = { version = "=0.16.0", features = ["axum-0.8"] }
+async-trait = "=0.1.92"
+axum = "=0.8.9"
+dotenvy = "=0.15.7"
+serde = { version = "=1.0.229", features = ["derive"] }
+sqlx = { version = "=0.9.1", default-features = false, features = ["sqlite", "runtime-tokio", "migrate", "macros", "time", "uuid"] }
+thiserror = "=2.0.21"
+time = { version = "=0.3.55", features = ["serde", "formatting", "parsing", "macros"] }
+tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "net", "signal"] }
+tower = { version = "=0.5.3", features = ["util"] }
+tower-http = { version = "=0.7.1", features = ["fs", "trace"] }
+tower-sessions = "=0.15.0"
+tower-sessions-sqlx-store = { version = "=0.16.0", features = ["sqlite"] }
+tracing = "=0.1.44"
+tracing-subscriber = { version = "=0.3.23", features = ["env-filter"] }
+uuid = { version = "=1.29.3", features = ["v7", "serde"] }
+
+[dev-dependencies]
+http-body-util = "=0.1.5"
+
+# unwrap and expect are for tests (clippy.toml allows them there); app code returns errors.
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+
+# Password hashing is slow on purpose; unoptimised it makes every test that signs in crawl.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3

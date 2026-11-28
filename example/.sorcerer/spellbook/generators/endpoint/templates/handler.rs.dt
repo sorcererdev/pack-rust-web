@@ -1,0 +1,10 @@
+
+/// `{= method|upper =} {= path =}`.
+async fn {= handler_ =}(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    layout: Layout,
+    hx: HxRequest,
+) -> Result<Response, AppError> {
+    {= ? body: block | call one use case for the user, then render a page or a component, or redirect =}
+}

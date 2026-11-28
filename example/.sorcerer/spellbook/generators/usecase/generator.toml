@@ -1,0 +1,48 @@
+name        = "Use case"
+summary     = "One command or query: a pub async fn taking its port, the user and its input, with a red test"
+description = "usecases/NAME.rs: its Input, its Error (Invalid, Repo), and `pub async fn NAME(port, user, input)` whose body is a hole; NAME_test.rs calls it with the port's SQLite adapter on an in-memory database and stays red until the body is written. Another port is one parameter: `spellbook new use-port`; the time is `spellbook new use-clock`."
+language    = "rust"
+examples    = ["spellbook new usecase --set feature=exercises --set usecase=list_exercises --set port=exercise_repo"]
+
+[inputs.feature]
+type   = "enum"
+one_of = "features"
+prompt = "The feature it belongs to"
+
+[inputs.usecase]
+type   = "ident"
+prompt = "The use case, a verb phrase (create_exercise, list_exercises)"
+
+[inputs.port]
+type   = "enum"
+one_of = "ports"
+prompt = "The port it reads or writes through (one of the feature's ports/)"
+
+[query.features]
+glob  = "src/features/*/adapters"
+value = "parent folder"
+
+# gap: a [query] has no `exclude`, so the glob spells out "not mod".
+[query.ports]
+glob  = "src/features/{= feature|snake =}/ports/{[!m]*,m[!o]*,mo[!d]*,mod?*}.rs"
+value = "stem"
+
+[derive]
+Usecase  = "{= usecase|pascal =}"
+usecase_ = "{= usecase|snake =}"
+Port     = "{= port|pascal =}"
+port_    = "{= port|snake =}"
+feature_ = "{= feature|snake =}"
+dir      = "src/features/{= feature|snake =}/usecases"
+
+[[edits]]
+create   = "{= dir =}/{= usecase_ =}.rs"
+template = "usecase.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/{= usecase_ =}_test.rs"
+template = "usecase_test.rs.dt"
+
+[holes.purpose]
+source = "derived"
+value  = "{= usecase|sentence =}."

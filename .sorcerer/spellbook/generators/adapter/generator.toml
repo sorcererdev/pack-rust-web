@@ -1,0 +1,65 @@
+name        = "SQLite adapter"
+summary     = "A port implemented in SQLite, with its test, wired into AppState"
+description = "adapters/sqlite_PORT.rs: Sqlite<Port> over the pool, its first method's body a hole (add the port's other methods by hand or with conjure), and a test that runs it on an in-memory database. AppState gains the port's field and state() its adapter."
+language    = "rust"
+examples    = ["spellbook new adapter --set feature=exercises --set port=exercise_repo"]
+
+[inputs.feature]
+type   = "enum"
+one_of = "features"
+prompt = "The feature it belongs to"
+
+[inputs.port]
+type   = "enum"
+one_of = "ports"
+prompt = "The port it implements (one of the feature's ports/)"
+
+[query.features]
+glob  = "src/features/*/adapters"
+value = "parent folder"
+
+# Every .rs file in ports/ but mod.rs.
+# gap: a [query] has no `exclude`, so the glob spells out "not mod".
+[query.ports]
+glob  = "src/features/{= feature|snake =}/ports/{[!m]*,m[!o]*,mo[!d]*,mod?*}.rs"
+value = "stem"
+
+[derive]
+Port    = "{= port|pascal =}"
+port_   = "{= port|snake =}"
+dir     = "src/features/{= feature|snake =}/adapters"
+adapter = "crate::features::{= feature|snake =}::adapters::sqlite_{= port|snake =}::Sqlite{= port|pascal =}"
+trait   = "crate::features::{= feature|snake =}::ports::{= port|snake =}::{= port|pascal =}"
+
+[[edits]]
+create   = "{= dir =}/sqlite_{= port_ =}.rs"
+template = "adapter.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/sqlite_{= port_ =}_test.rs"
+template = "adapter_test.rs.dt"
+
+# AppState keeps the port; state() builds its adapter over the pool.
+[[edits]]
+insert = "src/app.rs"
+at     = "end of imports"
+text   = "use {= trait =};"
+unless = { matches = "^use {= trait =};" }
+
+[[edits]]
+insert = "src/app.rs"
+at     = "end of imports"
+text   = "use {= adapter =};"
+unless = { matches = "^use {= adapter =};" }
+
+[[edits]]
+insert = "src/app.rs"
+at     = "end of class AppState"
+text   = "pub {= port_ =}: Arc<dyn {= Port =}>,"
+unless = { matches = "^\\s*pub {= port_ =}: Arc<dyn {= Port =}>," }
+
+[[edits]]
+insert = "src/app.rs"
+at     = "end of call AppState in state"
+text   = "{= port_ =}: Arc::new(Sqlite{= Port =}::new(pool.clone()))"
+unless = { matches = "^\\s*{= port_ =}: Arc::new\\(Sqlite{= Port =}::new" }

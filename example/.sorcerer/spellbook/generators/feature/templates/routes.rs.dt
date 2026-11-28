@@ -1,0 +1,14 @@
+//! The {= feature|words =} routes: each handler calls one use case and renders a page, a
+//! component, or a redirect.
+
+use axum::Router;
+use crate::app::AppState;
+
+// The tests sit here, not at the end: `spellbook new endpoint` adds each handler at the end.
+#[cfg(test)]
+#[path = "routes_test.rs"]
+mod tests;
+
+pub fn routes() -> Router<AppState> {
+    Router::new()
+}

@@ -1,0 +1,14 @@
+<nav>
+  <al-stack direction="row" gap="sm">
+    {% if let Some(email) = layout.signed_in_as %}
+    <span>{= o =} email {= c =}</span>
+    <form method="post" action="/log-out">
+      <al-button variant="ghost"><button type="submit">Log out</button></al-button>
+    </form>
+    {% else %}
+    <a href="/log-in">Log in</a>
+    <al-button variant="primary"><a href="/sign-up">Sign up</a></al-button>
+    {% endif %}
+    <al-button variant="ghost"><button type="button" data-theme-toggle aria-label="Toggle dark mode">◐</button></al-button>
+  </al-stack>
+</nav>

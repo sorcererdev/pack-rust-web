@@ -1,0 +1,676 @@
+diff --git a/migrations/20261127000100_create_exercises.sql b/migrations/20261127000100_create_exercises.sql
+index ffb9179..da372bb 100644
+--- a/migrations/20261127000100_create_exercises.sql
++++ b/migrations/20261127000100_create_exercises.sql
+@@ -1,2 +1,8 @@
+ -- Create exercises. Every table a person's data goes in has user_id TEXT NOT NULL REFERENCES users (id).
+-SELECT 'hole statements: the statements, ids as TEXT PRIMARY KEY NOT NULL and times as TEXT';
++CREATE TABLE exercises (
++    id TEXT PRIMARY KEY NOT NULL,
++    user_id TEXT NOT NULL REFERENCES users (id),
++    name TEXT NOT NULL,
++    created_at TEXT NOT NULL
++);
++CREATE INDEX exercises_by_user ON exercises (user_id);
+diff --git a/src/features/exercises/adapters/components/exercise_row.html b/src/features/exercises/adapters/components/exercise_row.html
+index 5b08adf..3ca4dcf 100644
+--- a/src/features/exercises/adapters/components/exercise_row.html
++++ b/src/features/exercises/adapters/components/exercise_row.html
+@@ -1,4 +1,4 @@
+ {# An htmx fragment: it never extends the layout. Give the element an id from its record, like id="exercise-row-{{ record.id }}", so hx-target can find it. #}
+-<tr id="exercise-row">
+-  <!-- hole content: the record's cells or fields, and the hx-get, hx-put or hx-delete buttons that swap this element -->
++<tr id="exercise-row-{{ exercise.id }}">
++  <td>{{ exercise.name }}</td>
+ </tr>
+diff --git a/src/features/exercises/adapters/components/exercise_row.rs b/src/features/exercises/adapters/components/exercise_row.rs
+index b6b7313..66c8f05 100644
+--- a/src/features/exercises/adapters/components/exercise_row.rs
++++ b/src/features/exercises/adapters/components/exercise_row.rs
+@@ -3,8 +3,10 @@
+ use askama::Template;
+ use askama_web::WebTemplate;
+ 
++use crate::features::exercises::domain::exercise::Exercise;
++
+ #[derive(Template, WebTemplate)]
+ #[template(path = "features/exercises/adapters/components/exercise_row.html")]
+ pub struct ExerciseRow {
+-    pub todo_field: (),
++    pub exercise: Exercise,
+ }
+diff --git a/src/features/exercises/adapters/pages/exercises_index.html b/src/features/exercises/adapters/pages/exercises_index.html
+index 1ac54ff..62a21ee 100644
+--- a/src/features/exercises/adapters/pages/exercises_index.html
++++ b/src/features/exercises/adapters/pages/exercises_index.html
+@@ -1,8 +1,24 @@
+ {% extends "shared/layout/base.html" %}
++{% import "shared/components/field.html" as field %}
+ {% block title %}Exercises{% endblock %}
+ {% block content %}
+ <al-card>
+   <h1 slot="header">Exercises</h1>
+-  <!-- hole content: the page's content, alder-ui elements with real controls inside -->
++  <form method="post" action="/exercises" hx-post="/exercises" hx-target="#exercises" hx-swap="beforeend">
++    <al-stack direction="row">
++      {% call field::input("name", "New exercise", "text", name, errors) %}{% endcall %}
++      <al-button variant="primary"><button type="submit">Add</button></al-button>
++    </al-stack>
++  </form>
++  <al-table striped>
++    <table>
++      <thead><tr><th>Name</th></tr></thead>
++      <tbody id="exercises">
++        {% for exercise in exercises %}
++        {% include "features/exercises/adapters/components/exercise_row.html" %}
++        {% endfor %}
++      </tbody>
++    </table>
++  </al-table>
+ </al-card>
+ {% endblock %}
+diff --git a/src/features/exercises/adapters/pages/exercises_index.rs b/src/features/exercises/adapters/pages/exercises_index.rs
+index 7241bf2..bde8c26 100644
+--- a/src/features/exercises/adapters/pages/exercises_index.rs
++++ b/src/features/exercises/adapters/pages/exercises_index.rs
+@@ -3,11 +3,16 @@
+ use askama::Template;
+ use askama_web::WebTemplate;
+ 
++use crate::features::exercises::domain::exercise::Exercise;
++use crate::shared::form::FieldErrors;
+ use crate::shared::layout::Layout;
+ 
+-/// Add a field for each thing the template shows.
++/// The person's exercises, and the form that adds one (with its problems, after a bad try).
+ #[derive(Template, WebTemplate)]
+ #[template(path = "features/exercises/adapters/pages/exercises_index.html")]
+ pub struct ExercisesIndexPage {
+     pub layout: Layout,
++    pub exercises: Vec<Exercise>,
++    pub name: String,
++    pub errors: FieldErrors,
+ }
+diff --git a/src/features/exercises/adapters/routes.rs b/src/features/exercises/adapters/routes.rs
+index ec87d0c..2422e95 100644
+--- a/src/features/exercises/adapters/routes.rs
++++ b/src/features/exercises/adapters/routes.rs
+@@ -1,16 +1,25 @@
+ //! The exercises routes: each handler calls one use case and renders a page, a
+ //! component, or a redirect.
+ 
+-use axum::Router;
+-use axum::extract::State;
+-use axum::response::Response;
+-use axum::routing::get;
+-use axum::routing::post;
+ use crate::app::AppState;
+ use crate::features::accounts::adapters::current_user::CurrentUser;
++use crate::features::exercises::adapters::components::exercise_row::ExerciseRow;
++use crate::features::exercises::adapters::pages::exercises_index::ExercisesIndexPage;
++use crate::features::exercises::usecases::create_exercise::{
++    CreateExerciseError, CreateExerciseInput, create_exercise,
++};
++use crate::features::exercises::usecases::list_exercises::{ListExercisesInput, list_exercises};
+ use crate::shared::error::AppError;
+-use crate::shared::htmx::HxRequest;
++use crate::shared::form::FieldErrors;
++use crate::shared::htmx::{self, HxRequest};
+ use crate::shared::layout::Layout;
++use axum::Router;
++use axum::extract::{Form, State};
++use axum::http::StatusCode;
++use axum::response::{IntoResponse, Response};
++use axum::routing::get;
++use axum::routing::post;
++use serde::Deserialize;
+ 
+ // The tests sit here, not at the end: `spellbook new endpoint` adds each handler at the end.
+ #[cfg(test)]
+@@ -28,17 +37,76 @@ async fn show_exercises(
+     State(state): State<AppState>,
+     user: CurrentUser,
+     layout: Layout,
+-    hx: HxRequest,
+ ) -> Result<Response, AppError> {
+-    todo!("hole body: call one use case for the user, then render a page or a component, or redirect")
++    let exercises = list_exercises(
++        state.exercise_repo.as_ref(),
++        &user.id,
++        ListExercisesInput {},
++    )
++    .await
++    .map_err(|error| AppError::Internal(error.to_string()))?;
++    let page = ExercisesIndexPage {
++        layout,
++        exercises,
++        name: String::new(),
++        errors: FieldErrors::default(),
++    };
++    Ok(page.into_response())
++}
++
++/// The add form's one field.
++#[derive(Debug, Deserialize)]
++struct ExerciseForm {
++    name: String,
+ }
+ 
+-/// `POST /exercises`.
++/// `POST /exercises`: htmx gets the new row (the form's target appends it to the table); a plain
++/// form goes back to the list. A bad name comes back with its message, `422`.
+ async fn add_exercise(
+     State(state): State<AppState>,
+     user: CurrentUser,
+     layout: Layout,
+     hx: HxRequest,
++    Form(form): Form<ExerciseForm>,
+ ) -> Result<Response, AppError> {
+-    todo!("hole body: call one use case for the user, then render a page or a component, or redirect")
++    let input = CreateExerciseInput {
++        name: form.name.clone(),
++    };
++    let created = create_exercise(
++        state.exercise_repo.as_ref(),
++        &user.id,
++        input,
++        state.clock.as_ref(),
++    )
++    .await;
++    match (created, hx) {
++        (Ok(exercise), HxRequest::Htmx) => Ok(ExerciseRow { exercise }.into_response()),
++        (Ok(_), HxRequest::FullPage) => Ok(htmx::redirect(hx, "/exercises")),
++        (Err(CreateExerciseError::Invalid(errors)), _) => {
++            let exercises = list_exercises(
++                state.exercise_repo.as_ref(),
++                &user.id,
++                ListExercisesInput {},
++            )
++            .await
++            .map_err(|error| AppError::Internal(error.to_string()))?;
++            let page = ExercisesIndexPage {
++                layout,
++                exercises,
++                name: form.name,
++                errors,
++            };
++            Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
++        }
++        (Err(error), _) => Err(error.into()),
++    }
++}
++
++impl From<CreateExerciseError> for AppError {
++    fn from(error: CreateExerciseError) -> AppError {
++        match error {
++            CreateExerciseError::Invalid(errors) => AppError::Invalid(errors),
++            CreateExerciseError::Repo(error) => error.into(),
++        }
++    }
+ }
+diff --git a/src/features/exercises/adapters/routes_test.rs b/src/features/exercises/adapters/routes_test.rs
+index fab0274..913e693 100644
+--- a/src/features/exercises/adapters/routes_test.rs
++++ b/src/features/exercises/adapters/routes_test.rs
+@@ -10,18 +10,87 @@ async fn its_routes_do_not_overlap() {
+ 
+ #[tokio::test]
+ async fn show_exercises_answers() {
+-    let app = TestApp::new().await.signed_up_as("someone@example.test").await;
++    let app = TestApp::new()
++        .await
++        .signed_up_as("someone@example.test")
++        .await;
+ 
+     let response = app.request("GET", "/exercises").await;
+ 
+-    assert!(response.status < 400, "{} {}", response.status, response.body);
++    assert!(
++        response.status < 400,
++        "{} {}",
++        response.status,
++        response.body
++    );
+ }
+ 
+ #[tokio::test]
+ async fn add_exercise_answers() {
+-    let app = TestApp::new().await.signed_up_as("someone@example.test").await;
++    let app = TestApp::new()
++        .await
++        .signed_up_as("someone@example.test")
++        .await;
+ 
+-    let response = app.request("POST", "/exercises").await;
++    let response = app.post_form("/exercises", &[("name", "Back squat")]).await;
+ 
+-    assert!(response.status < 400, "{} {}", response.status, response.body);
++    assert_eq!(response.status, 303);
++    assert!(app.get("/exercises").await.body.contains("Back squat"));
++}
++
++#[tokio::test]
++async fn htmx_gets_the_new_row() {
++    let app = TestApp::new()
++        .await
++        .signed_up_as("someone@example.test")
++        .await;
++
++    let response = app
++        .htmx_form("POST", "/exercises", &[("name", "Pull-up")])
++        .await;
++
++    assert_eq!(response.status, 200);
++    assert!(
++        response.body.contains("<td>Pull-up</td>"),
++        "{}",
++        response.body
++    );
++    assert!(
++        !response.body.contains("<html"),
++        "a component, not a page: {}",
++        response.body
++    );
++}
++
++#[tokio::test]
++async fn an_empty_name_comes_back_with_its_message() {
++    let app = TestApp::new()
++        .await
++        .signed_up_as("someone@example.test")
++        .await;
++
++    let response = app.post_form("/exercises", &[("name", " ")]).await;
++
++    assert_eq!(response.status, 422);
++    assert!(
++        response.body.contains("Give the exercise a name"),
++        "{}",
++        response.body
++    );
++}
++
++#[tokio::test]
++async fn each_person_sees_only_their_own_exercises() {
++    let ana = TestApp::new().await.signed_up_as("ana@example.test").await;
++    ana.post_form("/exercises", &[("name", "Back squat")]).await;
++    let ben = ana.signed_up_as("ben@example.test").await;
++
++    assert!(!ben.get("/exercises").await.body.contains("Back squat"));
++}
++
++#[tokio::test]
++async fn strangers_are_sent_to_log_in() {
++    let response = TestApp::new().await.get("/exercises").await;
++
++    assert_eq!(response.header("location"), Some("/log-in"));
+ }
+diff --git a/src/features/exercises/adapters/sqlite_exercise_repo.rs b/src/features/exercises/adapters/sqlite_exercise_repo.rs
+index d634f33..b80fdec 100644
+--- a/src/features/exercises/adapters/sqlite_exercise_repo.rs
++++ b/src/features/exercises/adapters/sqlite_exercise_repo.rs
+@@ -2,8 +2,10 @@
+ 
+ use async_trait::async_trait;
+ use sqlx::SqlitePool;
++use time::OffsetDateTime;
+ 
+ use crate::features::accounts::domain::user::UserId;
++use crate::features::exercises::domain::exercise::{Exercise, ExerciseId};
+ use crate::features::exercises::ports::exercise_repo::ExerciseRepo;
+ use crate::shared::repo::RepoError;
+ 
+@@ -17,13 +19,49 @@ impl SqliteExerciseRepo {
+     }
+ }
+ 
++/// An `exercises` row as stored.
++#[derive(sqlx::FromRow)]
++struct ExerciseRow {
++    id: ExerciseId,
++    user_id: UserId,
++    name: String,
++    created_at: OffsetDateTime,
++}
++
++impl From<ExerciseRow> for Exercise {
++    fn from(row: ExerciseRow) -> Exercise {
++        Exercise {
++            id: row.id,
++            user_id: row.user_id,
++            name: row.name,
++            created_at: row.created_at,
++        }
++    }
++}
++
+ #[async_trait]
+ impl ExerciseRepo for SqliteExerciseRepo {
+-    async fn todo_method(
+-        &self,
+-        user: &UserId,
+-    ) -> Result<(), RepoError> {
+-        todo!("hole body: the SQL for it through self.pool, every statement scoped by user_id")
++    async fn list(&self, user: &UserId) -> Result<Vec<Exercise>, RepoError> {
++        let rows = sqlx::query_as::<_, ExerciseRow>(
++            "SELECT id, user_id, name, created_at FROM exercises WHERE user_id = ?1 ORDER BY name",
++        )
++        .bind(user)
++        .fetch_all(&self.pool)
++        .await?;
++        Ok(rows.into_iter().map(Exercise::from).collect())
++    }
++
++    async fn insert(&self, user: &UserId, exercise: &Exercise) -> Result<(), RepoError> {
++        sqlx::query(
++            "INSERT INTO exercises (id, user_id, name, created_at) VALUES (?1, ?2, ?3, ?4)",
++        )
++        .bind(exercise.id)
++        .bind(user)
++        .bind(&exercise.name)
++        .bind(exercise.created_at)
++        .execute(&self.pool)
++        .await?;
++        Ok(())
+     }
+ }
+ 
+diff --git a/src/features/exercises/adapters/sqlite_exercise_repo_test.rs b/src/features/exercises/adapters/sqlite_exercise_repo_test.rs
+index f082f66..41f33e2 100644
+--- a/src/features/exercises/adapters/sqlite_exercise_repo_test.rs
++++ b/src/features/exercises/adapters/sqlite_exercise_repo_test.rs
+@@ -1,13 +1,26 @@
+ use super::*;
++use crate::shared::clock::{Clock, FixedClock};
+ use crate::shared::{db, test};
+ 
+ #[tokio::test]
+-async fn it_answers_for_a_user() {
++async fn an_exercise_reads_back_for_its_user() {
+     let pool = db::in_memory().await;
+     let user = test::a_user(&pool).await;
+     let repo = SqliteExerciseRepo::new(pool);
++    let squat = Exercise::new(user.id, "Back squat", FixedClock::default().now()).unwrap();
+ 
+-    let answer = repo.todo_method(&user.id).await;
++    repo.insert(&user.id, &squat).await.unwrap();
+ 
+-    assert!(answer.is_ok(), "{answer:?}");
++    assert_eq!(repo.list(&user.id).await.unwrap(), vec![squat]);
++}
++
++#[tokio::test]
++async fn another_users_exercises_are_not_listed() {
++    let pool = db::in_memory().await;
++    let user = test::a_user(&pool).await;
++    let repo = SqliteExerciseRepo::new(pool);
++    let squat = Exercise::new(user.id, "Back squat", FixedClock::default().now()).unwrap();
++    repo.insert(&user.id, &squat).await.unwrap();
++
++    assert_eq!(repo.list(&UserId::new()).await.unwrap(), vec![]);
+ }
+diff --git a/src/features/exercises/domain/exercise.rs b/src/features/exercises/domain/exercise.rs
+new file mode 100644
+index 0000000..d295284
+--- /dev/null
++++ b/src/features/exercises/domain/exercise.rs
+@@ -0,0 +1,47 @@
++//! An exercise: one movement a person logs sets of (squat, pull-up), in their own catalogue.
++
++use time::OffsetDateTime;
++
++use crate::features::accounts::domain::user::UserId;
++use crate::shared::form::FieldErrors;
++
++crate::id_newtype!(ExerciseId);
++
++/// The longest name accepted.
++pub const LONGEST_NAME: usize = 80;
++
++/// One of a person's exercises.
++#[derive(Debug, Clone, PartialEq, Eq)]
++pub struct Exercise {
++    pub id: ExerciseId,
++    pub user_id: UserId,
++    pub name: String,
++    pub created_at: OffsetDateTime,
++}
++
++impl Exercise {
++    /// A new exercise for `user`, named `name` with the spaces around it removed; an empty or
++    /// over-long name is an error on the `name` field.
++    ///
++    /// Example: `Exercise::new(user, "  Back squat ", now)` is named `Back squat`.
++    pub fn new(user: UserId, name: &str, now: OffsetDateTime) -> Result<Exercise, FieldErrors> {
++        let name = name.trim();
++        if name.is_empty() {
++            return Err(FieldErrors::default().with("name", "Give the exercise a name"));
++        }
++        if name.chars().count() > LONGEST_NAME {
++            let message = format!("Use at most {LONGEST_NAME} characters");
++            return Err(FieldErrors::default().with("name", message));
++        }
++        Ok(Exercise {
++            id: ExerciseId::new(),
++            user_id: user,
++            name: name.to_string(),
++            created_at: now,
++        })
++    }
++}
++
++#[cfg(test)]
++#[path = "exercise_test.rs"]
++mod tests;
+diff --git a/src/features/exercises/domain/exercise_test.rs b/src/features/exercises/domain/exercise_test.rs
+new file mode 100644
+index 0000000..d5d0888
+--- /dev/null
++++ b/src/features/exercises/domain/exercise_test.rs
+@@ -0,0 +1,17 @@
++use super::*;
++use crate::shared::clock::{Clock, FixedClock};
++
++#[test]
++fn a_name_is_trimmed() {
++    let exercise =
++        Exercise::new(UserId::new(), "  Back squat ", FixedClock::default().now()).unwrap();
++
++    assert_eq!(exercise.name, "Back squat");
++}
++
++#[test]
++fn an_empty_name_is_an_error_on_the_name_field() {
++    let errors = Exercise::new(UserId::new(), "   ", FixedClock::default().now()).unwrap_err();
++
++    assert_eq!(errors.for_field("name").len(), 1);
++}
+diff --git a/src/features/exercises/ports/exercise_repo.rs b/src/features/exercises/ports/exercise_repo.rs
+index dcd1420..0c25ed2 100644
+--- a/src/features/exercises/ports/exercise_repo.rs
++++ b/src/features/exercises/ports/exercise_repo.rs
+@@ -3,13 +3,15 @@
+ use async_trait::async_trait;
+ 
+ use crate::features::accounts::domain::user::UserId;
++use crate::features::exercises::domain::exercise::Exercise;
+ use crate::shared::repo::RepoError;
+ 
+ /// `spellbook new adapter` implements it in SQLite; a use case takes it as `&dyn ExerciseRepo`.
+ #[async_trait]
+ pub trait ExerciseRepo: Send + Sync {
+-    async fn todo_method(
+-        &self,
+-        user: &UserId,
+-    ) -> Result<(), RepoError>;
++    /// The user's exercises, by name.
++    async fn list(&self, user: &UserId) -> Result<Vec<Exercise>, RepoError>;
++
++    /// Keeps a new exercise of the user's.
++    async fn insert(&self, user: &UserId, exercise: &Exercise) -> Result<(), RepoError>;
+ }
+diff --git a/src/features/exercises/usecases/create_exercise.rs b/src/features/exercises/usecases/create_exercise.rs
+index 6ebd8dc..8f4608f 100644
+--- a/src/features/exercises/usecases/create_exercise.rs
++++ b/src/features/exercises/usecases/create_exercise.rs
+@@ -1,6 +1,7 @@
+ //! Create exercise.
+ 
+ use crate::features::accounts::domain::user::UserId;
++use crate::features::exercises::domain::exercise::Exercise;
+ use crate::features::exercises::ports::exercise_repo::ExerciseRepo;
+ use crate::shared::clock::Clock;
+ use crate::shared::form::FieldErrors;
+@@ -8,7 +9,7 @@ use crate::shared::repo::RepoError;
+ 
+ /// What the person asks for.
+ pub struct CreateExerciseInput {
+-    pub todo_field: (),
++    pub name: String,
+ }
+ 
+ #[derive(Debug, thiserror::Error)]
+@@ -20,13 +21,17 @@ pub enum CreateExerciseError {
+     Repo(#[from] RepoError),
+ }
+ 
++/// A new exercise in the user's catalogue.
+ pub async fn create_exercise(
+     exercise_repo: &dyn ExerciseRepo,
+     user: &UserId,
+     input: CreateExerciseInput,
+     clock: &dyn Clock,
+-) -> Result<(), CreateExerciseError> {
+-    todo!("hole handle: its first case, from the test beside it, for this user only")
++) -> Result<Exercise, CreateExerciseError> {
++    let exercise =
++        Exercise::new(*user, &input.name, clock.now()).map_err(CreateExerciseError::Invalid)?;
++    exercise_repo.insert(user, &exercise).await?;
++    Ok(exercise)
+ }
+ 
+ #[cfg(test)]
+diff --git a/src/features/exercises/usecases/create_exercise_test.rs b/src/features/exercises/usecases/create_exercise_test.rs
+index f008e00..32ec9ca 100644
+--- a/src/features/exercises/usecases/create_exercise_test.rs
++++ b/src/features/exercises/usecases/create_exercise_test.rs
+@@ -7,11 +7,34 @@ use crate::shared::{db, test};
+ async fn create_exercise_works() {
+     let pool = db::in_memory().await;
+     let user = test::a_user(&pool).await;
++    let repo = SqliteExerciseRepo::new(pool.clone());
+     let input = CreateExerciseInput {
+-        todo_field: Default::default(),
++        name: "Back squat".to_string(),
+     };
+ 
+-    let result = create_exercise(&SqliteExerciseRepo::new(pool.clone()), &user.id, input, &FixedClock::default()).await;
++    let result = create_exercise(&repo, &user.id, input, &FixedClock::default()).await;
+ 
+-    assert!(result.is_ok(), "{result:?}");
++    assert_eq!(repo.list(&user.id).await.unwrap(), vec![result.unwrap()]);
++}
++
++#[tokio::test]
++async fn an_empty_name_is_invalid() {
++    let pool = db::in_memory().await;
++    let user = test::a_user(&pool).await;
++    let input = CreateExerciseInput {
++        name: " ".to_string(),
++    };
++
++    let result = create_exercise(
++        &SqliteExerciseRepo::new(pool.clone()),
++        &user.id,
++        input,
++        &FixedClock::default(),
++    )
++    .await;
++
++    assert!(
++        matches!(result, Err(CreateExerciseError::Invalid(_))),
++        "{result:?}"
++    );
+ }
+diff --git a/src/features/exercises/usecases/list_exercises.rs b/src/features/exercises/usecases/list_exercises.rs
+index cb698dd..7ad962a 100644
+--- a/src/features/exercises/usecases/list_exercises.rs
++++ b/src/features/exercises/usecases/list_exercises.rs
+@@ -1,30 +1,26 @@
+ //! List exercises.
+ 
+ use crate::features::accounts::domain::user::UserId;
++use crate::features::exercises::domain::exercise::Exercise;
+ use crate::features::exercises::ports::exercise_repo::ExerciseRepo;
+-use crate::shared::form::FieldErrors;
+ use crate::shared::repo::RepoError;
+ 
+-/// What the person asks for.
+-pub struct ListExercisesInput {
+-    pub todo_field: (),
+-}
++/// What the person asks for: their whole catalogue, so nothing yet.
++pub struct ListExercisesInput {}
+ 
+ #[derive(Debug, thiserror::Error)]
+ pub enum ListExercisesError {
+-    /// The input breaks a rule of the domain (a query that cannot be wrong drops this).
+-    #[error("invalid input")]
+-    Invalid(FieldErrors),
+     #[error(transparent)]
+     Repo(#[from] RepoError),
+ }
+ 
++/// The user's exercises, by name.
+ pub async fn list_exercises(
+     exercise_repo: &dyn ExerciseRepo,
+     user: &UserId,
+-    input: ListExercisesInput,
+-) -> Result<(), ListExercisesError> {
+-    todo!("hole handle: its first case, from the test beside it, for this user only")
++    _input: ListExercisesInput,
++) -> Result<Vec<Exercise>, ListExercisesError> {
++    Ok(exercise_repo.list(user).await?)
+ }
+ 
+ #[cfg(test)]
+diff --git a/src/features/exercises/usecases/list_exercises_test.rs b/src/features/exercises/usecases/list_exercises_test.rs
+index aa4d753..83cc89a 100644
+--- a/src/features/exercises/usecases/list_exercises_test.rs
++++ b/src/features/exercises/usecases/list_exercises_test.rs
+@@ -1,16 +1,17 @@
+ use super::*;
+ use crate::features::exercises::adapters::sqlite_exercise_repo::SqliteExerciseRepo;
++use crate::shared::clock::{Clock, FixedClock};
+ use crate::shared::{db, test};
+ 
+ #[tokio::test]
+ async fn list_exercises_works() {
+     let pool = db::in_memory().await;
+     let user = test::a_user(&pool).await;
+-    let input = ListExercisesInput {
+-        todo_field: Default::default(),
+-    };
++    let repo = SqliteExerciseRepo::new(pool.clone());
++    let squat = Exercise::new(user.id, "Back squat", FixedClock::default().now()).unwrap();
++    repo.insert(&user.id, &squat).await.unwrap();
+ 
+-    let result = list_exercises(&SqliteExerciseRepo::new(pool.clone()), &user.id, input).await;
++    let result = list_exercises(&repo, &user.id, ListExercisesInput {}).await;
+ 
+-    assert!(result.is_ok(), "{result:?}");
++    assert_eq!(result.unwrap(), vec![squat]);
+ }
+diff --git a/src/shared/pages/home.html b/src/shared/pages/home.html
+index 5dd30ce..5a6c909 100644
+--- a/src/shared/pages/home.html
++++ b/src/shared/pages/home.html
+@@ -3,7 +3,7 @@
+ {% block content %}
+ <al-card>
+   <h1 slot="header">Lift</h1>
+-  <!-- hole tagline: one line under the title that says what the app is for, as a paragraph -->
++  <p>Log every lift: exercises, sets, body weight.</p>
+   {% if layout.signed_in_as.is_none() %}
+   <p><a href="/sign-up">Sign up</a> or <a href="/log-in">log in</a> to start.</p>
+   {% endif %}
