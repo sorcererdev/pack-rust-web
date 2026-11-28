@@ -28,24 +28,36 @@ in_time() {
   perl -e 'alarm shift; exec @ARGV' "$seconds" "$@"
 }
 
-rm -rf "$pack/example"
-mkdir "$pack/example"
-cd "$pack/example"
+# The app is built outside the pack's checkout: inside it, spellbook would find the pack's own
+# .sorcerer/ above and refuse `init --pack`. example/ is replaced once the checks pass.
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+cd "$work"
 
-# Walkthrough step 0: copy the pack in, then the app (with accounts).
-# S0: `spellbook init --pack <pack>` will do the copy and record the pack's rev.
-cp -R "$pack/.sorcerer" .
-rm -rf .sorcerer/state
-step spellbook new app --set app=tracker --set title=Lift
-# S0: a `copy` edit in the app generator will write these; until then the app fetches them.
-step bash scripts/vendor.sh
+replace_example() {
+  rm -rf "$pack/example"
+  cp -R "$work" "$pack/example"
+}
+
+# Walkthrough step 0: install the pack from this repository, then the app (with accounts). init
+# --pack clones the committed pack, so commit changes under .sorcerer/ before regenerating.
+if [ -n "$(git -C "$pack" status --porcelain -- .sorcerer)" ]; then
+  echo "regenerate: .sorcerer/ has uncommitted changes; init --pack installs the committed pack" >&2
+  exit 1
+fi
+step spellbook init --pack "$pack"
+# The record names the pack's commit, which changes with every commit (this one included), so the
+# committed example/ does not keep it.
+rm -f .sorcerer/pack.toml
+# The timestamps are fixed so the example is the same each run.
+step spellbook new app --set app=tracker --set title=Lift --set timestamp=20261127000000
+step bash scripts/fetch-al-css.sh
 
 # Walkthrough step 1: an exercises feature from the granular generators.
 step spellbook new feature --set feature=exercises
 step spellbook new port --set feature=exercises --set port=exercise_repo
 step spellbook new adapter --set feature=exercises --set port=exercise_repo
-# S0: {= timestamp =} will name the migration; a fixed version keeps the example the same each run.
-step spellbook new migration --set name=create_exercises --set version=20261127000100
+step spellbook new migration --set name=create_exercises --set timestamp=20261127000100
 step spellbook new usecase --set feature=exercises --set usecase=list_exercises --set port=exercise_repo
 step spellbook new usecase --set feature=exercises --set usecase=create_exercise --set port=exercise_repo
 step spellbook new use-clock --set feature=exercises --set usecase=create_exercise
@@ -55,6 +67,7 @@ step spellbook new endpoint --set feature=exercises --set method=get --set path=
 step spellbook new endpoint --set feature=exercises --set method=post --set path=/exercises --set handler=add_exercise
 
 if [ "$mode" = "--raw" ]; then
+  replace_example
   echo "example/ generated with its holes open (--raw)"
   exit 0
 fi
@@ -75,4 +88,5 @@ step in_time 900 cargo clippy --quiet --all-targets -- -D warnings
 step spellbook check
 step spellbook sync --check
 step cargo fmt --check
+replace_example
 echo "example/ regenerated and green"

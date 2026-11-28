@@ -1,4 +1,0 @@
-//! {= feature|sentence =}: its domain, ports, use cases and adapters.
-
-// spellbook:region folders (from {= dir =}/*/mod.rs; edit .sorcerer/spellbook/regions.toml, not this block)
-// spellbook:end folders

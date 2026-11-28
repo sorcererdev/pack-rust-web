@@ -4,17 +4,12 @@ description = "src/features/accounts/ (a user with an email and an Argon2id pass
 language    = "rust"
 examples    = ["spellbook new auth"]
 
-[derive]
-o = "{{"
-c = "}}"
-
-# S0: a fixed version until spellbook has {= timestamp =}; any later migration sorts after it.
 # gap: each region's opening marker is written in full, "(from GLOB; edit …, not this block)",
 # because spellbook 0.4.0's sync refuses a bare `// spellbook:region NAME` as a lost line.
 
 [[edits]]
-create   = "migrations/20261127000000_accounts.sql"
-template = "migrations/20261127000000_accounts.sql.dt"
+create   = "migrations/{= timestamp =}_accounts.sql"
+template = "migrations/accounts.sql.dt"
 
 [[edits]]
 create   = "src/features/accounts/adapters/components/mod.rs"

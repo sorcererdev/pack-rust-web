@@ -1,4 +1,0 @@
-//! What a person can do with an account, one command per file.
-
-// spellbook:region modules (from src/features/accounts/usecases/*.rs; edit .sorcerer/spellbook/regions.toml, not this block)
-// spellbook:end modules

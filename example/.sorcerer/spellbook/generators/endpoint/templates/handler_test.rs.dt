@@ -1,9 +1,0 @@
-
-#[tokio::test]
-async fn {= handler_ =}_answers() {
-    let app = TestApp::new().await.signed_up_as("someone@example.test").await;
-
-    let response = app.request("{= method|upper =}", "{= path =}").await;
-
-    assert!(response.status < 400, "{} {}", response.status, response.body);
-}

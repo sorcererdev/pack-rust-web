@@ -1,8 +1,0 @@
-//! What every feature uses: settings, the database, errors, the clock, ids, forms, htmx helpers,
-//! sessions, the layout and the pages that belong to no feature.
-
-// spellbook:region modules (from src/shared/*.rs; edit .sorcerer/spellbook/regions.toml, not this block)
-// spellbook:end modules
-
-// spellbook:region folders (from src/shared/*/mod.rs; edit .sorcerer/spellbook/regions.toml, not this block)
-// spellbook:end folders

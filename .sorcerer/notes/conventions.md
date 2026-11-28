@@ -8,7 +8,7 @@ this file as context, conjure and lackey read it through scry's steering, and th
 
 axum 0.8 (handlers, extractors, `Router`), sqlx 0.9 on SQLite (runtime-checked SQL, migrations in
 `migrations/` applied at start-up), askama 0.16 templates beside the code that renders them, htmx 4
-(vendored in `static/vendor/`, never an unpinned URL), alder-ui for the look (`<al-*>` elements
+(vendored in `static/vendor/`, pinned and hash-checked, never an unpinned URL), alder-ui for the look (`<al-*>` elements
 with real controls inside), tower-sessions with its SQLite store, argon2 for passwords, `time`
 for dates, UUIDv7 ids stored as text. Versions are pinned exactly in `Cargo.toml`.
 

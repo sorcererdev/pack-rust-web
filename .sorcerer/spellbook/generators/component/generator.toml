@@ -22,7 +22,7 @@ prompt  = "The element it is (a table row swaps in place in a table)"
 glob  = "src/features/*/adapters"
 value = "parent folder"
 
-# gap: askama's double braces are written {= o =} and {= c =} (see the app generator).
+# gap: askama's double braces are written {{ and }} (see the app generator).
 [derive]
 Component  = "{= component|pascal =}"
 component_ = "{= component|snake =}"

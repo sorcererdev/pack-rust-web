@@ -20,8 +20,8 @@ jobs:
         with:
           workspaces: ". -> target"
       - name: Install spellbook
-        # S0: pin 0.5.0 once it is released.
-        run: cargo install sorcerer-spellbook --version 0.4.0 --locked
+        # 0.5.0 is the first release with `copy`, `{= timestamp =}`, `[notes]` and `init --pack`.
+        run: cargo install sorcerer-spellbook --version 0.5.0 --locked
       - name: Regenerate and check example/
         run: scripts/regenerate.sh
       - name: The committed example/ is up to date

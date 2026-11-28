@@ -1,4 +1,0 @@
-//! What {= feature|words =} need from the outside, as traits.
-
-// spellbook:region modules (from {= dir =}/ports/*.rs; edit .sorcerer/spellbook/regions.toml, not this block)
-// spellbook:end modules

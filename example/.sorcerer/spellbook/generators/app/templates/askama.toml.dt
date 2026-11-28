@@ -1,3 +1,0 @@
-# Templates live beside the feature that renders them; a template is named by its path from src/.
-[general]
-dirs = ["src"]

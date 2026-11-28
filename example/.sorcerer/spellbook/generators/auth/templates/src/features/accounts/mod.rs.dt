@@ -1,4 +1,0 @@
-//! Accounts: sign up, log in and out, and `CurrentUser` for every handler that needs a person.
-
-// spellbook:region folders (from src/features/accounts/*/mod.rs; edit .sorcerer/spellbook/regions.toml, not this block)
-// spellbook:end folders

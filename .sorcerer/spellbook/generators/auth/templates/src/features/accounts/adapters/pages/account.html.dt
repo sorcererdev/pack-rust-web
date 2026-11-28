@@ -3,7 +3,7 @@
 {% block content %}
 <al-card>
   <h1 slot="header">Your account</h1>
-  <p>You are signed in as <strong>{= o =} email {= c =}</strong>.</p>
+  <p>You are signed in as <strong>{{ email }}</strong>.</p>
   <form method="post" action="/log-out">
     <al-button variant="outline"><button type="submit">Log out</button></al-button>
   </form>

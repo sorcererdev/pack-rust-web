@@ -1,7 +1,0 @@
-//! {= feature|sentence =} on the web and in SQLite: routes, repositories, pages, components.
-
-// spellbook:region modules (from {= dir =}/adapters/*.rs; edit .sorcerer/spellbook/regions.toml, not this block)
-// spellbook:end modules
-
-// spellbook:region folders (from {= dir =}/adapters/*/mod.rs; edit .sorcerer/spellbook/regions.toml, not this block)
-// spellbook:end folders

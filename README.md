@@ -23,21 +23,20 @@ sit beside the file they test. `.sorcerer/notes/conventions.md` is the whole sto
 ## Copy it in
 
 ```sh
-git clone --depth 1 https://github.com/sorcererdev/pack-rust-web /tmp/pack-rust-web
-cp -R /tmp/pack-rust-web/.sorcerer .
-git -C /tmp/pack-rust-web rev-parse HEAD   # note the rev you copied
+spellbook init --pack https://github.com/sorcererdev/pack-rust-web
 ```
 
-(`spellbook init --pack <url>` will do this and record the rev in `.sorcerer/pack.toml` once
-sorcerer 0.5 is out.)
+That clones the pack, copies its `.sorcerer/` into your project and records where it came from
+(the repository and the commit) in `.sorcerer/pack.toml`. Add `@v0.1.0` (a tag or commit) to pin
+a rev. It needs spellbook 0.5.
 
 ## Walkthrough
 
 **0. The app.** In an empty folder with the pack copied in:
 
 ```sh
-spellbook new app --set app=tracker --set title=Lift
-bash scripts/vendor.sh     # fetches htmx and alder-ui into static/vendor/, checking their hashes
+spellbook new app --set app=tracker --set title=Lift   # prints these next steps when it is done
+bash scripts/fetch-al-css.sh   # alder-ui's al.css into static/vendor/, checking its hash
 cp env.example .env
 cargo test                 # green: accounts, the cross-origin guard, the harness
 cargo run                  # creates data/dev.db, serves http://127.0.0.1:3000; sign up in the browser
@@ -53,7 +52,7 @@ tagline) and commit. `spellbook check` is clean and `spellbook sync --check` up 
 spellbook new feature   --set feature=exercises
 spellbook new port      --set feature=exercises --set port=exercise_repo
 spellbook new adapter   --set feature=exercises --set port=exercise_repo
-spellbook new migration --set name=create_exercises --set version=$(date -u +%Y%m%d%H%M%S)
+spellbook new migration --set name=create_exercises
 spellbook new usecase   --set feature=exercises --set usecase=list_exercises --set port=exercise_repo
 spellbook new usecase   --set feature=exercises --set usecase=create_exercise --set port=exercise_repo
 spellbook new use-clock --set feature=exercises --set usecase=create_exercise
@@ -90,9 +89,14 @@ way to fill them. Then `cargo test`, and `/exercises` adds rows over htmx.
 `scripts/regenerate.sh` rebuilds `example/` from the generators, fills its holes from
 `scripts/exercises.patch`, and runs `cargo test`, `cargo clippy -- -D warnings`, `spellbook
 check`, `spellbook sync --check` and `cargo fmt --check`. CI runs it and fails when the committed
-`example/` differs from what the generators write. It needs `spellbook`, `cargo`, `curl`, `patch`
+`example/` differs from what the generators write. It needs spellbook 0.5, `cargo`, `git`, `curl`, `patch`
 and `perl` on the PATH.
 
-`# S0:` comments mark what changes when spellbook 0.5 lands (verbatim copies for the vendored
-files, `{= timestamp =}` for migrations, plan notes, `init --pack`); `# gap:` comments mark the
-other places the pack works around spellbook today.
+`# gap:` comments mark the places the pack works around spellbook today. The vendored htmx and
+alder-ui fonts are copied byte for byte from the app generator's `files/`, with their SHA-256 in
+its `generator.toml`; `scripts/refresh-vendor.sh` re-fetches them at the pinned versions.
+`al.css` is fetched by `scripts/fetch-al-css.sh` instead, because a copied `.css` is parse-checked
+and spellbook's CSS grammar rejects its `@container anchored(...)`. Migrations are named with
+`{= timestamp =}`. `regenerate.sh` builds the app in a temporary folder (inside the pack it would
+find the pack's own `.sorcerer/`) and installs the pack with `init --pack` from this checkout, so
+commit changes under `.sorcerer/` before running it.
