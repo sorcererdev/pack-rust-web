@@ -1,0 +1,28 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}Bodyweight{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">Bodyweight</h1>
+  <al-table striped>
+    <table>
+      <thead>
+        <tr>
+          <th>Measured on</th>
+          <th>Kg</th>
+          <th>Note</th>
+          <th>Fasted</th>
+          <!-- headers end -->
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="bodyweight">
+        {% include "features/bodyweight/adapters/components/weigh_in_form.html" %}
+        {% for weigh_in in listing.rows %}
+        {% include "features/bodyweight/adapters/components/weigh_in_row.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </al-table>
+  {% include "shared/components/pagination.html" %}
+</al-card>
+{% endblock %}

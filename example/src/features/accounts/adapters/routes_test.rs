@@ -108,7 +108,7 @@ async fn a_wrong_password_comes_back_with_one_message() {
 async fn logging_out_ends_the_session() {
     let app = TestApp::new().await.signed_up_as(ANA).await;
 
-    let response = app.post_form("/log-out", &[]).await;
+    let response = app.request("POST", "/log-out").await;
 
     assert_eq!(response.status, 303);
     assert_eq!(app.get("/account").await.status, 303);

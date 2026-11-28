@@ -1,0 +1,18 @@
+use super::*;
+use crate::features::{= feature_ =}::adapters::sqlite_{= model_ =}_repo::{sample, Sqlite{= Model =}Repo};
+use crate::shared::{db, test};
+
+#[tokio::test]
+async fn list_{= plural_ =}_is_newest_first() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let first = sample(&pool, &user.id).await.unwrap();
+    let second = sample(&pool, &user.id).await.unwrap();
+
+    let listing = list_{= plural_ =}(&Sqlite{= Model =}Repo::new(pool.clone()), &user.id, PageNumber::first())
+        .await
+        .unwrap();
+
+    assert_eq!(listing.rows, vec![second, first]);
+    assert!(!listing.has_next);
+}

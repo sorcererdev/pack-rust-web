@@ -1,17 +1,22 @@
 use super::*;
-use crate::features::exercises::adapters::sqlite_exercise_repo::SqliteExerciseRepo;
-use crate::shared::clock::{Clock, FixedClock};
+use crate::features::exercises::adapters::sqlite_exercise_repo::{SqliteExerciseRepo, sample};
 use crate::shared::{db, test};
 
 #[tokio::test]
-async fn list_exercises_works() {
+async fn list_exercises_is_newest_first() {
     let pool = db::in_memory().await;
     let user = test::a_user(&pool).await;
-    let repo = SqliteExerciseRepo::new(pool.clone());
-    let squat = Exercise::new(user.id, "Back squat", FixedClock::default().now()).unwrap();
-    repo.insert(&user.id, &squat).await.unwrap();
+    let first = sample(&pool, &user.id).await.unwrap();
+    let second = sample(&pool, &user.id).await.unwrap();
 
-    let result = list_exercises(&repo, &user.id, ListExercisesInput {}).await;
+    let listing = list_exercises(
+        &SqliteExerciseRepo::new(pool.clone()),
+        &user.id,
+        PageNumber::first(),
+    )
+    .await
+    .unwrap();
 
-    assert_eq!(result.unwrap(), vec![squat]);
+    assert_eq!(listing.rows, vec![second, first]);
+    assert!(!listing.has_next);
 }

@@ -1,0 +1,11 @@
+{# One workout as a table row, with the buttons that edit it in place and delete it. A component: it never extends the layout. #}
+<tr id="workout-{{ workout.id }}">
+  <td>{{ crate::shared::cell::text(workout.performed_on) }}</td>
+  <td>{{ crate::shared::cell::text(workout.started_at) }}</td>
+  <td>{{ crate::shared::cell::text(workout.notes) }}</td>
+  <!-- cells end -->
+  <td>
+    <al-button variant="outline"><button hx-get="/workouts/{{ workout.id }}/edit" hx-target="closest tr" hx-swap="outerHTML">Edit</button></al-button>
+    <al-button variant="destructive"><button hx-delete="/workouts/{{ workout.id }}" hx-confirm="Delete this workout?" hx-target="closest tr" hx-swap="delete">Delete</button></al-button>
+  </td>
+</tr>

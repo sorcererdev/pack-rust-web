@@ -1,0 +1,32 @@
+{# The set form as a table row: each field in its cell, and the form element the fields belong to in the last one. A component: it never extends the layout. #}
+{% import "shared/components/field.html" as field %}
+<tr id="{{ row_id }}">
+  <td>
+    {% call field::select(form_id, "workout_id", "Workout", form.workout_id, options.workout, errors) %}{% endcall %}
+  </td>
+  <td>
+    {% call field::select(form_id, "exercise_id", "Exercise", form.exercise_id, options.exercise, errors) %}{% endcall %}
+  </td>
+  <td>
+    {% call field::control(form_id, "reps", "Reps", "number", form.reps, errors) %}{% endcall %}
+  </td>
+  <td>
+    {% call field::control(form_id, "weight_kg", "Weight kg", "decimal", form.weight_kg, errors) %}{% endcall %}
+  </td>
+  <td>
+    {% call field::control(form_id, "rpe", "Rpe", "decimal", form.rpe, errors) %}{% endcall %}
+  </td>
+  <!-- fields end -->
+  <td>
+    {% if method == "put" %}
+    <form id="{{ form_id }}" hx-put="{{ action }}" hx-target="closest tr" hx-swap="outerHTML">
+      <al-button variant="primary"><button type="submit">Save</button></al-button>
+      <a href="">Cancel</a>
+    </form>
+    {% else %}
+    <form id="{{ form_id }}" method="post" action="{{ action }}" hx-post="{{ action }}" hx-target="closest tr" hx-swap="outerHTML">
+      <al-button variant="primary"><button type="submit">Add</button></al-button>
+    </form>
+    {% endif %}
+  </td>
+</tr>

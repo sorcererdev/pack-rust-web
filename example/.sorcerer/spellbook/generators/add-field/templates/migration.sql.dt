@@ -1,0 +1,9 @@
+-- Add fields to {= plural_ =}. A required column takes its kind's default in the rows already
+-- there; an optional one is NULL in them.
+{= for f in fields =}
+{= if f.kind != "ref" and f.optional =}
+ALTER TABLE {= plural_ =} ADD COLUMN "{= f.name =}" {= kinds[f.kind].sqlite =};
+{= elif f.kind != "ref" =}
+ALTER TABLE {= plural_ =} ADD COLUMN "{= f.name =}" {= kinds[f.kind].sqlite =} NOT NULL DEFAULT {= kinds[f.kind].default =};
+{= end =}
+{= end =}

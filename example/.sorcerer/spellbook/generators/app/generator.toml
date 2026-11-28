@@ -105,6 +105,14 @@ create   = "src/main.rs"
 template = "src/main.rs.dt"
 
 [[edits]]
+create   = "src/shared/cell.rs"
+template = "src/shared/cell.rs.dt"
+
+[[edits]]
+create   = "src/shared/cell_test.rs"
+template = "src/shared/cell_test.rs.dt"
+
+[[edits]]
 create   = "src/shared/clock.rs"
 template = "src/shared/clock.rs.dt"
 
@@ -151,6 +159,10 @@ template = "src/shared/form.rs.dt"
 [[edits]]
 create   = "src/shared/form_test.rs"
 template = "src/shared/form_test.rs.dt"
+
+[[edits]]
+create   = "src/shared/components/pagination.html"
+template = "src/shared/components/pagination.html.dt"
 
 [[edits]]
 create   = "src/shared/htmx.rs"
@@ -207,6 +219,14 @@ template = "src/shared/pages/server_error.html.dt"
 [[edits]]
 create   = "src/shared/pages/server_error.rs"
 template = "src/shared/pages/server_error.rs.dt"
+
+[[edits]]
+create   = "src/shared/paging.rs"
+template = "src/shared/paging.rs.dt"
+
+[[edits]]
+create   = "src/shared/paging_test.rs"
+template = "src/shared/paging_test.rs.dt"
 
 [[edits]]
 create   = "src/shared/repo.rs"

@@ -6,6 +6,8 @@
   <p>Log every lift: exercises, sets, body weight.</p>
   {% if layout.signed_in_as.is_none() %}
   <p><a href="/sign-up">Sign up</a> or <a href="/log-in">log in</a> to start.</p>
+  {% else %}
+  <p><a href="/exercises">Exercises</a> · <a href="/workouts">Workouts</a> · <a href="/sets">Sets</a> · <a href="/bodyweight">Body weight</a> (<a href="/bodyweight/trend">trend</a>)</p>
   {% endif %}
 </al-card>
 {% endblock %}

@@ -1,0 +1,51 @@
+name        = "Chart"
+summary     = "A line chart of a series over time, drawn as inline SVG on the server: no JavaScript"
+description = "src/shared/chart.rs (LineChart: dated values scaled into an SVG viewBox, with the lowest and highest value as labels; written once, kept when it is there) and adapters/components/CHART.rs/.html, the component that draws one (`currentColor`, so it follows the theme, and a <title> for screen readers). With fewer than 2 points it says \"Not enough data yet\". Show it from a page: a query use case for the points (`spellbook new usecase`), an endpoint and a page that includes the component."
+language    = "rust"
+examples    = ["spellbook new chart --set feature=bodyweight --set chart=weight_trend --set series=kg"]
+
+[inputs.feature]
+type   = "enum"
+one_of = "features"
+prompt = "The feature it belongs to"
+
+[inputs.chart]
+type   = "ident"
+prompt = "The chart, named for what it shows (weight_trend)"
+
+[inputs.series]
+type   = "text"
+prompt = "What the line measures, as its title says it (kg, Best set in kg)"
+
+[query.features]
+glob  = "src/features/*/adapters"
+value = "parent folder"
+
+[derive]
+Chart  = "{= chart|pascal =}"
+chart_ = "{= chart|snake =}"
+dir    = "src/features/{= feature|snake =}/adapters/components"
+path   = "features/{= feature|snake =}/adapters/components/{= chart|snake =}.html"
+
+# The chart itself is the app's, shared by every chart: written by the first, kept after.
+[[edits]]
+create    = "src/shared/chart.rs"
+template  = "chart.rs.dt"
+on_exists = "skip"
+
+[[edits]]
+create    = "src/shared/chart_test.rs"
+template  = "chart_test.rs.dt"
+on_exists = "skip"
+
+[[edits]]
+create   = "{= dir =}/{= chart_ =}.rs"
+template = "component.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/{= chart_ =}_test.rs"
+template = "component_test.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/{= chart_ =}.html"
+template = "component.html.dt"

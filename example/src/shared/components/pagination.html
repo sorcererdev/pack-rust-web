@@ -1,0 +1,16 @@
+{# The links to the pages before and after this one: {% include "shared/components/pagination.html" %}, with `listing` a shared::paging::Listing. Nothing shows for a list that fits on one page. #}
+{% if listing.page != 1 || listing.has_next %}
+<al-pagination page="{{ listing.page }}">
+  {% if listing.page != 1 %}
+  <a slot="prev" href="?page={{ listing.page - 1 }}">Previous</a>
+  {% else %}
+  <span slot="prev" aria-disabled="true">Previous</span>
+  {% endif %}
+  <span>Page {{ listing.page }}</span>
+  {% if listing.has_next %}
+  <a slot="next" href="?page={{ listing.page + 1 }}">Next</a>
+  {% else %}
+  <span slot="next" aria-disabled="true">Next</span>
+  {% endif %}
+</al-pagination>
+{% endif %}

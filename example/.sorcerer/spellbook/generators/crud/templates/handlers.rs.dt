@@ -1,0 +1,198 @@
+
+/// How many of a person's rows each `<select>` of the {= model|words =} form offers, newest
+/// first.
+pub const {= model|upper =}_CHOICES: u32 = 500;
+
+/// `GET /{= plural_ =}`: the person's {= plural|words =}, newest first, a page at a time
+/// (`?page=2`), under the form that adds one.
+async fn show_{= plural_ =}(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    layout: Layout,
+    Query(query): Query<PageQuery>,
+) -> Result<Response, AppError> {
+    let listing = list_{= plural_ =}(state.{= model_ =}_repo.as_ref(), &user.id, query.page_number()).await?;
+    let options = {= model_ =}_form_options(&state, &user.id).await?;
+    let new_row = {= Model =}FormRow::to_add("/{= plural_ =}", options);
+    Ok({= Plural =}IndexPage::new(layout, listing, new_row).into_response())
+}
+
+/// `POST /{= plural_ =}`: htmx gets a blank form and the new row, in place of the form; a plain
+/// form goes back to the list. A form that does not read, or breaks a rule, comes back with its
+/// messages, `422`.
+async fn add_{= model_ =}(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    layout: Layout,
+    hx: HxRequest,
+    Form(form): Form<{= Model =}Form>,
+) -> Result<Response, AppError> {
+    let options = {= model_ =}_form_options(&state, &user.id).await?;
+    let created = match {= Model =}Input::try_from(form.clone()) {
+        Ok(input) => {
+            create_{= model_ =}(
+                state.{= model_ =}_repo.as_ref(),
+                {= for f in fields =}
+                {= if f.kind == "ref" =}
+                state.{= f.name =}_repo.as_ref(),
+                {= end =}
+                {= end =}
+                state.clock.as_ref(),
+                &user.id,
+                input,
+            )
+            .await
+        }
+        Err(errors) => Err(Create{= Model =}Error::Invalid(errors)),
+    };
+    let new_row = {= Model =}FormRow::to_add("/{= plural_ =}", options.clone());
+    match (created, hx) {
+        (Ok({= model_ =}), HxRequest::Htmx) => {
+            let row = {= Model =}Row { {= model_ =}, options };
+            htmx::fragments([new_row.render(), row.render()])
+        }
+        (Ok(_), HxRequest::FullPage) => Ok(htmx::redirect(hx, "/{= plural_ =}")),
+        (Err(Create{= Model =}Error::Invalid(errors)), HxRequest::Htmx) => {
+            let new_row = {= Model =}FormRow { form, errors, ..new_row };
+            Ok((StatusCode::UNPROCESSABLE_ENTITY, new_row).into_response())
+        }
+        (Err(Create{= Model =}Error::Invalid(errors)), HxRequest::FullPage) => {
+            let listing = list_{= plural_ =}(state.{= model_ =}_repo.as_ref(), &user.id, PageNumber::first()).await?;
+            let new_row = {= Model =}FormRow { form, errors, ..new_row };
+            let page = {= Plural =}IndexPage::new(layout, listing, new_row);
+            Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
+        }
+        (Err(error), _) => Err(error.into()),
+    }
+}
+
+/// `GET /{= plural_ =}/{id}/edit`: the row as a form, filled in; `404` when it is not one of the
+/// person's.
+async fn edit_{= model_ =}(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<{= Model =}Id>,
+) -> Result<Response, AppError> {
+    // A read to fill the form in, like the choices: there is no rule to apply, so no use case.
+    let {= model_ =} = state
+        .{= model_ =}_repo
+        .get(&user.id, id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    let options = {= model_ =}_form_options(&state, &user.id).await?;
+    let form = {= Model =}Form::from(&{= model_ =});
+    let row = {= Model =}FormRow::to_edit(id, form, &format!("/{= plural_ =}/{id}"), options);
+    Ok(row.into_response())
+}
+
+/// `PUT /{= plural_ =}/{id}`: the changed row, or the form again with its messages, `422`; `404`
+/// when it is not one of the person's.
+async fn save_{= model_ =}(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<{= Model =}Id>,
+    Form(form): Form<{= Model =}Form>,
+) -> Result<Response, AppError> {
+    let options = {= model_ =}_form_options(&state, &user.id).await?;
+    let updated = match {= Model =}Input::try_from(form.clone()) {
+        Ok(input) => {
+            update_{= model_ =}(
+                state.{= model_ =}_repo.as_ref(),
+                {= for f in fields =}
+                {= if f.kind == "ref" =}
+                state.{= f.name =}_repo.as_ref(),
+                {= end =}
+                {= end =}
+                state.clock.as_ref(),
+                &user.id,
+                id,
+                input,
+            )
+            .await
+        }
+        Err(errors) => Err(Update{= Model =}Error::Invalid(errors)),
+    };
+    match updated {
+        Ok({= model_ =}) => Ok({= Model =}Row { {= model_ =}, options }.into_response()),
+        Err(Update{= Model =}Error::Invalid(errors)) => {
+            let action = format!("/{= plural_ =}/{id}");
+            let row = {= Model =}FormRow {
+                errors,
+                ..{= Model =}FormRow::to_edit(id, form, &action, options)
+            };
+            Ok((StatusCode::UNPROCESSABLE_ENTITY, row).into_response())
+        }
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// `DELETE /{= plural_ =}/{id}`: `200` and nothing, which htmx's `delete` swap takes as the sign
+/// to remove the row (it would swap nothing for a `204`); `404` when it is not one of the
+/// person's.
+async fn remove_{= model_ =}(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<{= Model =}Id>,
+) -> Result<Response, AppError> {
+    delete_{= model_ =}(state.{= model_ =}_repo.as_ref(), &user.id, id).await?;
+    Ok(StatusCode::OK.into_response())
+}
+
+/// The choices of the {= model|words =} form's `<select>`s: the person's own rows, at most
+/// `{= model|upper =}_CHOICES` of each, newest first, each named by its `label()`.
+#[allow(unused_variables, reason = "a model without references has no choices to read")]
+async fn {= model_ =}_form_options(
+    state: &AppState,
+    user: &UserId,
+) -> Result<{= Model =}FormOptions, AppError> {
+    Ok({= Model =}FormOptions {
+        {= for f in fields =}
+        {= if f.kind == "ref" =}
+        {= f.name =}: crate::shared::form::Choices::new(
+            state
+                .{= f.name =}_repo
+                .list(user, {= model|upper =}_CHOICES, 0)
+                .await?
+                .iter()
+                .map(|row| (row.id, row.label())),
+        ),
+        {= end =}
+        {= end =}
+    })
+}
+
+impl From<List{= Plural =}Error> for AppError {
+    fn from(error: List{= Plural =}Error) -> AppError {
+        match error {
+            List{= Plural =}Error::Repo(error) => error.into(),
+        }
+    }
+}
+
+impl From<Create{= Model =}Error> for AppError {
+    fn from(error: Create{= Model =}Error) -> AppError {
+        match error {
+            Create{= Model =}Error::Invalid(errors) => AppError::Invalid(errors),
+            Create{= Model =}Error::Repo(error) => error.into(),
+        }
+    }
+}
+
+impl From<Update{= Model =}Error> for AppError {
+    fn from(error: Update{= Model =}Error) -> AppError {
+        match error {
+            Update{= Model =}Error::NotFound => AppError::NotFound,
+            Update{= Model =}Error::Invalid(errors) => AppError::Invalid(errors),
+            Update{= Model =}Error::Repo(error) => error.into(),
+        }
+    }
+}
+
+impl From<Delete{= Model =}Error> for AppError {
+    fn from(error: Delete{= Model =}Error) -> AppError {
+        match error {
+            Delete{= Model =}Error::NotFound => AppError::NotFound,
+            Delete{= Model =}Error::Repo(error) => error.into(),
+        }
+    }
+}

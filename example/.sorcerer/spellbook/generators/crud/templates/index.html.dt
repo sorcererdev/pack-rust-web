@@ -1,0 +1,27 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}{= plural|sentence =}{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">{= plural|sentence =}</h1>
+  <al-table striped>
+    <table>
+      <thead>
+        <tr>
+          {= for f in fields =}
+          <th>{= f.name|sentence =}</th>
+          {= end =}
+          <!-- headers end -->
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="{= plural|kebab =}">
+        {% include "features/{= feature_ =}/adapters/components/{= model_ =}_form.html" %}
+        {% for {= model_ =} in listing.rows %}
+        {% include "features/{= feature_ =}/adapters/components/{= model_ =}_row.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </al-table>
+  {% include "shared/components/pagination.html" %}
+</al-card>
+{% endblock %}

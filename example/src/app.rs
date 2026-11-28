@@ -13,8 +13,14 @@ use tower_sessions_sqlx_store::SqliteStore;
 
 use crate::features::accounts::adapters::sqlite_user_repo::SqliteUserRepo;
 use crate::features::accounts::ports::user_repo::UserRepo;
+use crate::features::bodyweight::adapters::sqlite_weigh_in_repo::SqliteWeighInRepo;
+use crate::features::bodyweight::ports::weigh_in_repo::WeighInRepo;
 use crate::features::exercises::adapters::sqlite_exercise_repo::SqliteExerciseRepo;
 use crate::features::exercises::ports::exercise_repo::ExerciseRepo;
+use crate::features::workouts::adapters::sqlite_set_repo::SqliteSetRepo;
+use crate::features::workouts::adapters::sqlite_workout_repo::SqliteWorkoutRepo;
+use crate::features::workouts::ports::set_repo::SetRepo;
+use crate::features::workouts::ports::workout_repo::WorkoutRepo;
 use crate::shared::clock::Clock;
 use crate::shared::csrf;
 use crate::shared::pages::home;
@@ -27,6 +33,9 @@ pub struct AppState {
     pub clock: Arc<dyn Clock>,
     pub users: Arc<dyn UserRepo>,
     pub exercise_repo: Arc<dyn ExerciseRepo>,
+    pub workout_repo: Arc<dyn WorkoutRepo>,
+    pub set_repo: Arc<dyn SetRepo>,
+    pub weigh_in_repo: Arc<dyn WeighInRepo>,
 }
 
 /// The state the server runs with: each port gets its SQLite adapter over the one pool.
@@ -35,6 +44,9 @@ pub fn state(pool: &SqlitePool, clock: Arc<dyn Clock>) -> AppState {
         clock,
         users: Arc::new(SqliteUserRepo::new(pool.clone())),
         exercise_repo: Arc::new(SqliteExerciseRepo::new(pool.clone())),
+        workout_repo: Arc::new(SqliteWorkoutRepo::new(pool.clone())),
+        set_repo: Arc::new(SqliteSetRepo::new(pool.clone())),
+        weigh_in_repo: Arc::new(SqliteWeighInRepo::new(pool.clone())),
     }
 }
 
@@ -46,7 +58,9 @@ pub fn build(state: AppState, sessions: SessionManagerLayer<SqliteStore>) -> Rou
     Router::new()
         // spellbook:region routes (from src/features/*/mod.rs; edit .sorcerer/spellbook/regions.toml, not this block)
         .merge(crate::features::accounts::adapters::routes::routes())
+        .merge(crate::features::bodyweight::adapters::routes::routes())
         .merge(crate::features::exercises::adapters::routes::routes())
+        .merge(crate::features::workouts::adapters::routes::routes())
         // spellbook:end routes
         .route("/", get(home::show))
         .nest_service("/static", ServeDir::new("static"))

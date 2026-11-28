@@ -1,0 +1,109 @@
+# The field kinds the model-shaped generators (model, form, crud, add-field) know. A field is
+# `name:kind`, `name:kind?` when it may be empty, and `name:ref:<plural>` for a reference to
+# another of the person's rows. Templates read a column with `{= kinds[f.kind].rust =}`.
+#
+# rust      the Rust type (a `ref` field's type is `<Name>Id`, from its name, so its cell is empty)
+# sqlite    the column's SQLite type
+# input     what the form shows: an <input type>, "decimal" (a number with a fraction), or
+#           "checkbox" / "select", which have their own controls
+# parse     the shared/form.rs function that reads the field's text (`ref` reads with form::id)
+# show      the shared/form.rs function that writes a stored value back into its field
+# suffix    added to the name for the Rust field and the column: `exercise` is `exercise_id`
+# sample    a Rust expression of the type, for the generated tests (`ref` samples its target)
+# typed     what a person types for `sample`, for the route tests
+# bad       a text the parser refuses, for the tests of the messages ("" when nothing is
+#           refused: an optional text accepts anything)
+# refusal   the parser's message for `bad`
+# default   the SQL default add-field gives a required column, since SQLite needs one to add a
+#           NOT NULL column to a table with rows (`ref` has none: add-field refuses a reference)
+
+[kinds.text]
+rust    = "String"
+sqlite  = "TEXT"
+input   = "text"
+parse   = "form::text"
+show    = "String::clone"
+suffix  = ""
+sample  = "crate::shared::test::sample_text()"
+typed   = "Sample text"
+bad     = " "
+refusal = "Fill this in"
+default = "''"
+
+[kinds.int]
+rust    = "i64"
+sqlite  = "INTEGER"
+input   = "number"
+parse   = "form::int"
+show    = "form::shown"
+suffix  = ""
+sample  = "5"
+typed   = "5"
+bad     = "x"
+refusal = "Enter a whole number"
+default = "0"
+
+[kinds.float]
+rust    = "f64"
+sqlite  = "REAL"
+input   = "decimal"
+parse   = "form::float"
+show    = "form::shown"
+suffix  = ""
+sample  = "82.5"
+typed   = "82.5"
+bad     = "x"
+refusal = "Enter a number"
+default = "0.0"
+
+[kinds.bool]
+rust    = "bool"
+sqlite  = "INTEGER"
+input   = "checkbox"
+parse   = "form::boolean"
+show    = "form::shown_bool"
+suffix  = ""
+sample  = "true"
+typed   = "on"
+bad     = "maybe"
+refusal = "Tick it or leave it"
+default = "0"
+
+[kinds.date]
+rust    = "time::Date"
+sqlite  = "TEXT"
+input   = "date"
+parse   = "form::date"
+show    = "form::shown"
+suffix  = ""
+sample  = "time::macros::date!(2026 - 11 - 27)"
+typed   = "2026-11-27"
+bad     = "27/11/2026"
+refusal = "Enter a date like 2026-11-27"
+default = "'1970-01-01'"
+
+[kinds.datetime]
+rust    = "time::OffsetDateTime"
+sqlite  = "TEXT"
+input   = "datetime-local"
+parse   = "form::datetime"
+show    = "form::shown_datetime"
+suffix  = ""
+sample  = "time::macros::datetime!(2026-11-27 18:30 UTC)"
+typed   = "2026-11-27T18:30"
+bad     = "x"
+refusal = "Enter a date and time"
+default = "'1970-01-01T00:00:00Z'"
+
+[kinds.ref]
+rust    = ""
+sqlite  = "TEXT"
+input   = "select"
+parse   = "form::id"
+show    = "form::shown"
+suffix  = "_id"
+sample  = ""
+typed   = ""
+bad     = "x"
+refusal = "Choose one"
+default = ""

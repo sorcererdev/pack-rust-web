@@ -1,0 +1,29 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}Sets{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">Sets</h1>
+  <al-table striped>
+    <table>
+      <thead>
+        <tr>
+          <th>Workout</th>
+          <th>Exercise</th>
+          <th>Reps</th>
+          <th>Weight kg</th>
+          <th>Rpe</th>
+          <!-- headers end -->
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="sets">
+        {% include "features/workouts/adapters/components/set_form.html" %}
+        {% for set in listing.rows %}
+        {% include "features/workouts/adapters/components/set_row.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </al-table>
+  {% include "shared/components/pagination.html" %}
+</al-card>
+{% endblock %}
