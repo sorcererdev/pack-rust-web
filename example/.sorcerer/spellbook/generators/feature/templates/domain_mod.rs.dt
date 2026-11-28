@@ -1,4 +1,4 @@
 //! What {= feature|words =} are: types and rules, pure (no I/O, no clock).
 
-// spellbook:region modules (from {= dir =}/domain/*.rs; edit .sorcerer/spellbook/regions.toml, not this block)
+// spellbook:region modules
 // spellbook:end modules

@@ -7,9 +7,8 @@ are in `.sorcerer/notes/conventions.md`.
 ## Run it
 
 ```sh
-bash scripts/fetch-al-css.sh   # once: alder-ui's al.css into static/vendor/ (pinned, checked)
-cp env.example .env                  # the settings; .env is never committed
-cargo run                              # creates data/dev.db, applies migrations/, serves http://127.0.0.1:3000
+cp .env.example .env  # the settings; .env is never committed
+cargo run  # creates data/dev.db, applies migrations/, serves http://127.0.0.1:3000
 ```
 
 `cargo test` runs every test on in-memory databases. With [bacon](https://dystroy.org/bacon):

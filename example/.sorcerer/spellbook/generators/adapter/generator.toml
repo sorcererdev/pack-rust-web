@@ -19,10 +19,10 @@ glob  = "src/features/*/adapters"
 value = "parent folder"
 
 # Every .rs file in ports/ but mod.rs.
-# gap: a [query] has no `exclude`, so the glob spells out "not mod".
 [query.ports]
-glob  = "src/features/{= feature|snake =}/ports/{[!m]*,m[!o]*,mo[!d]*,mod?*}.rs"
-value = "stem"
+glob    = "src/features/{= feature|snake =}/ports/*.rs"
+exclude = ["src/features/{= feature|snake =}/ports/mod.rs"]
+value   = "stem"
 
 [derive]
 Port    = "{= port|pascal =}"

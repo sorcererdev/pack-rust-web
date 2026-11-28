@@ -1,4 +1,4 @@
 //! What a person can do with {= feature|words =}, one command or query per file.
 
-// spellbook:region modules (from {= dir =}/usecases/*.rs; edit .sorcerer/spellbook/regions.toml, not this block)
+// spellbook:region modules
 // spellbook:end modules
