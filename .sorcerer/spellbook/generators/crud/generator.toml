@@ -114,6 +114,12 @@ template = "row.rs.dt"
 create   = "{= dir =}/adapters/components/{= model_ =}_row.html"
 template = "row.html.dt"
 
+# The link to the index page, in the nav (the `nav` region of shared/layout/nav.html lists each
+# file of links/; its label is the page's title).
+[[edits]]
+create   = "src/shared/layout/links/{= plural_ =}.html"
+template = "nav_link.html.dt"
+
 # The routes, beside the feature's other routes (as `endpoint` adds one). A second model in the
 # feature adds its own lines; each import is added once.
 [[edits]]

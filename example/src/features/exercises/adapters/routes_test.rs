@@ -12,7 +12,7 @@ async fn its_routes_do_not_overlap() {
     let _app = TestApp::new().await;
 }
 
-/// `app` and a exercise form every rule accepts: the fields of a sample row, whose
+/// `app` and a new exercise form every rule accepts: the fields of a sample row, whose
 /// references are stored first as the signed-in person's own rows. The sample row is removed
 /// again, so its values are free for a new one.
 async fn with_a_good_exercise_form(app: TestApp) -> (TestApp, Vec<(&'static str, String)>) {
@@ -49,6 +49,17 @@ async fn the_exercises_page_shows_the_persons_exercises() {
     assert_eq!(response.status, 200, "{}", response.body);
     let row = format!(r#"id="exercise-{}""#, stored.id);
     assert!(response.body.contains(&row), "{}", response.body);
+}
+
+#[tokio::test]
+async fn the_nav_of_a_signed_in_person_links_to_the_exercises_page() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+
+    let response = app.get("/").await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    let link = r#"<a href="/exercises">Exercises</a>"#;
+    assert!(response.body.contains(link), "{}", response.body);
 }
 
 #[tokio::test]

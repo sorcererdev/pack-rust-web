@@ -84,7 +84,7 @@ index 5b7227d..55a7efb 100644
 +    }
  }
 diff --git a/src/features/bodyweight/domain/weigh_in.rs b/src/features/bodyweight/domain/weigh_in.rs
-index f66979c..692534b 100644
+index 96a4bbe..fe2e7f8 100644
 --- a/src/features/bodyweight/domain/weigh_in.rs
 +++ b/src/features/bodyweight/domain/weigh_in.rs
 @@ -114,7 +114,7 @@ fn checked(input: WeighInInput) -> Result<WeighInInput, FieldErrors> {
@@ -95,7 +95,7 @@ index f66979c..692534b 100644
 +    FieldErrors::default().with_when(input.kg <= 0.0, "kg", "More than 0")
  }
  
- #[cfg(test)]
+ /// An input every rule of the fields accepts: the one sample the tests of the domain, the
 diff --git a/src/features/bodyweight/usecases/weight_series.rs b/src/features/bodyweight/usecases/weight_series.rs
 index f25c448..3cf9c35 100644
 --- a/src/features/bodyweight/usecases/weight_series.rs
@@ -193,7 +193,7 @@ index af192c5..8585c5e 100644
 +    assert_eq!(series.unwrap(), vec![(recent.measured_on, recent.kg)]);
  }
 diff --git a/src/features/exercises/domain/exercise.rs b/src/features/exercises/domain/exercise.rs
-index f10e4a0..98713ac 100644
+index 6f6e1bb..99b0828 100644
 --- a/src/features/exercises/domain/exercise.rs
 +++ b/src/features/exercises/domain/exercise.rs
 @@ -7,6 +7,13 @@ use crate::shared::form::FieldErrors;
@@ -222,9 +222,9 @@ index f10e4a0..98713ac 100644
 +    )
  }
  
- #[cfg(test)]
+ /// An input every rule of the fields accepts: the one sample the tests of the domain, the
 diff --git a/src/features/exercises/usecases/create_exercise.rs b/src/features/exercises/usecases/create_exercise.rs
-index 5e9c9df..645b321 100644
+index 3c68afd..5b552ea 100644
 --- a/src/features/exercises/usecases/create_exercise.rs
 +++ b/src/features/exercises/usecases/create_exercise.rs
 @@ -3,6 +3,7 @@
@@ -389,17 +389,20 @@ index 6add773..3fba6ae 100644
  
  /// `GET /sets`: the person's sets, newest first, a page at a time
 diff --git a/src/features/workouts/adapters/routes_test.rs b/src/features/workouts/adapters/routes_test.rs
-index b72712d..25a8731 100644
+index b3b486e..12cdb62 100644
 --- a/src/features/workouts/adapters/routes_test.rs
 +++ b/src/features/workouts/adapters/routes_test.rs
-@@ -184,10 +184,27 @@ async fn page_2_of_workouts_shows_the_rows_after_the_first_page() {
+@@ -195,18 +195,27 @@ async fn page_2_of_workouts_shows_the_rows_after_the_first_page() {
  #[tokio::test]
  async fn show_workout_answers() {
      let app = TestApp::new().await.signed_up_as("someone@example.test").await;
 +    let workout = sqlite_workout_repo::sample(&app.pool, &app.user_id())
 +        .await
 +        .unwrap();
-+
+ 
+-    let response = app
+-        .request("GET", &crate::shared::test::fill_path("/workouts/{id}"))
+-        .await;
 +    let response = app.get(&format!("/workouts/{}", workout.id)).await;
 +
 +    assert_eq!(response.status, 200, "{}", response.body);
@@ -413,17 +416,22 @@ index b72712d..25a8731 100644
 +        .await
 +        .unwrap();
 +    let ben = ana.signed_up_as("ben@example.test").await;
- 
--    let response = app.request("GET", "/workouts/{id}").await;
++
 +    let response = ben.get(&format!("/workouts/{}", theirs.id)).await;
  
--    assert!(response.status < 400, "{} {}", response.status, response.body);
+-    // A path's {id} is a fresh one that no row has, so 404 is an answer; 400 and 5xx are not.
+-    assert!(
+-        response.status != 400 && response.status < 500,
+-        "{} {}",
+-        response.status,
+-        response.body
+-    );
 +    assert_eq!(response.status, 404);
  }
  
- /// `app` and a set form every rule accepts: the fields of a sample row, whose
+ /// `app` and a new set form every rule accepts: the fields of a sample row, whose
 diff --git a/src/features/workouts/domain/set.rs b/src/features/workouts/domain/set.rs
-index f23c6dd..cd4bd9b 100644
+index fec8a17..bc25465 100644
 --- a/src/features/workouts/domain/set.rs
 +++ b/src/features/workouts/domain/set.rs
 @@ -119,7 +119,9 @@ fn checked(input: SetInput) -> Result<SetInput, FieldErrors> {
@@ -436,9 +444,9 @@ index f23c6dd..cd4bd9b 100644
 +        .with_when(input.weight_kg < 0.0, "weight_kg", "Not below 0")
  }
  
- #[cfg(test)]
+ /// An input every rule of the fields accepts: the one sample the tests of the domain, the
 diff --git a/src/features/workouts/domain/workout.rs b/src/features/workouts/domain/workout.rs
-index 5981414..57ff2a6 100644
+index 3f6b4ed..a7d7c2c 100644
 --- a/src/features/workouts/domain/workout.rs
 +++ b/src/features/workouts/domain/workout.rs
 @@ -109,7 +109,13 @@ fn checked(input: WorkoutInput) -> Result<WorkoutInput, FieldErrors> {
@@ -455,7 +463,7 @@ index 5981414..57ff2a6 100644
 +    )
  }
  
- #[cfg(test)]
+ /// An input every rule of the fields accepts: the one sample the tests of the domain, the
 diff --git a/src/features/workouts/usecases/get_workout.rs b/src/features/workouts/usecases/get_workout.rs
 index 87be780..fbad9e6 100644
 --- a/src/features/workouts/usecases/get_workout.rs

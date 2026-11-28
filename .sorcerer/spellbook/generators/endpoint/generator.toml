@@ -1,6 +1,6 @@
 name        = "Endpoint"
 summary     = "One route: its line in the feature's router, its handler, and a red test"
-description = "In adapters/routes.rs: `.route(PATH, METHOD(HANDLER))` and the handler, which takes the signed-in user (delete `user` for a public route), the layout and whether htmx asked; its body is a hole (call one use case, then render a page or a component, or redirect). In routes_test.rs: a test that signs in and sends the request, red until the body answers. The page or component it renders comes from `spellbook new page` or `spellbook new component`."
+description = "In adapters/routes.rs: `.route(PATH, METHOD(HANDLER))` and the handler, which takes the signed-in user (delete `user` for a public route), the layout and whether htmx asked; its body is a hole (call one use case, then render a page or a component, or redirect). In routes_test.rs: a test that signs in and sends the request (each `{name}` part of the path filled with a fresh id, which no row has), red until the body answers, and green when the answer is neither 400 nor a 5xx (404 is fine). The page or component it renders comes from `spellbook new page` or `spellbook new component`."
 language    = "rust"
 examples    = ["spellbook new endpoint --set feature=exercises --set method=get --set path=/exercises --set handler=list_exercises_page"]
 

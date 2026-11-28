@@ -1,4 +1,4 @@
-//! Adds a exercise to a person's exercises.
+//! Adds a new exercise to a person's exercises.
 
 use crate::features::accounts::domain::user::UserId;
 use crate::features::exercises::domain::exercise::Exercise;

@@ -171,11 +171,12 @@ impl SetRepo for SqliteSetRepo {
     }
 }
 
-/// A set of `user`'s, stored, with the sample value of each field (its references
+/// One set of `user`'s, stored, with the values of `sample_input` (its references
 /// are stored first, each through its own repository's `sample`): the row the tests start from.
 #[cfg(test)]
 pub async fn sample(pool: &SqlitePool, user: &UserId) -> Result<Set, RepoError> {
     let now = crate::shared::clock::FixedClock::default().0;
+    let input = crate::features::workouts::domain::set::sample_input();
     let set = Set {
         id: SetId::new(),
         user_id: *user,
@@ -185,9 +186,9 @@ pub async fn sample(pool: &SqlitePool, user: &UserId) -> Result<Set, RepoError> 
         exercise_id: crate::features::exercises::adapters::sqlite_exercise_repo::sample(pool, user)
             .await?
             .id,
-        reps: 5,
-        weight_kg: 82.5,
-        rpe: Some(82.5),
+        reps: input.reps,
+        weight_kg: input.weight_kg,
+        rpe: input.rpe,
         // sample fields
         created_at: now,
         updated_at: now,

@@ -1,6 +1,12 @@
 <nav>
   <al-stack direction="row" gap="sm">
     {% if let Some(email) = layout.signed_in_as %}
+    <!-- spellbook:region nav (from src/shared/layout/links/*.html; edit .sorcerer/spellbook/regions.toml, not this block) -->
+    {% include "shared/layout/links/bodyweight.html" %}
+    {% include "shared/layout/links/exercises.html" %}
+    {% include "shared/layout/links/sets.html" %}
+    {% include "shared/layout/links/workouts.html" %}
+    <!-- spellbook:end nav -->
     <span>{{ email }}</span>
     <form method="post" action="/log-out">
       <al-button variant="ghost"><button type="submit">Log out</button></al-button>

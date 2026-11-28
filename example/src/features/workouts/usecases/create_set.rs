@@ -1,4 +1,4 @@
-//! Adds a set to a person's sets.
+//! Adds a new set to a person's sets.
 
 use crate::features::accounts::domain::user::UserId;
 use crate::features::exercises::ports::exercise_repo::ExerciseRepo;

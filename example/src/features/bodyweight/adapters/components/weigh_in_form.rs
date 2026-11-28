@@ -87,7 +87,7 @@ fn parsed(form: &WeighInForm) -> Option<WeighInInput> {
 #[derive(Debug, Clone, Default)]
 pub struct WeighInFormOptions {}
 
-/// The form as a table row: blank to add a weigh in, filled in to edit one, with each
+/// The form as a table row: blank to add a new weigh in, filled in to edit one, with each
 /// field's messages after a try that did not read.
 #[derive(Template, WebTemplate)]
 #[template(path = "features/bodyweight/adapters/components/weigh_in_form.html")]
@@ -106,7 +106,7 @@ pub struct WeighInFormRow {
 }
 
 impl WeighInFormRow {
-    /// The blank form that adds a weigh in, sent to `action`, the list's address.
+    /// The blank form that adds a new weigh in, sent to `action`, the list's address.
     pub fn to_add(action: &str, options: WeighInFormOptions) -> WeighInFormRow {
         WeighInFormRow::drawn(
             WeighInForm::default(),

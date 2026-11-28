@@ -166,18 +166,19 @@ impl WeighInRepo for SqliteWeighInRepo {
     }
 }
 
-/// A weigh in of `user`'s, stored, with the sample value of each field (its references
+/// One weigh in of `user`'s, stored, with the values of `sample_input` (its references
 /// are stored first, each through its own repository's `sample`): the row the tests start from.
 #[cfg(test)]
 pub async fn sample(pool: &SqlitePool, user: &UserId) -> Result<WeighIn, RepoError> {
     let now = crate::shared::clock::FixedClock::default().0;
+    let input = crate::features::bodyweight::domain::weigh_in::sample_input();
     let weigh_in = WeighIn {
         id: WeighInId::new(),
         user_id: *user,
-        measured_on: time::macros::date!(2026 - 11 - 27),
-        kg: 82.5,
-        note: Some(crate::shared::test::sample_text()),
-        fasted: true,
+        measured_on: input.measured_on,
+        kg: input.kg,
+        note: input.note,
+        fasted: input.fasted,
         // sample fields
         created_at: now,
         updated_at: now,

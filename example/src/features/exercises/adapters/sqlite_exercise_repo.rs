@@ -158,17 +158,18 @@ impl ExerciseRepo for SqliteExerciseRepo {
     }
 }
 
-/// A exercise of `user`'s, stored, with the sample value of each field (its references
+/// One exercise of `user`'s, stored, with the values of `sample_input` (its references
 /// are stored first, each through its own repository's `sample`): the row the tests start from.
 #[cfg(test)]
 pub async fn sample(pool: &SqlitePool, user: &UserId) -> Result<Exercise, RepoError> {
     let now = crate::shared::clock::FixedClock::default().0;
+    let input = crate::features::exercises::domain::exercise::sample_input();
     let exercise = Exercise {
         id: ExerciseId::new(),
         user_id: *user,
-        name: crate::shared::test::sample_text(),
-        muscle_group: Some(crate::shared::test::sample_text()),
-        notes: Some(crate::shared::test::sample_text()),
+        name: input.name,
+        muscle_group: input.muscle_group,
+        notes: input.notes,
         // sample fields
         created_at: now,
         updated_at: now,

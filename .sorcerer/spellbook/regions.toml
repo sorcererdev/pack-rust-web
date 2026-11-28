@@ -33,3 +33,13 @@ file    = "src/app.rs"
 query   = { glob = "src/features/*/mod.rs" }
 item    = ".merge(crate::features::{= parent =}::adapters::routes::routes())"
 init_at = "after marker Router::new()"
+
+# The nav: one link per crud index page. `crud` writes the link as a file of its own, named for
+# the plural (src/shared/layout/links/exercises.html, the page's address and title), because a
+# region's item can only use the listed file's name, and `exercises_index.rs` would give no
+# address without its `_index`.
+[regions.nav]
+file    = "src/shared/layout/nav.html"
+query   = { glob = "src/shared/layout/links/*.html" }
+item    = "{% include \"shared/layout/links/{= stem =}.html\" %}"
+init_at = ["after last line matching signed_in_as", "start of file"]

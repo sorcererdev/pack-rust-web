@@ -1,5 +1,5 @@
 
-/// `app` and a {= model|words =} form every rule accepts: the fields of a sample row, whose
+/// `app` and a new {= model|words =} form every rule accepts: the fields of a sample row, whose
 /// references are stored first as the signed-in person's own rows. The sample row is removed
 /// again, so its values are free for a new one.
 async fn with_a_good_{= model_ =}_form(app: TestApp) -> (TestApp, Vec<(&'static str, String)>) {
@@ -34,6 +34,17 @@ async fn the_{= plural_ =}_page_shows_the_persons_{= plural_ =}() {
     assert_eq!(response.status, 200, "{}", response.body);
     let row = format!(r#"id="{= model|kebab =}-{}""#, stored.id);
     assert!(response.body.contains(&row), "{}", response.body);
+}
+
+#[tokio::test]
+async fn the_nav_of_a_signed_in_person_links_to_the_{= plural_ =}_page() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+
+    let response = app.get("/").await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    let link = r#"<a href="/{= plural_ =}">{= plural|sentence =}</a>"#;
+    assert!(response.body.contains(link), "{}", response.body);
 }
 
 #[tokio::test]

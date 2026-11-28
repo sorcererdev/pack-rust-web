@@ -12,7 +12,7 @@ async fn its_routes_do_not_overlap() {
     let _app = TestApp::new().await;
 }
 
-/// `app` and a weigh in form every rule accepts: the fields of a sample row, whose
+/// `app` and a new weigh in form every rule accepts: the fields of a sample row, whose
 /// references are stored first as the signed-in person's own rows. The sample row is removed
 /// again, so its values are free for a new one.
 async fn with_a_good_weigh_in_form(app: TestApp) -> (TestApp, Vec<(&'static str, String)>) {
@@ -49,6 +49,17 @@ async fn the_bodyweight_page_shows_the_persons_bodyweight() {
     assert_eq!(response.status, 200, "{}", response.body);
     let row = format!(r#"id="weigh-in-{}""#, stored.id);
     assert!(response.body.contains(&row), "{}", response.body);
+}
+
+#[tokio::test]
+async fn the_nav_of_a_signed_in_person_links_to_the_bodyweight_page() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+
+    let response = app.get("/").await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    let link = r#"<a href="/bodyweight">Bodyweight</a>"#;
+    assert!(response.body.contains(link), "{}", response.body);
 }
 
 #[tokio::test]
@@ -214,10 +225,13 @@ async fn show_weight_trend_answers() {
         .signed_up_as("someone@example.test")
         .await;
 
-    let response = app.request("GET", "/bodyweight/trend").await;
+    let response = app
+        .request("GET", &crate::shared::test::fill_path("/bodyweight/trend"))
+        .await;
 
+    // A path's {id} is a fresh one that no row has, so 404 is an answer; 400 and 5xx are not.
     assert!(
-        response.status < 400,
+        response.status != 400 && response.status < 500,
         "{} {}",
         response.status,
         response.body

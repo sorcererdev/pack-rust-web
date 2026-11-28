@@ -61,9 +61,19 @@ That lands the domain type and its rules, the repository port and its SQLite ada
 migration, the use cases (list a page at a time, create, update, delete, find one to edit, the form's
 choices), five routes, the
 index page with its add form, the row that edits itself in place over htmx, and the tests of all
-of it. The one hole is the model's `invariants`: the rules beyond "filled in" (example/ makes an
-exercise's name unique to its person, through a unique index and `RepoError::Conflict`). Then
-`cargo test`, and `/exercises` adds, edits and deletes rows.
+of it, and a link to `/exercises` in the nav (a file of `src/shared/layout/links/`, which the
+nav's `nav` region includes). The one hole is the model's `invariants`: the rules on **one input**
+beyond "filled in" (a value in a range, two fields that must agree). It is not where a rule that
+needs other rows goes. A name unique to its person takes three edits by hand (example/ makes an
+exercise's name unique): a migration with a unique index on `(user_id, name)`, a `Conflict` arm in
+`create_exercise` and one in `update_exercise`, each turning `RepoError::Conflict` into a message
+on the field. conjure cannot write the migration: `.sorcerer/config.toml` fences it out of
+`migrations/`. Then `cargo test`, and `/exercises` adds, edits and deletes rows.
+
+The tests of a model start from one `sample_input()` in its domain file (a `#[cfg(test)]`
+function: every field's sample value, such as `82.5` for a float). The domain test, the
+repository's `sample()` and the form test all use it, so when a rule refuses a sample value you
+change it once.
 
 **2. Workouts, and a page of your own.**
 
@@ -77,7 +87,9 @@ spellbook new page     --set feature=workouts --set page=workout_show --set titl
 ```
 
 The granular generators write what crud does not: here a query, its route and its page, with
-their holes for you to fill.
+their holes for you to fill. The route's test asks for `test::fill_path("/workouts/{id}")`: each
+`{name}` part becomes a fresh id that no row has, so the test passes on a 404 and fails on a 400
+or a 5xx. Add a test that stores a row and asks for its own id (the patch does).
 
 **3. Sets: a second model in a feature, with references.**
 
@@ -142,7 +154,7 @@ kinds are pack data, in `.sorcerer/spellbook/tables.toml`.
 | `port` | an `#[async_trait]` trait with one method that takes the user |
 | `adapter` | the port in SQLite with its test; the port in `AppState` |
 | `usecase` | `pub async fn` with its port, the user and its input, and a red test |
-| `endpoint` | the route line, the handler (takes `CurrentUser`) and a red test |
+| `endpoint` | the route line, the handler (takes `CurrentUser` and `HxRequest`: delete what it does not use) and a red test |
 | `page`, `component` | an askama struct and template; a page extends the layout, a component never does |
 | `migration` | one SQL file |
 | `model` | from `fields`: the domain type, the repository port, its SQLite adapter, the migration, their tests; the repository in `AppState` |

@@ -202,6 +202,21 @@ pub fn sample_text() -> String {
     format!("Sample {}", NEXT.fetch_add(1, Ordering::Relaxed))
 }
 
+/// `path` with each `{name}` part replaced by a fresh id (a UUIDv7): the address a browser would
+/// ask for, when a route's path names a row.
+///
+/// Example: `fill_path("/workouts/{id}")` is like `/workouts/0192f0c1-7c2e-7d3a-9b1e-4f5a6b7c8d9e`,
+/// an id no row has, so that route answers 404 until a test stores a row and asks for its own id.
+pub fn fill_path(path: &str) -> String {
+    let after_first_part = path
+        .split_once('{')
+        .and_then(|(before, rest)| Some((before, rest.split_once('}')?.1)));
+    match after_first_part {
+        Some((before, after)) => format!("{before}{}{}", uuid::Uuid::now_v7(), fill_path(after)),
+        None => path.to_string(),
+    }
+}
+
 /// `form` with `name`'s value replaced by `value`: a good form made bad in one field.
 ///
 /// Example: `with_field(form, "reps", "x")` sends `reps=x` and every other field as it was.
@@ -243,3 +258,6 @@ fn percent_encoded(text: &str) -> String {
         })
         .collect()
 }
+
+#[path = "test_test.rs"]
+mod tests;

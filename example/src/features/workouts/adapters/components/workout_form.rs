@@ -85,7 +85,7 @@ fn parsed(form: &WorkoutForm) -> Option<WorkoutInput> {
 #[derive(Debug, Clone, Default)]
 pub struct WorkoutFormOptions {}
 
-/// The form as a table row: blank to add a workout, filled in to edit one, with each
+/// The form as a table row: blank to add a new workout, filled in to edit one, with each
 /// field's messages after a try that did not read.
 #[derive(Template, WebTemplate)]
 #[template(path = "features/workouts/adapters/components/workout_form.html")]
@@ -104,7 +104,7 @@ pub struct WorkoutFormRow {
 }
 
 impl WorkoutFormRow {
-    /// The blank form that adds a workout, sent to `action`, the list's address.
+    /// The blank form that adds a new workout, sent to `action`, the list's address.
     pub fn to_add(action: &str, options: WorkoutFormOptions) -> WorkoutFormRow {
         WorkoutFormRow::drawn(
             WorkoutForm::default(),

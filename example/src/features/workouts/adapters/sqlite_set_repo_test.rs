@@ -62,7 +62,7 @@ async fn the_list_is_newest_first_a_page_at_a_time() {
     assert_eq!(repo.list(&user.id, 1, 1).await.unwrap(), vec![first]);
 }
 
-/// Foreign keys are on: a set cannot point at a workout that is not stored.
+/// Foreign keys are on: no set can point at any workout that is not stored.
 #[tokio::test]
 async fn each_set_row_needs_a_stored_workout() {
     let pool = db::in_memory().await;
@@ -79,7 +79,7 @@ async fn each_set_row_needs_a_stored_workout() {
     assert!(inserted.is_err(), "{inserted:?}");
 }
 
-/// Foreign keys are on: a set cannot point at a exercise that is not stored.
+/// Foreign keys are on: no set can point at any exercise that is not stored.
 #[tokio::test]
 async fn each_set_row_needs_a_stored_exercise() {
     let pool = db::in_memory().await;

@@ -16,7 +16,7 @@ async fn its_routes_do_not_overlap() {
     let _app = TestApp::new().await;
 }
 
-/// `app` and a workout form every rule accepts: the fields of a sample row, whose
+/// `app` and a new workout form every rule accepts: the fields of a sample row, whose
 /// references are stored first as the signed-in person's own rows. The sample row is removed
 /// again, so its values are free for a new one.
 async fn with_a_good_workout_form(app: TestApp) -> (TestApp, Vec<(&'static str, String)>) {
@@ -53,6 +53,17 @@ async fn the_workouts_page_shows_the_persons_workouts() {
     assert_eq!(response.status, 200, "{}", response.body);
     let row = format!(r#"id="workout-{}""#, stored.id);
     assert!(response.body.contains(&row), "{}", response.body);
+}
+
+#[tokio::test]
+async fn the_nav_of_a_signed_in_person_links_to_the_workouts_page() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+
+    let response = app.get("/").await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    let link = r#"<a href="/workouts">Workouts</a>"#;
+    assert!(response.body.contains(link), "{}", response.body);
 }
 
 #[tokio::test]
@@ -240,7 +251,7 @@ async fn another_persons_workout_page_is_not_found() {
     assert_eq!(response.status, 404);
 }
 
-/// `app` and a set form every rule accepts: the fields of a sample row, whose
+/// `app` and a new set form every rule accepts: the fields of a sample row, whose
 /// references are stored first as the signed-in person's own rows. The sample row is removed
 /// again, so its values are free for a new one.
 async fn with_a_good_set_form(app: TestApp) -> (TestApp, Vec<(&'static str, String)>) {
@@ -275,6 +286,17 @@ async fn the_sets_page_shows_the_persons_sets() {
     assert_eq!(response.status, 200, "{}", response.body);
     let row = format!(r#"id="set-{}""#, stored.id);
     assert!(response.body.contains(&row), "{}", response.body);
+}
+
+#[tokio::test]
+async fn the_nav_of_a_signed_in_person_links_to_the_sets_page() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+
+    let response = app.get("/").await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    let link = r#"<a href="/sets">Sets</a>"#;
+    assert!(response.body.contains(link), "{}", response.body);
 }
 
 #[tokio::test]

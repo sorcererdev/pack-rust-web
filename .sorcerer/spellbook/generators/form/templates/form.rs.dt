@@ -93,7 +93,7 @@ pub struct {= Model =}FormOptions {
     {= end =}
 }
 
-/// The form as a table row: blank to add a {= model|words =}, filled in to edit one, with each
+/// The form as a table row: blank to add a new {= model|words =}, filled in to edit one, with each
 /// field's messages after a try that did not read.
 #[derive(Template, WebTemplate)]
 #[template(path = "{= path =}")]
@@ -112,7 +112,7 @@ pub struct {= Model =}FormRow {
 }
 
 impl {= Model =}FormRow {
-    /// The blank form that adds a {= model|words =}, sent to `action`, the list's address.
+    /// The blank form that adds a new {= model|words =}, sent to `action`, the list's address.
     pub fn to_add(action: &str, options: {= Model =}FormOptions) -> {= Model =}FormRow {
         {= Model =}FormRow::drawn(
             {= Model =}Form::default(),

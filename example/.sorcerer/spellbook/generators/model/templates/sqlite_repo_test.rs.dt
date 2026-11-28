@@ -58,7 +58,7 @@ async fn the_list_is_newest_first_a_page_at_a_time() {
 {= for f in fields =}
 {= if f.kind == "ref" and not f.optional and f.target =}
 
-/// Foreign keys are on: a {= model|words =} cannot point at a {= f.name|words =} that is not stored.
+/// Foreign keys are on: no {= model|words =} can point at any {= f.name|words =} that is not stored.
 #[tokio::test]
 async fn each_{= model_ =}_row_needs_a_stored_{= f.name =}() {
     let pool = db::in_memory().await;

@@ -1,4 +1,4 @@
-//! Adds a {= model|words =} to a person's {= plural|words =}.
+//! Adds a new {= model|words =} to a person's {= plural|words =}.
 
 use crate::features::accounts::domain::user::UserId;
 use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =};

@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+Fixes from a dogfood trial (building a lift tracker with the pack):
+
+- `endpoint`'s test asks for `test::fill_path(PATH)`, which gives each `{name}` part of the path a
+  fresh id (`shared/test.rs`, with its test), and passes on anything but a 400 or a 5xx. Before,
+  a path with `{id}` asked for the literal `{id}` and failed with a 400 once the body was filled.
+- One `sample_input()` per model, in its domain file (`#[cfg(test)]`): the domain test, the
+  repository's `sample()` and the form test all use it, so a rule needs one edit. The `an_input`
+  helper and the form test's `// good fields` marker are gone, and so is the `typed` column of
+  `tables.toml`; `add-field` adds a new field's sample at `// sample input fields`.
+- The nav lists a link to each crud's index page: `crud` writes
+  `src/shared/layout/links/<plural>.html` and the new `nav` region of `shared/layout/nav.html`
+  includes each one, sorted. (The plan was a glob over `*_index.rs`; a region's item cannot take
+  `_index` off a name, so the link is a file named for the plural.)
+- `markers-kept-in-templates` is three rules, one for each of `*_form.html`, `*_row.html` and
+  `*_index.html`, so a page written by hand that includes a row is left alone. `tests-beside`
+  skips a file with no function.
+- `app` prints `cargo test` among its next steps.
+- Text: "Adds a new exercise" (was "a exercise"); "The workouts domain" and "What the progress
+  feature needs from the outside" (was "What progress are"). Table headings still read "Rpe" and
+  "Weight kg": no case filter writes a field name better, so edit them.
+- README: what `invariants` is for, and the three edits a unique name needs.
+- `pack.toml`: `sorcerer = ">=0.6"`.
+
 Tier 2: the model-shaped generators, built against spellbook 0.6.0 (list inputs,
 `tables.toml`, `for`/`if` in template bodies).
 

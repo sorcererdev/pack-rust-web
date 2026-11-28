@@ -1,4 +1,4 @@
-//! What {= feature|words =} are: types and rules, pure (no I/O, no clock).
+//! The {= feature|words =} domain: types and rules, pure (no I/O, no clock).
 
 // spellbook:region modules
 // spellbook:end modules

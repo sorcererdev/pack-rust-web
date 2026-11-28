@@ -1,6 +1,6 @@
 name        = "App"
 summary     = "A whole Rust web app: axum, sqlx on SQLite, askama + htmx 4, alder-ui, with accounts"
-description = "Everything outside src/features/ (settings, database, errors, clock, ids, forms, htmx helpers, the cross-origin guard, sessions, the layout, the home and error pages, the test harness), then the auth generator's accounts feature. The plan's notes give the next steps: `cp .env.example .env` and `cargo run`."
+description = "Everything outside src/features/ (settings, database, errors, clock, ids, forms, htmx helpers, the cross-origin guard, sessions, the layout, the home and error pages, the test harness), then the auth generator's accounts feature. The plan's notes give the next steps: `cp .env.example .env`, `cargo test` and `cargo run`."
 language    = "rust"
 examples    = ["spellbook new app --set app=tracker --set title=Lift"]
 
@@ -14,7 +14,7 @@ prompt = "The app's name as people see it, in the header and the page titles (Li
 
 # Next steps, printed after the plan.
 [notes]
-after = ["cp .env.example .env   # the settings; .env is never committed", "cargo run              # creates data/dev.db, applies migrations/, serves http://127.0.0.1:3000"]
+after = ["cp .env.example .env   # the settings; .env is never committed", "cargo test             # green: accounts, the cross-origin guard, the harness", "cargo run              # creates data/dev.db, applies migrations/, serves http://127.0.0.1:3000"]
 
 [[edits]]
 create   = ".env.example"
@@ -243,6 +243,10 @@ template = "src/shared/signed_in.rs.dt"
 [[edits]]
 create   = "src/shared/test.rs"
 template = "src/shared/test.rs.dt"
+
+[[edits]]
+create   = "src/shared/test_test.rs"
+template = "src/shared/test_test.rs.dt"
 
 [[edits]]
 create   = "static/app.css"
