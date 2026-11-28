@@ -14,7 +14,7 @@ prompt = "The app's name as people see it, in the header and the page titles (Li
 
 # askama writes {{ expr }}, which spellbook's templates refuse ("{{ }}" is not this template
 # language), so the templates write {= o =} and {= c =} for the two braces.
-# S0: until spellbook lets a template hold askama's double braces.
+# gap: until spellbook lets a template hold askama's double braces (not part of S0).
 [derive]
 o = "{{"
 c = "}}"
@@ -24,6 +24,9 @@ c = "}}"
 
 # gap: spellbook fences every `.env*` path, `.env.example` included, so the example settings are
 # `env.example`.
+# gap: each region's opening marker is written in full, "(from GLOB; edit …, not this block)",
+# because spellbook 0.4.0's sync refuses a bare `// spellbook:region NAME` as a lost line.
+
 [[edits]]
 create   = "env.example"
 template = "env.example.dt"

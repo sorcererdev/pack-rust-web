@@ -9,6 +9,9 @@ o = "{{"
 c = "}}"
 
 # S0: a fixed version until spellbook has {= timestamp =}; any later migration sorts after it.
+# gap: each region's opening marker is written in full, "(from GLOB; edit …, not this block)",
+# because spellbook 0.4.0's sync refuses a bare `// spellbook:region NAME` as a lost line.
+
 [[edits]]
 create   = "migrations/20261127000000_accounts.sql"
 template = "migrations/20261127000000_accounts.sql.dt"

@@ -12,6 +12,9 @@ prompt = "The feature, a plural noun (exercises, workouts)"
 f   = "{= feature|snake =}"
 dir = "src/features/{= feature|snake =}"
 
+# gap: each region's opening marker is written in full, "(from GLOB; edit …, not this block)",
+# because spellbook 0.4.0's sync refuses a bare `// spellbook:region NAME` as a lost line.
+
 [[edits]]
 create   = "{= dir =}/mod.rs"
 template = "mod.rs.dt"
