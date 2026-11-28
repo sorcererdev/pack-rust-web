@@ -3,7 +3,6 @@
 
 use crate::app::AppState;
 use crate::features::accounts::adapters::current_user::CurrentUser;
-use crate::features::accounts::domain::user::UserId;
 use crate::features::workouts::adapters::components::set_form::SetForm;
 use crate::features::workouts::adapters::components::set_form::SetFormOptions;
 use crate::features::workouts::adapters::components::set_form::SetFormRow;
@@ -27,6 +26,8 @@ use crate::features::workouts::usecases::delete_set::DeleteSetError;
 use crate::features::workouts::usecases::delete_set::delete_set;
 use crate::features::workouts::usecases::delete_workout::DeleteWorkoutError;
 use crate::features::workouts::usecases::delete_workout::delete_workout;
+use crate::features::workouts::usecases::find_set::find_set;
+use crate::features::workouts::usecases::find_workout::find_workout;
 use crate::features::workouts::usecases::get_workout::{
     GetWorkoutError, GetWorkoutInput, get_workout,
 };
@@ -34,10 +35,14 @@ use crate::features::workouts::usecases::list_sets::ListSetsError;
 use crate::features::workouts::usecases::list_sets::list_sets;
 use crate::features::workouts::usecases::list_workouts::ListWorkoutsError;
 use crate::features::workouts::usecases::list_workouts::list_workouts;
+use crate::features::workouts::usecases::set_form_choices::SetFormChoices;
+use crate::features::workouts::usecases::set_form_choices::set_form_choices;
 use crate::features::workouts::usecases::update_set::UpdateSetError;
 use crate::features::workouts::usecases::update_set::update_set;
 use crate::features::workouts::usecases::update_workout::UpdateWorkoutError;
 use crate::features::workouts::usecases::update_workout::update_workout;
+use crate::features::workouts::usecases::workout_form_choices::WorkoutFormChoices;
+use crate::features::workouts::usecases::workout_form_choices::workout_form_choices;
 use crate::shared::error::AppError;
 use crate::shared::htmx;
 use crate::shared::htmx::HxRequest;
@@ -72,10 +77,6 @@ pub fn routes() -> Router<AppState> {
         .route("/workouts/{id}/edit", get(edit_workout))
 }
 
-/// How many of a person's rows each `<select>` of the workout form offers, newest
-/// first.
-pub const WORKOUT_CHOICES: u32 = 500;
-
 /// `GET /workouts`: the person's workouts, newest first, a page at a time
 /// (`?page=2`), under the form that adds one.
 async fn show_workouts(
@@ -85,7 +86,7 @@ async fn show_workouts(
     Query(query): Query<PageQuery>,
 ) -> Result<Response, AppError> {
     let listing = list_workouts(state.workout_repo.as_ref(), &user.id, query.page_number()).await?;
-    let options = workout_form_options(&state, &user.id).await?;
+    let options = WorkoutFormOptions::from(workout_form_choices(&user.id).await?);
     let new_row = WorkoutFormRow::to_add("/workouts", options);
     Ok(WorkoutsIndexPage::new(layout, listing, new_row).into_response())
 }
@@ -100,7 +101,7 @@ async fn add_workout(
     hx: HxRequest,
     Form(form): Form<WorkoutForm>,
 ) -> Result<Response, AppError> {
-    let options = workout_form_options(&state, &user.id).await?;
+    let options = WorkoutFormOptions::from(workout_form_choices(&user.id).await?);
     let created = match WorkoutInput::try_from(form.clone()) {
         Ok(input) => {
             create_workout(
@@ -150,13 +151,10 @@ async fn edit_workout(
     user: CurrentUser,
     Path(id): Path<WorkoutId>,
 ) -> Result<Response, AppError> {
-    // A read to fill the form in, like the choices: there is no rule to apply, so no use case.
-    let workout = state
-        .workout_repo
-        .get(&user.id, id)
+    let workout = find_workout(state.workout_repo.as_ref(), &user.id, id)
         .await?
         .ok_or(AppError::NotFound)?;
-    let options = workout_form_options(&state, &user.id).await?;
+    let options = WorkoutFormOptions::from(workout_form_choices(&user.id).await?);
     let form = WorkoutForm::from(&workout);
     let row = WorkoutFormRow::to_edit(id, form, &format!("/workouts/{id}"), options);
     Ok(row.into_response())
@@ -170,7 +168,7 @@ async fn save_workout(
     Path(id): Path<WorkoutId>,
     Form(form): Form<WorkoutForm>,
 ) -> Result<Response, AppError> {
-    let options = workout_form_options(&state, &user.id).await?;
+    let options = WorkoutFormOptions::from(workout_form_choices(&user.id).await?);
     let updated = match WorkoutInput::try_from(form.clone()) {
         Ok(input) => {
             update_workout(
@@ -210,17 +208,12 @@ async fn remove_workout(
     Ok(StatusCode::OK.into_response())
 }
 
-/// The choices of the workout form's `<select>`s: the person's own rows, at most
-/// `WORKOUT_CHOICES` of each, newest first, each named by its `label()`.
-#[allow(
-    unused_variables,
-    reason = "a model without references has no choices to read"
-)]
-async fn workout_form_options(
-    state: &AppState,
-    user: &UserId,
-) -> Result<WorkoutFormOptions, AppError> {
-    Ok(WorkoutFormOptions {})
+/// The use case's choices are the form's options: the same lists, field by field.
+impl From<WorkoutFormChoices> for WorkoutFormOptions {
+    fn from(choices: WorkoutFormChoices) -> WorkoutFormOptions {
+        let WorkoutFormChoices {} = choices;
+        WorkoutFormOptions {}
+    }
 }
 
 impl From<ListWorkoutsError> for AppError {
@@ -280,10 +273,6 @@ impl From<GetWorkoutError> for AppError {
     }
 }
 
-/// How many of a person's rows each `<select>` of the set form offers, newest
-/// first.
-pub const SET_CHOICES: u32 = 500;
-
 /// `GET /sets`: the person's sets, newest first, a page at a time
 /// (`?page=2`), under the form that adds one.
 async fn show_sets(
@@ -293,7 +282,14 @@ async fn show_sets(
     Query(query): Query<PageQuery>,
 ) -> Result<Response, AppError> {
     let listing = list_sets(state.set_repo.as_ref(), &user.id, query.page_number()).await?;
-    let options = set_form_options(&state, &user.id).await?;
+    let options = SetFormOptions::from(
+        set_form_choices(
+            state.workout_repo.as_ref(),
+            state.exercise_repo.as_ref(),
+            &user.id,
+        )
+        .await?,
+    );
     let new_row = SetFormRow::to_add("/sets", options);
     Ok(SetsIndexPage::new(layout, listing, new_row).into_response())
 }
@@ -308,7 +304,14 @@ async fn add_set(
     hx: HxRequest,
     Form(form): Form<SetForm>,
 ) -> Result<Response, AppError> {
-    let options = set_form_options(&state, &user.id).await?;
+    let options = SetFormOptions::from(
+        set_form_choices(
+            state.workout_repo.as_ref(),
+            state.exercise_repo.as_ref(),
+            &user.id,
+        )
+        .await?,
+    );
     let created = match SetInput::try_from(form.clone()) {
         Ok(input) => {
             create_set(
@@ -359,13 +362,17 @@ async fn edit_set(
     user: CurrentUser,
     Path(id): Path<SetId>,
 ) -> Result<Response, AppError> {
-    // A read to fill the form in, like the choices: there is no rule to apply, so no use case.
-    let set = state
-        .set_repo
-        .get(&user.id, id)
+    let set = find_set(state.set_repo.as_ref(), &user.id, id)
         .await?
         .ok_or(AppError::NotFound)?;
-    let options = set_form_options(&state, &user.id).await?;
+    let options = SetFormOptions::from(
+        set_form_choices(
+            state.workout_repo.as_ref(),
+            state.exercise_repo.as_ref(),
+            &user.id,
+        )
+        .await?,
+    );
     let form = SetForm::from(&set);
     let row = SetFormRow::to_edit(id, form, &format!("/sets/{id}"), options);
     Ok(row.into_response())
@@ -379,7 +386,14 @@ async fn save_set(
     Path(id): Path<SetId>,
     Form(form): Form<SetForm>,
 ) -> Result<Response, AppError> {
-    let options = set_form_options(&state, &user.id).await?;
+    let options = SetFormOptions::from(
+        set_form_choices(
+            state.workout_repo.as_ref(),
+            state.exercise_repo.as_ref(),
+            &user.id,
+        )
+        .await?,
+    );
     let updated = match SetInput::try_from(form.clone()) {
         Ok(input) => {
             update_set(
@@ -421,31 +435,12 @@ async fn remove_set(
     Ok(StatusCode::OK.into_response())
 }
 
-/// The choices of the set form's `<select>`s: the person's own rows, at most
-/// `SET_CHOICES` of each, newest first, each named by its `label()`.
-#[allow(
-    unused_variables,
-    reason = "a model without references has no choices to read"
-)]
-async fn set_form_options(state: &AppState, user: &UserId) -> Result<SetFormOptions, AppError> {
-    Ok(SetFormOptions {
-        workout: crate::shared::form::Choices::new(
-            state
-                .workout_repo
-                .list(user, SET_CHOICES, 0)
-                .await?
-                .iter()
-                .map(|row| (row.id, row.label())),
-        ),
-        exercise: crate::shared::form::Choices::new(
-            state
-                .exercise_repo
-                .list(user, SET_CHOICES, 0)
-                .await?
-                .iter()
-                .map(|row| (row.id, row.label())),
-        ),
-    })
+/// The use case's choices are the form's options: the same lists, field by field.
+impl From<SetFormChoices> for SetFormOptions {
+    fn from(choices: SetFormChoices) -> SetFormOptions {
+        let SetFormChoices { workout, exercise } = choices;
+        SetFormOptions { workout, exercise }
+    }
 }
 
 impl From<ListSetsError> for AppError {

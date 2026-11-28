@@ -3,7 +3,6 @@
 
 use crate::app::AppState;
 use crate::features::accounts::adapters::current_user::CurrentUser;
-use crate::features::accounts::domain::user::UserId;
 use crate::features::exercises::adapters::components::exercise_form::ExerciseForm;
 use crate::features::exercises::adapters::components::exercise_form::ExerciseFormOptions;
 use crate::features::exercises::adapters::components::exercise_form::ExerciseFormRow;
@@ -15,6 +14,9 @@ use crate::features::exercises::usecases::create_exercise::CreateExerciseError;
 use crate::features::exercises::usecases::create_exercise::create_exercise;
 use crate::features::exercises::usecases::delete_exercise::DeleteExerciseError;
 use crate::features::exercises::usecases::delete_exercise::delete_exercise;
+use crate::features::exercises::usecases::exercise_form_choices::ExerciseFormChoices;
+use crate::features::exercises::usecases::exercise_form_choices::exercise_form_choices;
+use crate::features::exercises::usecases::find_exercise::find_exercise;
 use crate::features::exercises::usecases::list_exercises::ListExercisesError;
 use crate::features::exercises::usecases::list_exercises::list_exercises;
 use crate::features::exercises::usecases::update_exercise::UpdateExerciseError;
@@ -52,10 +54,6 @@ pub fn routes() -> Router<AppState> {
         .route("/exercises/{id}/edit", get(edit_exercise))
 }
 
-/// How many of a person's rows each `<select>` of the exercise form offers, newest
-/// first.
-pub const EXERCISE_CHOICES: u32 = 500;
-
 /// `GET /exercises`: the person's exercises, newest first, a page at a time
 /// (`?page=2`), under the form that adds one.
 async fn show_exercises(
@@ -66,7 +64,7 @@ async fn show_exercises(
 ) -> Result<Response, AppError> {
     let listing =
         list_exercises(state.exercise_repo.as_ref(), &user.id, query.page_number()).await?;
-    let options = exercise_form_options(&state, &user.id).await?;
+    let options = ExerciseFormOptions::from(exercise_form_choices(&user.id).await?);
     let new_row = ExerciseFormRow::to_add("/exercises", options);
     Ok(ExercisesIndexPage::new(layout, listing, new_row).into_response())
 }
@@ -81,7 +79,7 @@ async fn add_exercise(
     hx: HxRequest,
     Form(form): Form<ExerciseForm>,
 ) -> Result<Response, AppError> {
-    let options = exercise_form_options(&state, &user.id).await?;
+    let options = ExerciseFormOptions::from(exercise_form_choices(&user.id).await?);
     let created = match ExerciseInput::try_from(form.clone()) {
         Ok(input) => {
             create_exercise(
@@ -131,13 +129,10 @@ async fn edit_exercise(
     user: CurrentUser,
     Path(id): Path<ExerciseId>,
 ) -> Result<Response, AppError> {
-    // A read to fill the form in, like the choices: there is no rule to apply, so no use case.
-    let exercise = state
-        .exercise_repo
-        .get(&user.id, id)
+    let exercise = find_exercise(state.exercise_repo.as_ref(), &user.id, id)
         .await?
         .ok_or(AppError::NotFound)?;
-    let options = exercise_form_options(&state, &user.id).await?;
+    let options = ExerciseFormOptions::from(exercise_form_choices(&user.id).await?);
     let form = ExerciseForm::from(&exercise);
     let row = ExerciseFormRow::to_edit(id, form, &format!("/exercises/{id}"), options);
     Ok(row.into_response())
@@ -151,7 +146,7 @@ async fn save_exercise(
     Path(id): Path<ExerciseId>,
     Form(form): Form<ExerciseForm>,
 ) -> Result<Response, AppError> {
-    let options = exercise_form_options(&state, &user.id).await?;
+    let options = ExerciseFormOptions::from(exercise_form_choices(&user.id).await?);
     let updated = match ExerciseInput::try_from(form.clone()) {
         Ok(input) => {
             update_exercise(
@@ -191,17 +186,12 @@ async fn remove_exercise(
     Ok(StatusCode::OK.into_response())
 }
 
-/// The choices of the exercise form's `<select>`s: the person's own rows, at most
-/// `EXERCISE_CHOICES` of each, newest first, each named by its `label()`.
-#[allow(
-    unused_variables,
-    reason = "a model without references has no choices to read"
-)]
-async fn exercise_form_options(
-    state: &AppState,
-    user: &UserId,
-) -> Result<ExerciseFormOptions, AppError> {
-    Ok(ExerciseFormOptions {})
+/// The use case's choices are the form's options: the same lists, field by field.
+impl From<ExerciseFormChoices> for ExerciseFormOptions {
+    fn from(choices: ExerciseFormChoices) -> ExerciseFormOptions {
+        let ExerciseFormChoices {} = choices;
+        ExerciseFormOptions {}
+    }
 }
 
 impl From<ListExercisesError> for AppError {

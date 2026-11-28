@@ -3,7 +3,6 @@
 
 use crate::app::AppState;
 use crate::features::accounts::adapters::current_user::CurrentUser;
-use crate::features::accounts::domain::user::UserId;
 use crate::features::bodyweight::adapters::components::weigh_in_form::WeighInForm;
 use crate::features::bodyweight::adapters::components::weigh_in_form::WeighInFormOptions;
 use crate::features::bodyweight::adapters::components::weigh_in_form::WeighInFormRow;
@@ -17,10 +16,13 @@ use crate::features::bodyweight::usecases::create_weigh_in::CreateWeighInError;
 use crate::features::bodyweight::usecases::create_weigh_in::create_weigh_in;
 use crate::features::bodyweight::usecases::delete_weigh_in::DeleteWeighInError;
 use crate::features::bodyweight::usecases::delete_weigh_in::delete_weigh_in;
+use crate::features::bodyweight::usecases::find_weigh_in::find_weigh_in;
 use crate::features::bodyweight::usecases::list_bodyweight::ListBodyweightError;
 use crate::features::bodyweight::usecases::list_bodyweight::list_bodyweight;
 use crate::features::bodyweight::usecases::update_weigh_in::UpdateWeighInError;
 use crate::features::bodyweight::usecases::update_weigh_in::update_weigh_in;
+use crate::features::bodyweight::usecases::weigh_in_form_choices::WeighInFormChoices;
+use crate::features::bodyweight::usecases::weigh_in_form_choices::weigh_in_form_choices;
 use crate::features::bodyweight::usecases::weight_series::{
     WeightSeriesError, WeightSeriesInput, weight_series,
 };
@@ -58,10 +60,6 @@ pub fn routes() -> Router<AppState> {
         .route("/bodyweight/{id}/edit", get(edit_weigh_in))
 }
 
-/// How many of a person's rows each `<select>` of the weigh in form offers, newest
-/// first.
-pub const WEIGH_IN_CHOICES: u32 = 500;
-
 /// `GET /bodyweight`: the person's bodyweight, newest first, a page at a time
 /// (`?page=2`), under the form that adds one.
 async fn show_bodyweight(
@@ -72,7 +70,7 @@ async fn show_bodyweight(
 ) -> Result<Response, AppError> {
     let listing =
         list_bodyweight(state.weigh_in_repo.as_ref(), &user.id, query.page_number()).await?;
-    let options = weigh_in_form_options(&state, &user.id).await?;
+    let options = WeighInFormOptions::from(weigh_in_form_choices(&user.id).await?);
     let new_row = WeighInFormRow::to_add("/bodyweight", options);
     Ok(BodyweightIndexPage::new(layout, listing, new_row).into_response())
 }
@@ -87,7 +85,7 @@ async fn add_weigh_in(
     hx: HxRequest,
     Form(form): Form<WeighInForm>,
 ) -> Result<Response, AppError> {
-    let options = weigh_in_form_options(&state, &user.id).await?;
+    let options = WeighInFormOptions::from(weigh_in_form_choices(&user.id).await?);
     let created = match WeighInInput::try_from(form.clone()) {
         Ok(input) => {
             create_weigh_in(
@@ -138,13 +136,10 @@ async fn edit_weigh_in(
     user: CurrentUser,
     Path(id): Path<WeighInId>,
 ) -> Result<Response, AppError> {
-    // A read to fill the form in, like the choices: there is no rule to apply, so no use case.
-    let weigh_in = state
-        .weigh_in_repo
-        .get(&user.id, id)
+    let weigh_in = find_weigh_in(state.weigh_in_repo.as_ref(), &user.id, id)
         .await?
         .ok_or(AppError::NotFound)?;
-    let options = weigh_in_form_options(&state, &user.id).await?;
+    let options = WeighInFormOptions::from(weigh_in_form_choices(&user.id).await?);
     let form = WeighInForm::from(&weigh_in);
     let row = WeighInFormRow::to_edit(id, form, &format!("/bodyweight/{id}"), options);
     Ok(row.into_response())
@@ -158,7 +153,7 @@ async fn save_weigh_in(
     Path(id): Path<WeighInId>,
     Form(form): Form<WeighInForm>,
 ) -> Result<Response, AppError> {
-    let options = weigh_in_form_options(&state, &user.id).await?;
+    let options = WeighInFormOptions::from(weigh_in_form_choices(&user.id).await?);
     let updated = match WeighInInput::try_from(form.clone()) {
         Ok(input) => {
             update_weigh_in(
@@ -198,17 +193,12 @@ async fn remove_weigh_in(
     Ok(StatusCode::OK.into_response())
 }
 
-/// The choices of the weigh in form's `<select>`s: the person's own rows, at most
-/// `WEIGH_IN_CHOICES` of each, newest first, each named by its `label()`.
-#[allow(
-    unused_variables,
-    reason = "a model without references has no choices to read"
-)]
-async fn weigh_in_form_options(
-    state: &AppState,
-    user: &UserId,
-) -> Result<WeighInFormOptions, AppError> {
-    Ok(WeighInFormOptions {})
+/// The use case's choices are the form's options: the same lists, field by field.
+impl From<WeighInFormChoices> for WeighInFormOptions {
+    fn from(choices: WeighInFormChoices) -> WeighInFormOptions {
+        let WeighInFormChoices {} = choices;
+        WeighInFormOptions {}
+    }
 }
 
 impl From<ListBodyweightError> for AppError {

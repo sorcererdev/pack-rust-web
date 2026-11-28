@@ -92,7 +92,9 @@ kinds are in `.sorcerer/spellbook/tables.toml`, the table in the README). What i
   each for one user) and its SQLite adapter, with `#[cfg(test)] sample(pool, user)`: a stored row
   every test starts from;
 - the form (every field as text; the parse collects every field's message, not the first only);
-- the use cases `list_<plural>`, `create_<model>`, `update_<model>`, `delete_<model>`;
+- the use cases `list_<plural>`, `create_<model>`, `update_<model>`, `delete_<model>`,
+  `find_<model>` (the row an edit starts from) and `<model>_form_choices` (each reference's
+  choices); the routes reach data only through use cases;
 - five routes (`GET /<plural>?page=N`, `POST /<plural>`, `GET /<plural>/{id}/edit`,
   `PUT /<plural>/{id}`, `DELETE /<plural>/{id}`), the index page and the row component.
 

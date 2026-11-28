@@ -1,0 +1,58 @@
+use super::*;
+{= for f in fields =}
+{= if f.kind == "ref" and f.target =}
+use crate::features::{= f.target =}::adapters::sqlite_{= f.name =}_repo::Sqlite{= f.name|pascal =}Repo;
+{= end =}
+{= end =}
+use crate::shared::{db, test};
+
+#[tokio::test]
+async fn {= model_ =}_form_choices_answers_for_the_person() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+
+    let choices = {= model_ =}_form_choices(
+        {= for f in fields =}
+        {= if f.kind == "ref" =}
+        &Sqlite{= f.name|pascal =}Repo::new(pool.clone()),
+        {= end =}
+        {= end =}
+        &user.id,
+    )
+    .await;
+
+    assert!(choices.is_ok(), "{choices:?}");
+}
+{= for f in fields =}
+{= if f.kind == "ref" and f.target =}
+
+/// Another person's {= plural|words =} never show among the choices.
+#[tokio::test]
+async fn {= model_ =}_form_choices_offer_only_the_persons_own_{= f.name =}() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let stranger = test::a_user_called(&pool, "stranger@example.test").await;
+    let mine = crate::features::{= f.target =}::adapters::sqlite_{= f.name =}_repo::sample(&pool, &user.id)
+        .await
+        .unwrap();
+    let theirs = crate::features::{= f.target =}::adapters::sqlite_{= f.name =}_repo::sample(&pool, &stranger.id)
+        .await
+        .unwrap();
+
+    let choices = {= model_ =}_form_choices(
+        {= for r in fields =}
+        {= if r.kind == "ref" =}
+        &Sqlite{= r.name|pascal =}Repo::new(pool.clone()),
+        {= end =}
+        {= end =}
+        &user.id,
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(choices.{= f.name =}.label_of(mine.id), mine.label());
+    assert_eq!(choices.{= f.name =}.label_of(theirs.id), "");
+    assert_eq!(choices.{= f.name =}.all().len(), 1);
+}
+{= end =}
+{= end =}
