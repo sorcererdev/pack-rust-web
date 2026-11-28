@@ -79,6 +79,64 @@ A page extends `shared/layout/base.html` and takes `layout: Layout`; a component
 the layout. Write `hx-target` and `hx-swap` on the element itself. Forms that change something
 post. askama escapes everything; `|safe` only renders another component.
 
+## Models: crud, the fields and references
+
+`spellbook new crud` writes a whole resource from a line of fields (`name:text,notes:text?`; the
+kinds are in `.sorcerer/spellbook/tables.toml`, the table in the README). What it writes:
+
+- the domain type with `new`, `update`, `as_input` and `label`; `new` and `update` refuse an empty
+  required text with "Fill this in", and `invariants` (the one hole) holds the other rules. A rule
+  that needs other rows, such as a name unique to its person, is a unique index whose
+  `RepoError::Conflict` the use case turns into a field message;
+- the repository (`list(user, limit, offset)`, newest first; `get`, `insert`, `update`, `delete`,
+  each for one user) and its SQLite adapter, with `#[cfg(test)] sample(pool, user)`: a stored row
+  every test starts from;
+- the form (every field as text; the parse collects every field's message, not the first only);
+- the use cases `list_<plural>`, `create_<model>`, `update_<model>`, `delete_<model>`;
+- five routes (`GET /<plural>?page=N`, `POST /<plural>`, `GET /<plural>/{id}/edit`,
+  `PUT /<plural>/{id}`, `DELETE /<plural>/{id}`), the index page and the row component.
+
+**References.** `exercise:ref:exercises` is a field `exercise_id: ExerciseId` and a column
+`exercise_id TEXT NOT NULL REFERENCES exercises (id)`. The target names both the table and the
+feature folder of the model named like the field: `ExerciseId` is imported from
+`crate::features::exercises::domain::exercise`. When a model lives in a feature named otherwise,
+the build fails on that import, naming the path: fix the imports by hand. A reference is only
+ever one of the person's own rows: `create_<model>` and `update_<model>` take the target's
+repository and look each id up for the user; an id that is not found gets "Choose one of yours"
+(422) and nothing is stored. The form's `<select>` lists the person's rows, at most
+`<MODEL>_CHOICES` (500), named by the target's `label()` (its first field: change it to what reads
+best). Deleting a row deletes the rows that need it (`ON DELETE CASCADE`), or empties an optional
+reference (`ON DELETE SET NULL`).
+
+**Times.** A `datetime` field comes from `<input type="datetime-local">`, which sends no time
+zone: the form reads it **as UTC** and the database stores RFC 3339. A time zone setting is not
+built yet. A `date` is ISO 8601 (`2026-11-27`).
+
+**Field names** are snake_case and not a Rust keyword (`type`, `match`, `where`: the build stops
+on them). SQL words (`group`, `order`) are fine: the columns are quoted.
+
+## Markers: where add-field inserts
+
+`spellbook new add-field` adds fields to a crud model by inserting at comments its files carry,
+each where a list of fields ends. Keep them; the `markers-kept` rules hint when one is gone. A
+struct's fields need no marker: add-field inserts at the end of the struct.
+
+| file | markers |
+|---|---|
+| `domain/<model>.rs` | `// input fields` (`as_input`), `// fields` (`from_parts`), `// checks` (`checked`); the ends of `<Model>` and `<Model>Input` |
+| `domain/<model>_test.rs` | `// fields` (`an_input`) |
+| `adapters/sqlite_<model>_repo.rs` | `-- columns` (`COLUMNS`), `// fields` (the stored row into the model), `-- insert columns`, `-- insert values`, `// insert binds`, `-- update columns`, `// update binds`, `// sample fields`; the end of `Stored<Model>` |
+| `adapters/components/<model>_form.rs` | `// shown`, `// pairs`, `// problems`, `// parsed`; the end of `<Model>Form` |
+| `adapters/components/<model>_form_test.rs` | `// good fields`, `// bad fields`, `// fallible` |
+| `adapters/components/<model>_form.html` | `<!-- fields end -->` |
+| `adapters/components/<model>_row.html` | `<!-- cells end -->` |
+| `adapters/pages/<plural>_index.html` | `<!-- headers end -->` |
+
+The SQL markers sit inside the multi-line raw strings of the statements, so an inserted column
+lands on a line of its own. add-field writes `migrations/<timestamp>_add_fields_to_<plural>.sql`;
+a required column takes its kind's default in the rows already there. It refuses a reference
+(the build stops on a `compile_error!` that says why): add one by hand, or make the model again.
+
 ## Migrations
 
 One file per change, `migrations/<UTC timestamp>_<name>.sql`; never edit one that has run

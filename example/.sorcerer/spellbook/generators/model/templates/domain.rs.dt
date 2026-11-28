@@ -142,7 +142,7 @@ fn checked(input: {= Model =}Input) -> Result<{= Model =}Input, FieldErrors> {
 /// keeps them. A rule that needs other rows (a name unique to the person) belongs to the
 /// repository, through `RepoError::Conflict`, and the use case that turns it into a message.
 fn invariants(input: &{= Model =}Input) -> FieldErrors {
-    {= ? invariants: block | the rules this model keeps beyond filled-in fields as FieldErrors, or FieldErrors::default() when there are none =}
+    {= ? invariants: block | the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default() =}
 }
 
 #[cfg(test)]

@@ -21,7 +21,7 @@ prompt = "Its plural, the table's name (workouts, weigh_ins)"
 type    = "list"
 item    = "{name}:{kind}:{target?}"
 keys_of = { kind = "kinds" }
-prompt  = "The fields, name:kind with ? when it may be empty, a reference as name:ref:<plural> (performed_on:date,notes:text?,exercise:ref:exercises)"
+prompt  = "The fields, name:kind with ? when it may be empty, a reference as name:ref:<plural>; names in snake_case, not a Rust keyword (performed_on:date,notes:text?,exercise:ref:exercises)"
 
 [query.features]
 glob  = "src/features/*/adapters"
