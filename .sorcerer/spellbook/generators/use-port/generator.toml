@@ -18,6 +18,12 @@ type   = "enum"
 one_of = "ports"
 prompt = "The port it takes (one of the feature's ports/)"
 
+# A call that is not on one line with its use case's name is left alone, so the notes say what to check.
+[notes]
+after = [
+  "A handler or a test whose call of {= usecase_ =} shows as (unchanged) or is not listed was not given the port: pass state.{= param =}.as_ref() in the handler's call and &Sqlite{= Port =}::new(pool.clone()) in the test's; cargo build names a call that is short of an argument",
+]
+
 [query.features]
 glob  = "src/features/*/adapters"
 value = "parent folder"
@@ -61,13 +67,16 @@ on_missing = "skip"
 insert     = "{= test =}"
 at         = "end of call {= usecase_ =}"
 text       = "&Sqlite{= Port =}::new(pool.clone())"
-unless     = { matches = "Sqlite{= Port =}::new\\(pool\\.clone\\(\\)\\)\\s*[,)]" }
+unless     = { matches = "\\b{= usecase_ =}\\(.*&Sqlite{= Port =}::new\\(pool\\.clone\\(\\)\\)\\s*[,)]" }
 on_missing = "skip"
 
-# A handler that calls it passes the AppState's adapter.
+# A handler that calls it passes the AppState's adapter. `unless` looks for the argument on the
+# call's own line: other handlers of the file may pass the same port already (a gap: `unless` reads
+# lines, not calls, so a call already patched and split over several lines gets it twice when the
+# generator runs again).
 [[edits]]
 insert     = "{= routes =}"
 at         = "end of call {= usecase_ =}"
 text       = "state.{= param =}.as_ref()"
-unless     = { matches = "state\\.{= param =}\\.as_ref\\(\\)" }
+unless     = { matches = "\\b{= usecase_ =}\\(.*state\\.{= param =}\\.as_ref\\(\\)" }
 on_missing = "skip"

@@ -28,6 +28,13 @@ in_time() {
   perl -e 'alarm shift; exec @ARGV' "$seconds" "$@"
 }
 
+# One generator, then cargo fmt, as a person works: the next generator inserts into formatted code
+# (a one-route router that cargo fmt joined onto one line lost its insert point once).
+generate() {
+  step spellbook new "$@"
+  step cargo fmt
+}
+
 # The app is built outside the pack's checkout: inside it, spellbook would find the pack's own
 # .sorcerer/ above and refuse `init --pack`. example/ is replaced once the checks pass.
 work="$(mktemp -d)"
@@ -50,40 +57,40 @@ step spellbook init --pack "$pack"
 # committed example/ does not keep it.
 rm -f .sorcerer/pack.toml
 # The timestamps are fixed so the example is the same each run.
-step spellbook new app --set app=tracker --set title=Lift --set timestamp=20261127000000
+generate app --set app=tracker --set title=Lift --set timestamp=20261127000000
 
 # Walkthrough step 1: exercises, a whole resource from its fields.
-step spellbook new feature --set feature=exercises
-step spellbook new crud --set feature=exercises --set model=exercise --set plural=exercises \
+generate feature --set feature=exercises
+generate crud --set feature=exercises --set model=exercise --set plural=exercises \
   --set fields="name:text:unique,muscle_group:text?,notes:text?" --set timestamp=20261127000100
 
 # Step 2: workouts, and the page of one workout from the granular generators (which keeps them
-# exercised).
-step spellbook new feature --set feature=workouts
-step spellbook new crud --set feature=workouts --set model=workout --set plural=workouts \
+# exercised): the page starts from crud's find_workout, so no use case of its own.
+generate feature --set feature=workouts
+generate crud --set feature=workouts --set model=workout --set plural=workouts \
   --set fields="performed_on:date,started_at:datetime?,notes:text?" --set timestamp=20261127000200
-step spellbook new usecase --set feature=workouts --set usecase=get_workout --set port=workout_repo
-step spellbook new endpoint --set feature=workouts --set method=get --set "path=/workouts/{id}" --set handler=show_workout
-step spellbook new page --set feature=workouts --set page=workout_show --set title=Workout
+generate endpoint --set feature=workouts --set method=get --set "path=/workouts/{id}" --set parameters=some --set handler=show_workout
+generate page --set feature=workouts --set page=workout_show --set title=Workout
 
 # Step 3: sets, a second model in the workouts feature, pointing at a workout and an exercise.
-step spellbook new crud --set feature=workouts --set model=set --set plural=sets \
+generate crud --set feature=workouts --set model=set --set plural=sets \
   --set fields="workout:ref:workouts,exercise:ref:exercises,reps:int,weight_kg:float,rpe:float?" \
   --set timestamp=20261127000300
 # The add-set form on the workout page, which keeps the workout and comes back to the page.
-step spellbook new embed-form --set feature=workouts --set page=workout_show --set model=set \
+generate embed-form --set feature=workouts --set page=workout_show --set model=set \
   --set plural=sets --set fixed=workout
 
 # Step 4: body weight (served at /bodyweight), two fields added later, and its trend as a chart.
-step spellbook new feature --set feature=bodyweight
-step spellbook new crud --set feature=bodyweight --set model=weigh_in --set plural=bodyweight \
+generate feature --set feature=bodyweight
+generate crud --set feature=bodyweight --set model=weigh_in --set plural=bodyweight \
   --set fields="measured_on:date,kg:float" --set timestamp=20261127000400
-step spellbook new add-field --set feature=bodyweight --set model=weigh_in --set plural=bodyweight \
+generate add-field --set feature=bodyweight --set model=weigh_in --set plural=bodyweight \
   --set fields="note:text?,fasted:bool" --set timestamp=20261127000500
-step spellbook new chart --set feature=bodyweight --set chart=weight_trend --set series=kg
-step spellbook new usecase --set feature=bodyweight --set usecase=weight_series --set port=weigh_in_repo
-step spellbook new endpoint --set feature=bodyweight --set method=get --set path=/bodyweight/trend --set handler=show_weight_trend
-step spellbook new page --set feature=bodyweight --set page=bodyweight_trend --set "title=Weight trend"
+generate chart --set feature=bodyweight --set chart=weight_trend --set series=kg
+generate usecase --set feature=bodyweight --set usecase=weight_series --set port=weigh_in_repo
+generate endpoint --set feature=bodyweight --set method=get --set path=/bodyweight/trend --set handler=show_weight_trend
+generate page --set feature=bodyweight --set page=bodyweight_trend --set "title=Weight trend"
+generate nav-link --set path=/bodyweight/trend --set "label=Weight trend"
 
 if [ "$mode" = "--raw" ]; then
   replace_example

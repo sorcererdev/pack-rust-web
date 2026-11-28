@@ -17,7 +17,7 @@ async fn create_{= model_ =}_refuses_a_{= field_ =}_the_person_has_used() {
     assert_eq!(errors.for_field("{= field_ =}"), [crate::shared::form::TAKEN]);
 }
 
-/// Two people may each have a {= model|words =} with the same {= field|words =}.
+/// Two people may each have {= plural|words =} with the same {= field|words =}.
 #[tokio::test]
 async fn create_{= model_ =}_takes_a_{= field_ =}_another_person_has() {
     let pool = db::in_memory().await;

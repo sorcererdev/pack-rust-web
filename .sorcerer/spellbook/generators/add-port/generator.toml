@@ -17,6 +17,16 @@ prompt = "The use case (its module's name)"
 type   = "ident"
 prompt = "The new port (exercise_repo, email_sender)"
 
+[inputs.method]
+type     = "ident"
+optional = true
+prompt   = "Its first method, named for what it answers or does (leave empty to name it later: the port, the adapter and its test each get a hole to rename)"
+
+[inputs.returns]
+type     = "text"
+optional = true
+prompt   = "What that method returns, as Rust writes it (Vec<Exercise>; leave empty to fill it in later)"
+
 [query.features]
 glob  = "src/features/*/adapters"
 value = "parent folder"
@@ -27,11 +37,11 @@ param = "{= port|snake =}"
 
 [[uses]]
 generator = "port"
-with      = { feature = "{= feature =}", port = "{= port =}" }
+with      = { feature = "{= feature =}", port = "{= port =}", method = "{= method =}", returns = "{= returns =}" }
 
 [[uses]]
 generator = "adapter"
-with      = { feature = "{= feature =}", port = "{= port|snake =}" }
+with      = { feature = "{= feature =}", port = "{= port|snake =}", method = "{= method =}", returns = "{= returns =}" }
 
 [[uses]]
 generator = "use-port"

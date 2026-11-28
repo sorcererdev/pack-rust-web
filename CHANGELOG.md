@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+Fixes from the second dogfood trial (a lift tracker built with spellbook 0.7.0):
+
+- Every feature's router carries a `// routes` comment on a line of its own, and `crud` and
+  `endpoint` insert their `.route(...)` lines after it (was: after `Router::new()`, which
+  `cargo fmt` joins onto one line in a feature with one route, so the next generator stopped with
+  "no line Router::new()"). The accounts router carries it too. A feature made by an older pack
+  needs the line added by hand.
+- `use-port` and `use-clock`: the argument is looked for on the line of the call of that use case,
+  not anywhere in the file, so another handler that passes the same port no longer hides a call
+  that lacks it (the call was left alone and the build failed far away). Their notes say what to
+  check when a call was not found. Gap: running the fix again on a call `cargo fmt` split over
+  lines adds the argument again (spellbook's `unless` reads lines, not calls).
+- `endpoint` takes `parameters` (`none`, the default, or `some`). For a GET with `none`, the test
+  asserts a 200 and that the body has `<html`; before it accepted any 4xx, so a broken page
+  passed. `some` keeps the `fill_path` test.
+- `port` and `adapter` (and `add-port`) take an optional `method` and `returns`: the adapter and
+  its test then use the port's method name and type instead of `todo_method` and a hole in each.
+  Left empty they keep the holes, whose instructions and notes say to rename all three together.
+  Gap: spellbook 0.7.0 cannot read the name a person typed into the port's hole, so the name is
+  asked for once as an input.
+- `nav-link`: a link in the nav for a page or a chart (`--set path=… --set label=…`). Gap: a
+  generator cannot make one of its files optional, so this is a generator of its own, and `page`
+  and `chart` print the command in their notes instead of taking a `nav` input.
+- Text: the unique tests no longer say "a exercise" or "to one another of the person's", and the
+  embed-form row says "adds sets", not "adds a set". The headers "Rpe", "Weight kg" and "Kg" stay:
+  `sentence` is the only filter that capitalises, and it cannot know an abbreviation.
+- `scripts/regenerate.sh` runs `cargo fmt` after every generator, as a person does, so a
+  generator that stops working on formatted code fails the pack's own run. The example's workout
+  page starts from crud's `find_workout`; the `get_workout` use case that repeated it is gone.
+- README: `find_workout` and when a page wants a query of its own; pasting several steps needs
+  distinct `--set timestamp=…` until spellbook numbers them in order; `nav-link`, `parameters`
+  and `method`.
+
 Unique fields, and forms hosted on another page:
 
 - `name:text:unique`. The third part of a field is the table of a `ref`, or a modifier for any

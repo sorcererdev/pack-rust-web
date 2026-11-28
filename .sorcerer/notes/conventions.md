@@ -71,7 +71,9 @@ end.) Repositories and use cases are tested on `db::in_memory()`, a fresh migrat
 test; routes through `TestApp`, the whole app driven request by request
 (`TestApp::new().await.signed_up_as("ana@example.test").await`). A path with `{id}` parts is
 asked for as `test::fill_path("/workouts/{id}")`, each part a fresh id that no row has (so 404);
-a test of a row's own page formats the stored row's id in. A generator that writes known
+a test of a row's own page formats the stored row's id in. A GET path with no `{…}` part
+(`/bodyweight/trend`) is asked for as it is, and its test asserts a 200 and that a page of HTML
+comes back (`spellbook new endpoint` takes `parameters`: `none`, the default, or `some`). A generator that writes known
 boilerplate ships passing tests; one that writes behaviour you decide ships a red test wired to
 its hole.
 
@@ -104,7 +106,8 @@ kinds are in `.sorcerer/spellbook/tables.toml`, the table in the README). What i
   `PUT /<plural>/{id}`, `DELETE /<plural>/{id}`), the index page and the row component;
 - a link in the nav: `src/shared/layout/links/<plural>.html`, which the `nav` region of
   `shared/layout/nav.html` includes (a signed-in person sees one link per crud, sorted). A page
-  written by hand adds its own link to `nav.html` outside the region.
+  or a chart with an address of its own gets its link from `spellbook new nav-link`; a page
+  written by hand may also add its own link to `nav.html` outside the region.
 
 **References.** `exercise:ref:exercises` is a field `exercise_id: ExerciseId` and a column
 `exercise_id TEXT NOT NULL REFERENCES exercises (id)`. The target names both the table and the
@@ -169,6 +172,36 @@ The SQL markers sit inside the multi-line raw strings of the statements, so an i
 lands on a line of its own. add-field writes `migrations/<timestamp>_add_fields_to_<plural>.sql`;
 a required column takes its kind's default in the rows already there. It refuses a reference
 (the build stops on a `compile_error!` that says why): add one by hand, or make the model again.
+
+## The router's marker
+
+`routes.rs` of each feature carries `// routes` inside its router, on a line of its own:
+
+```rust
+Router::new()
+    // routes
+    .route("/exercises", get(show_exercises).post(add_exercise))
+```
+
+`spellbook new crud` and `spellbook new endpoint` insert their `.route(…)` lines after it. Keep
+it: `cargo fmt` leaves a comment on its own line, but joins a router with one route and no comment
+into `Router::new().route(…)`, which has no line to insert after.
+
+## Ports: the method's name
+
+`spellbook new port` and `adapter` name the port's first method in three files (the port, the
+adapter, the adapter's test). Give both `--set method=… --set returns=…` the same values and they
+agree; left empty, each file has its own hole and renaming the method means renaming it in all
+three.
+
+## Fixes that add an argument
+
+`use-port` and `use-clock` add an argument to a use case's calls in `routes.rs` and the use case's
+test, where the call is written on one line with the use case's name (`get_workout(` … `)`).
+A call whose arguments `cargo fmt` moved to lines of their own is found, and given the argument,
+when it lacks it; but running the fix twice adds the argument twice to such a call. A call the fix
+cannot find is left alone and shows as `(unchanged)`: pass the port by hand, `cargo build` names
+the call.
 
 ## Migrations
 

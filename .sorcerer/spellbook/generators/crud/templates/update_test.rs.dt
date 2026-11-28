@@ -120,8 +120,8 @@ async fn update_{= model_ =}_refuses_another_persons_{= f.name =}() {
 {= for f in fields =}
 {= if f.extra == "unique" and f.kind != "ref" =}
 
-/// Changing a {= model|words =}'s {= f.name|words =} to one another of the person's
-/// {= plural|words =} has is refused on it, and the row stays as it was.
+/// Changing the {= f.name|words =} of one of a person's {= plural|words =} to the {= f.name|words =} of
+/// another is refused on it, and the row stays as it was.
 #[tokio::test]
 async fn update_{= model_ =}_refuses_a_{= f.name =}_the_person_has_used() {
     let pool = db::in_memory().await;
