@@ -42,12 +42,12 @@ index 6d16131..f6f7d17 100644
 +    pub chart: LineChart,
  }
 diff --git a/src/features/bodyweight/adapters/routes.rs b/src/features/bodyweight/adapters/routes.rs
-index cdc1756..8b27610 100644
+index 5b7227d..55a7efb 100644
 --- a/src/features/bodyweight/adapters/routes.rs
 +++ b/src/features/bodyweight/adapters/routes.rs
-@@ -16,6 +16,11 @@ use crate::app::AppState;
+@@ -15,6 +15,11 @@ use axum::routing::put;
+ use crate::app::AppState;
  use crate::features::accounts::adapters::current_user::CurrentUser;
- use crate::features::accounts::domain::user::UserId;
  use crate::features::bodyweight::adapters::components::weigh_in_form::WeighInForm;
 +use crate::features::bodyweight::adapters::components::weight_trend::WeightTrend;
 +use crate::features::bodyweight::adapters::pages::bodyweight_trend::BodyweightTrendPage;
@@ -57,7 +57,7 @@ index cdc1756..8b27610 100644
  use crate::features::bodyweight::adapters::components::weigh_in_form::WeighInFormOptions;
  use crate::features::bodyweight::adapters::components::weigh_in_form::WeighInFormRow;
  use crate::features::bodyweight::adapters::components::weigh_in_row::WeighInRow;
-@@ -231,7 +236,23 @@ async fn show_weight_trend(
+@@ -245,7 +250,23 @@ async fn show_weight_trend(
      State(state): State<AppState>,
      user: CurrentUser,
      layout: Layout,
@@ -346,10 +346,10 @@ index 8143b48..fe0ae9b 100644
 +    pub workout: Workout,
  }
 diff --git a/src/features/workouts/adapters/routes.rs b/src/features/workouts/adapters/routes.rs
-index 9c7bd03..8e48a33 100644
+index 6add773..3fba6ae 100644
 --- a/src/features/workouts/adapters/routes.rs
 +++ b/src/features/workouts/adapters/routes.rs
-@@ -24,6 +24,7 @@ use crate::features::workouts::adapters::components::workout_form::WorkoutFormOp
+@@ -23,6 +23,7 @@ use crate::features::workouts::adapters::components::workout_form::WorkoutFormOp
  use crate::features::workouts::adapters::components::workout_form::WorkoutFormRow;
  use crate::features::workouts::adapters::components::workout_row::WorkoutRow;
  use crate::features::workouts::adapters::pages::sets_index::SetsIndexPage;
@@ -357,15 +357,15 @@ index 9c7bd03..8e48a33 100644
  use crate::features::workouts::adapters::pages::workouts_index::WorkoutsIndexPage;
  use crate::features::workouts::domain::set::SetId;
  use crate::features::workouts::domain::set::SetInput;
-@@ -37,6 +38,7 @@ use crate::features::workouts::usecases::delete_set::DeleteSetError;
+@@ -36,6 +37,7 @@ use crate::features::workouts::usecases::delete_set::DeleteSetError;
  use crate::features::workouts::usecases::delete_set::delete_set;
  use crate::features::workouts::usecases::delete_workout::DeleteWorkoutError;
  use crate::features::workouts::usecases::delete_workout::delete_workout;
 +use crate::features::workouts::usecases::get_workout::{GetWorkoutError, GetWorkoutInput, get_workout};
+ use crate::features::workouts::usecases::find_set::find_set;
+ use crate::features::workouts::usecases::find_workout::find_workout;
  use crate::features::workouts::usecases::list_sets::ListSetsError;
- use crate::features::workouts::usecases::list_sets::list_sets;
- use crate::features::workouts::usecases::list_workouts::ListWorkoutsError;
-@@ -249,9 +251,20 @@ async fn show_workout(
+@@ -266,9 +268,20 @@ async fn show_workout(
      State(state): State<AppState>,
      user: CurrentUser,
      layout: Layout,
@@ -387,7 +387,7 @@ index 9c7bd03..8e48a33 100644
 +    }
  }
  
- /// How many of a person's rows each `<select>` of the set form offers, newest
+ /// `GET /sets`: the person's sets, newest first, a page at a time
 diff --git a/src/features/workouts/adapters/routes_test.rs b/src/features/workouts/adapters/routes_test.rs
 index b72712d..25a8731 100644
 --- a/src/features/workouts/adapters/routes_test.rs
