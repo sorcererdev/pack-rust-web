@@ -1,0 +1,40 @@
+name        = "Component"
+summary     = "An htmx fragment: a template that never extends the layout, and its struct"
+description = "adapters/components/NAME.rs (the struct; its field is named like the loop variable of the page that includes it, so `{% for exercise in exercises %}{% include … %}` and the handler that renders one row share the file) and NAME.html (one element with an id a swap can find; its content is a hole)."
+language    = "rust"
+examples    = ["spellbook new component --set feature=exercises --set component=exercise_row --set element=tr"]
+
+[inputs.feature]
+type   = "enum"
+one_of = "features"
+prompt = "The feature it belongs to"
+
+[inputs.component]
+type   = "ident"
+prompt = "The component (exercise_row, exercise_form)"
+
+[inputs.element]
+type    = "enum"
+choices = ["tr", "div", "li", "form"]
+prompt  = "The element it is (a table row swaps in place in a table)"
+
+[query.features]
+glob  = "src/features/*/adapters"
+value = "parent folder"
+
+# gap: askama's double braces are written {{ and }} (see the app generator).
+[derive]
+Component  = "{= component|pascal =}"
+component_ = "{= component|snake =}"
+dir        = "src/features/{= feature|snake =}/adapters/components"
+path       = "features/{= feature|snake =}/adapters/components/{= component|snake =}.html"
+o          = "{{"
+c          = "}}"
+
+[[edits]]
+create   = "{= dir =}/{= component_ =}.rs"
+template = "component.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/{= component_ =}.html"
+template = "component.html.dt"

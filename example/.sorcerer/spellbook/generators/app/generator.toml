@@ -1,0 +1,246 @@
+name        = "App"
+summary     = "A whole Rust web app: axum, sqlx on SQLite, askama + htmx 4, alder-ui, with accounts"
+description = "Everything outside src/features/ (settings, database, errors, clock, ids, forms, htmx helpers, the cross-origin guard, sessions, the layout, the home and error pages, the test harness), then the auth generator's accounts feature. The plan's notes give the next steps: `bash scripts/fetch-al-css.sh`, `cp env.example .env` and `cargo run`."
+language    = "rust"
+examples    = ["spellbook new app --set app=tracker --set title=Lift"]
+
+[inputs.app]
+type   = "ident"
+prompt = "The crate's name (tracker); the binary and the library take it"
+
+[inputs.title]
+type   = "text"
+prompt = "The app's name as people see it, in the header and the page titles (Lift)"
+
+# Next steps, printed after the plan.
+[notes]
+after = ["bash scripts/fetch-al-css.sh   # once: alder-ui's al.css, pinned and hash-checked", "cp env.example .env   # the settings; .env is never committed", "cargo run              # creates data/dev.db, applies migrations/, serves http://127.0.0.1:3000"]
+
+# gap: spellbook fences every `.env*` path, `.env.example` included, so the example settings are
+# `env.example`.
+# gap: each region's opening marker is written in full, "(from GLOB; edit …, not this block)",
+# because spellbook 0.4.0's sync refuses a bare `// spellbook:region NAME` as a lost line.
+
+[[edits]]
+create   = "env.example"
+template = "env.example.dt"
+
+[[edits]]
+create   = ".gitignore"
+template = ".gitignore.dt"
+
+[[edits]]
+create   = "Cargo.toml"
+template = "Cargo.toml.dt"
+
+# The lock the pack is tested with, so a new app builds with exactly those crates.
+[[edits]]
+create   = "Cargo.lock"
+template = "Cargo.lock.dt"
+
+[[edits]]
+create   = "README.md"
+template = "README.md.dt"
+
+[[edits]]
+create   = "askama.toml"
+template = "askama.toml.dt"
+
+[[edits]]
+create   = "bacon.toml"
+template = "bacon.toml.dt"
+
+[[edits]]
+create   = "build.rs"
+template = "build.rs.dt"
+
+[[edits]]
+create   = "clippy.toml"
+template = "clippy.toml.dt"
+
+[[edits]]
+create   = "rustfmt.toml"
+template = "rustfmt.toml.dt"
+
+# The vendored front end, copied byte for byte from this generator's files/ (never rendered).
+# Pinned: htmx 4.0.2 and alder-ui v0.6.1. SHA-256, checked by scripts/refresh-vendor.sh:
+#   htmx-4.0.2.min.js        fd25ba3fe5e44768756f23862a6daa4f928192199a121e825e882e719bc8aabd
+#   al.css (fetched, see below)  d90edbcc107af9da080e9c7543ec81e827628daeb943e04a99d2d9aa328644e2
+#   al/fonts/Geist-Variable.woff2      2ffebe993e969069a9789d15164b7715d42491b5835516c5e3b935d5f81b05f1
+#   al/fonts/GeistMono-Variable.woff2  afaacc4c5fbba89d2ebf7a02dc4070208540874592a5504d57175782fe893101
+#   al/fonts/OFL.txt         c683bfbcc7e087f5d37a54ef628f10387c451a83ddc459b151403a164ac46c90
+[[edits]]
+create = "static/vendor/htmx-4.0.2.min.js"
+copy   = "files/htmx-4.0.2.min.js"
+
+# gap: al.css cannot be a `copy`: spellbook parse-checks a copied .css, and its grammar rejects
+# al.css's `@container anchored(fallback: flip-block)` (line 3718). scripts/fetch-al-css.sh
+# fetches it, pinned and hash-checked, until a copy can skip the parse.
+[[edits]]
+create   = "scripts/fetch-al-css.sh"
+template = "scripts/fetch-al-css.sh.dt"
+
+[[edits]]
+create = "static/vendor/al/fonts/Geist-Variable.woff2"
+copy   = "files/al/fonts/Geist-Variable.woff2"
+
+[[edits]]
+create = "static/vendor/al/fonts/GeistMono-Variable.woff2"
+copy   = "files/al/fonts/GeistMono-Variable.woff2"
+
+[[edits]]
+create = "static/vendor/al/fonts/OFL.txt"
+copy   = "files/al/fonts/OFL.txt"
+
+[[edits]]
+create   = "src/app.rs"
+template = "src/app.rs.dt"
+
+[[edits]]
+create   = "src/app_test.rs"
+template = "src/app_test.rs.dt"
+
+[[edits]]
+create   = "src/features/mod.rs"
+template = "src/features/mod.rs.dt"
+
+[[edits]]
+create   = "src/lib.rs"
+template = "src/lib.rs.dt"
+
+[[edits]]
+create   = "src/main.rs"
+template = "src/main.rs.dt"
+
+[[edits]]
+create   = "src/shared/clock.rs"
+template = "src/shared/clock.rs.dt"
+
+[[edits]]
+create   = "src/shared/clock_test.rs"
+template = "src/shared/clock_test.rs.dt"
+
+[[edits]]
+create   = "src/shared/components/field.html"
+template = "src/shared/components/field.html.dt"
+
+[[edits]]
+create   = "src/shared/components/flash.html"
+template = "src/shared/components/flash.html.dt"
+
+[[edits]]
+create   = "src/shared/config.rs"
+template = "src/shared/config.rs.dt"
+
+[[edits]]
+create   = "src/shared/csrf.rs"
+template = "src/shared/csrf.rs.dt"
+
+[[edits]]
+create   = "src/shared/csrf_test.rs"
+template = "src/shared/csrf_test.rs.dt"
+
+[[edits]]
+create   = "src/shared/db.rs"
+template = "src/shared/db.rs.dt"
+
+[[edits]]
+create   = "src/shared/error.rs"
+template = "src/shared/error.rs.dt"
+
+[[edits]]
+create   = "src/shared/flash.rs"
+template = "src/shared/flash.rs.dt"
+
+[[edits]]
+create   = "src/shared/form.rs"
+template = "src/shared/form.rs.dt"
+
+[[edits]]
+create   = "src/shared/form_test.rs"
+template = "src/shared/form_test.rs.dt"
+
+[[edits]]
+create   = "src/shared/htmx.rs"
+template = "src/shared/htmx.rs.dt"
+
+[[edits]]
+create   = "src/shared/ids.rs"
+template = "src/shared/ids.rs.dt"
+
+[[edits]]
+create   = "src/shared/ids_test.rs"
+template = "src/shared/ids_test.rs.dt"
+
+[[edits]]
+create   = "src/shared/layout.rs"
+template = "src/shared/layout.rs.dt"
+
+[[edits]]
+create   = "src/shared/layout/base.html"
+template = "src/shared/layout/base.html.dt"
+
+[[edits]]
+create   = "src/shared/layout/nav.html"
+template = "src/shared/layout/nav.html.dt"
+
+[[edits]]
+create   = "src/shared/mod.rs"
+template = "src/shared/mod.rs.dt"
+
+[[edits]]
+create   = "src/shared/pages/home.html"
+template = "src/shared/pages/home.html.dt"
+
+[[edits]]
+create   = "src/shared/pages/home.rs"
+template = "src/shared/pages/home.rs.dt"
+
+[[edits]]
+create   = "src/shared/pages/mod.rs"
+template = "src/shared/pages/mod.rs.dt"
+
+[[edits]]
+create   = "src/shared/pages/not_found.html"
+template = "src/shared/pages/not_found.html.dt"
+
+[[edits]]
+create   = "src/shared/pages/not_found.rs"
+template = "src/shared/pages/not_found.rs.dt"
+
+[[edits]]
+create   = "src/shared/pages/server_error.html"
+template = "src/shared/pages/server_error.html.dt"
+
+[[edits]]
+create   = "src/shared/pages/server_error.rs"
+template = "src/shared/pages/server_error.rs.dt"
+
+[[edits]]
+create   = "src/shared/repo.rs"
+template = "src/shared/repo.rs.dt"
+
+[[edits]]
+create   = "src/shared/sessions.rs"
+template = "src/shared/sessions.rs.dt"
+
+[[edits]]
+create   = "src/shared/signed_in.rs"
+template = "src/shared/signed_in.rs.dt"
+
+[[edits]]
+create   = "src/shared/test.rs"
+template = "src/shared/test.rs.dt"
+
+[[edits]]
+create   = "static/app.css"
+template = "static/app.css.dt"
+
+[[edits]]
+create   = "static/app.js"
+template = "static/app.js.dt"
+
+# A fresh app signs people up: the accounts feature comes with it.
+[[uses]]
+generator = "auth"
+with      = {}

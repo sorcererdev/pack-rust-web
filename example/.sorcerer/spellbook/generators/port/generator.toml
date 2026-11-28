@@ -1,0 +1,30 @@
+name        = "Port"
+summary     = "A trait for something a feature needs from the outside (a repository, a sender)"
+description = "ports/NAME.rs: an #[async_trait] trait with one method to start from, which takes the user (most ports keep a person's data; delete the parameter for one that does not). `spellbook new adapter` writes its SQLite implementation and wires it into AppState."
+language    = "rust"
+examples    = ["spellbook new port --set feature=exercises --set port=exercise_repo"]
+
+[inputs.feature]
+type   = "enum"
+one_of = "features"
+prompt = "The feature it belongs to"
+
+[inputs.port]
+type   = "ident"
+prompt = "The port, named for what it does (exercise_repo, email_sender)"
+
+[query.features]
+glob  = "src/features/*/adapters"
+value = "parent folder"
+
+[derive]
+Port = "{= port|pascal =}"
+dir  = "src/features/{= feature|snake =}/ports"
+
+[[edits]]
+create   = "{= dir =}/{= port|snake =}.rs"
+template = "port.rs.dt"
+
+[holes.purpose]
+source = "derived"
+value  = "{= port|sentence =}."

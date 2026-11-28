@@ -1,0 +1,57 @@
+name        = "Use the clock"
+summary     = "A use case takes the Clock port; its test passes a FixedClock and its handlers the AppState's"
+description = "The fix the time-from-clock rule offers: the use case takes `clock: &dyn Clock` as its last parameter and asks it the time, so a test can fix the time."
+language    = "rust"
+examples    = ["spellbook new use-clock --set feature=exercises --set usecase=create_exercise"]
+
+[inputs.feature]
+type   = "enum"
+one_of = "features"
+prompt = "The feature it belongs to"
+
+[inputs.usecase]
+type   = "ident"
+prompt = "The use case (its module's name)"
+
+[query.features]
+glob  = "src/features/*/adapters"
+value = "parent folder"
+
+[derive]
+usecase_ = "{= usecase|snake =}"
+module   = "src/features/{= feature|snake =}/usecases/{= usecase|snake =}.rs"
+test     = "src/features/{= feature|snake =}/usecases/{= usecase|snake =}_test.rs"
+routes   = "src/features/{= feature|snake =}/adapters/routes.rs"
+
+[[edits]]
+insert = "{= module =}"
+at     = "end of imports"
+text   = "use crate::shared::clock::Clock;"
+unless = { matches = "^use crate::shared::clock::.*\\bClock\\b" }
+
+[[edits]]
+insert = "{= module =}"
+at     = "end of parameters in {= usecase_ =}"
+text   = "clock: &dyn Clock"
+unless = { matches = "\\bclock: &dyn Clock\\b" }
+
+[[edits]]
+insert     = "{= test =}"
+at         = "end of imports"
+text       = "use crate::shared::clock::FixedClock;"
+unless     = { matches = "^use crate::shared::clock::.*\\bFixedClock\\b" }
+on_missing = "skip"
+
+[[edits]]
+insert     = "{= test =}"
+at         = "end of call {= usecase_ =}"
+text       = "&FixedClock::default()"
+unless     = { matches = "&FixedClock::default\\(\\)\\s*[,)]" }
+on_missing = "skip"
+
+[[edits]]
+insert     = "{= routes =}"
+at         = "end of call {= usecase_ =}"
+text       = "state.clock.as_ref()"
+unless     = { matches = "state\\.clock\\.as_ref\\(\\)" }
+on_missing = "skip"

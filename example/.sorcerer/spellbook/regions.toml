@@ -1,0 +1,35 @@
+# The lists spellbook keeps. Hand edits inside a region are overwritten: edit this file, or add
+# and remove the files it lists. Tests are declared by the file they test (#[path = "x_test.rs"]),
+# so no list names them.
+
+# One `pub mod` line per sibling .rs file. (A feature's own mod.rs and features/mod.rs list only
+# folders.)
+[regions.modules]
+file    = "src/**/mod.rs"
+exclude = ["src/features/mod.rs", "src/features/*/mod.rs"]
+query   = { glob = "{= dir =}/*.rs", exclude = ["{= dir =}/mod.rs", "{= dir =}/*_test.rs"] }
+item    = "pub mod {= stem =};"
+init_at = ["after last line matching ^pub mod ", "end of imports", "start of file"]
+
+# One `pub mod` line per sibling folder that is a module (a folder with its mod.rs). The layer
+# folders and pages/, components/ hold files only.
+[regions.folders]
+file    = "src/**/mod.rs"
+exclude = [
+  "src/features/*/domain/mod.rs",
+  "src/features/*/ports/mod.rs",
+  "src/features/*/usecases/mod.rs",
+  "src/**/pages/mod.rs",
+  "src/**/components/mod.rs",
+]
+query   = { glob = "{= dir =}/*/mod.rs" }
+item    = "pub mod {= parent =};"
+init_at = ["after last line matching ^pub mod ", "end of imports", "start of file"]
+
+# app.rs: every feature's router, merged. The glob lists each feature's mod.rs, so `{= parent =}`
+# is the feature's name; the `feature` generator always writes adapters/routes.rs.
+[regions.routes]
+file    = "src/app.rs"
+query   = { glob = "src/features/*/mod.rs" }
+item    = ".merge(crate::features::{= parent =}::adapters::routes::routes())"
+init_at = "after marker Router::new()"

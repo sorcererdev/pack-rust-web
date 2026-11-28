@@ -1,0 +1,5 @@
+name        = "Use ? instead of unwrap"
+summary     = "The fix handlers-no-unwrap offers: the statement becomes a hole that asks for ? and the error mapped"
+description = "No files of its own: the rule's fix replaces the statement around the unwrap or expect with a hole saying what to write instead, which you or conjure fill."
+language    = "rust"
+examples    = ["spellbook fix src/features/exercises/adapters/routes.rs:42"]

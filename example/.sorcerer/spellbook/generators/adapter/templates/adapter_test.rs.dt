@@ -1,0 +1,13 @@
+use super::*;
+use crate::shared::{db, test};
+
+#[tokio::test]
+async fn it_answers_for_a_user() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let repo = Sqlite{= Port =}::new(pool);
+
+    let answer = repo.{= ? method: ident | the port's first method =}(&user.id).await;
+
+    assert!(answer.is_ok(), "{answer:?}");
+}

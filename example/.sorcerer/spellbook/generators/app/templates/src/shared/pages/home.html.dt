@@ -1,0 +1,11 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">{= title =}</h1>
+  {= ? tagline: block | one line under the title that says what the app is for, as a paragraph =}
+  {% if layout.signed_in_as.is_none() %}
+  <p><a href="/sign-up">Sign up</a> or <a href="/log-in">log in</a> to start.</p>
+  {% endif %}
+</al-card>
+{% endblock %}

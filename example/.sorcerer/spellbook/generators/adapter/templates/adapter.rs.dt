@@ -1,0 +1,32 @@
+//! {= port|sentence =} in SQLite.
+
+use async_trait::async_trait;
+use sqlx::SqlitePool;
+
+use crate::features::accounts::domain::user::UserId;
+use {= trait =};
+use crate::shared::repo::RepoError;
+
+pub struct Sqlite{= Port =} {
+    pool: SqlitePool,
+}
+
+impl Sqlite{= Port =} {
+    pub fn new(pool: SqlitePool) -> Sqlite{= Port =} {
+        Sqlite{= Port =} { pool }
+    }
+}
+
+#[async_trait]
+impl {= Port =} for Sqlite{= Port =} {
+    async fn {= ? method: ident | the port's first method =}(
+        &self,
+        user: &UserId,
+    ) -> Result<{= ? returns: type | what that method returns, as the port says =}, RepoError> {
+        {= ? body: block | the SQL for it through self.pool, every statement scoped by user_id =}
+    }
+}
+
+#[cfg(test)]
+#[path = "sqlite_{= port_ =}_test.rs"]
+mod tests;

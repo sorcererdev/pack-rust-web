@@ -1,0 +1,4 @@
+//! The {= feature|words =} components (htmx fragments).
+
+// spellbook:region modules (from {= dir =}/adapters/components/*.rs; edit .sorcerer/spellbook/regions.toml, not this block)
+// spellbook:end modules

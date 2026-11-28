@@ -1,0 +1,92 @@
+name        = "Endpoint"
+summary     = "One route: its line in the feature's router, its handler, and a red test"
+description = "In adapters/routes.rs: `.route(PATH, METHOD(HANDLER))` and the handler, which takes the signed-in user (delete `user` for a public route), the layout and whether htmx asked; its body is a hole (call one use case, then render a page or a component, or redirect). In routes_test.rs: a test that signs in and sends the request, red until the body answers. The page or component it renders comes from `spellbook new page` or `spellbook new component`."
+language    = "rust"
+examples    = ["spellbook new endpoint --set feature=exercises --set method=get --set path=/exercises --set handler=list_exercises_page"]
+
+[inputs.feature]
+type   = "enum"
+one_of = "features"
+prompt = "The feature it belongs to"
+
+[inputs.method]
+type    = "enum"
+choices = ["get", "post", "put", "delete"]
+prompt  = "The HTTP method"
+
+[inputs.path]
+type   = "text"
+prompt = "The path, with {name} for a parameter (/exercises, /exercises/{id}/edit)"
+
+[inputs.handler]
+type   = "ident"
+prompt = "The handler, named for what it does (list_exercises_page, create_exercise)"
+
+[query.features]
+glob  = "src/features/*/adapters"
+value = "parent folder"
+
+[derive]
+handler_ = "{= handler|snake =}"
+routes   = "src/features/{= feature|snake =}/adapters/routes.rs"
+tests    = "src/features/{= feature|snake =}/adapters/routes_test.rs"
+
+[[edits]]
+insert = "{= routes =}"
+at     = "after marker Router::new()"
+text   = "    .route(\"{= path =}\", {= method =}({= handler_ =}))"
+unless = { matches = "\\b{= method =}\\({= handler_ =}\\)" }
+
+[[edits]]
+insert = "{= routes =}"
+at     = "end of file"
+template = "handler.rs.dt"
+unless = { matches = "^async fn {= handler_ =}\\(" }
+
+[[edits]]
+insert = "{= routes =}"
+at     = "end of imports"
+text   = "use axum::routing::{= method =};"
+unless = { matches = "^use axum::routing::.*\\b{= method =}\\b" }
+
+[[edits]]
+insert = "{= routes =}"
+at     = "end of imports"
+text   = "use axum::extract::State;"
+unless = { matches = "^use axum::extract::.*\\bState\\b" }
+
+[[edits]]
+insert = "{= routes =}"
+at     = "end of imports"
+text   = "use axum::response::Response;"
+unless = { matches = "^use axum::response::.*\\bResponse\\b" }
+
+[[edits]]
+insert = "{= routes =}"
+at     = "end of imports"
+text   = "use crate::features::accounts::adapters::current_user::CurrentUser;"
+unless = { matches = "^use .*\\bCurrentUser\\b" }
+
+[[edits]]
+insert = "{= routes =}"
+at     = "end of imports"
+text   = "use crate::shared::error::AppError;"
+unless = { matches = "^use .*\\bAppError\\b" }
+
+[[edits]]
+insert = "{= routes =}"
+at     = "end of imports"
+text   = "use crate::shared::htmx::HxRequest;"
+unless = { matches = "^use .*\\bHxRequest\\b" }
+
+[[edits]]
+insert = "{= routes =}"
+at     = "end of imports"
+text   = "use crate::shared::layout::Layout;"
+unless = { matches = "^use .*\\bLayout\\b" }
+
+[[edits]]
+insert   = "{= tests =}"
+at       = "end of file"
+template = "handler_test.rs.dt"
+unless   = { matches = "^async fn {= handler_ =}_answers\\(" }
