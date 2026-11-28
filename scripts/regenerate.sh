@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Regenerates example/ from the generators, fills its holes from scripts/exercises.patch (the
-# part a person writes by hand), and checks the result: the tests pass, clippy is clean, the
-# spellbook rules hold and the regions are up to date. A template change that breaks the app
+# Regenerates example/ from the generators (the README's walkthrough), fills its holes from
+# scripts/exercises.patch (the part a person writes by hand), and checks the result: the tests
+# pass, clippy is clean, the spellbook rules hold and the regions are up to date. A template change that breaks the app
 # fails here before anyone copies the pack.
 #
 #   scripts/regenerate.sh         generate, fill, check
@@ -52,18 +52,35 @@ rm -f .sorcerer/pack.toml
 # The timestamps are fixed so the example is the same each run.
 step spellbook new app --set app=tracker --set title=Lift --set timestamp=20261127000000
 
-# Walkthrough step 1: an exercises feature from the granular generators.
+# Walkthrough step 1: exercises, a whole resource from its fields.
 step spellbook new feature --set feature=exercises
-step spellbook new port --set feature=exercises --set port=exercise_repo
-step spellbook new adapter --set feature=exercises --set port=exercise_repo
-step spellbook new migration --set name=create_exercises --set timestamp=20261127000100
-step spellbook new usecase --set feature=exercises --set usecase=list_exercises --set port=exercise_repo
-step spellbook new usecase --set feature=exercises --set usecase=create_exercise --set port=exercise_repo
-step spellbook new use-clock --set feature=exercises --set usecase=create_exercise
-step spellbook new page --set feature=exercises --set page=exercises_index --set title=Exercises
-step spellbook new component --set feature=exercises --set component=exercise_row --set element=tr
-step spellbook new endpoint --set feature=exercises --set method=get --set path=/exercises --set handler=show_exercises
-step spellbook new endpoint --set feature=exercises --set method=post --set path=/exercises --set handler=add_exercise
+step spellbook new crud --set feature=exercises --set model=exercise --set plural=exercises \
+  --set fields="name:text,muscle_group:text?,notes:text?" --set timestamp=20261127000100
+
+# Step 2: workouts, and the page of one workout from the granular generators (which keeps them
+# exercised).
+step spellbook new feature --set feature=workouts
+step spellbook new crud --set feature=workouts --set model=workout --set plural=workouts \
+  --set fields="performed_on:date,started_at:datetime?,notes:text?" --set timestamp=20261127000200
+step spellbook new usecase --set feature=workouts --set usecase=get_workout --set port=workout_repo
+step spellbook new endpoint --set feature=workouts --set method=get --set "path=/workouts/{id}" --set handler=show_workout
+step spellbook new page --set feature=workouts --set page=workout_show --set title=Workout
+
+# Step 3: sets, a second model in the workouts feature, pointing at a workout and an exercise.
+step spellbook new crud --set feature=workouts --set model=set --set plural=sets \
+  --set fields="workout:ref:workouts,exercise:ref:exercises,reps:int,weight_kg:float,rpe:float?" \
+  --set timestamp=20261127000300
+
+# Step 4: body weight (served at /bodyweight), two fields added later, and its trend as a chart.
+step spellbook new feature --set feature=bodyweight
+step spellbook new crud --set feature=bodyweight --set model=weigh_in --set plural=bodyweight \
+  --set fields="measured_on:date,kg:float" --set timestamp=20261127000400
+step spellbook new add-field --set feature=bodyweight --set model=weigh_in --set plural=bodyweight \
+  --set fields="note:text?,fasted:bool" --set timestamp=20261127000500
+step spellbook new chart --set feature=bodyweight --set chart=weight_trend --set series=kg
+step spellbook new usecase --set feature=bodyweight --set usecase=weight_series --set port=weigh_in_repo
+step spellbook new endpoint --set feature=bodyweight --set method=get --set path=/bodyweight/trend --set handler=show_weight_trend
+step spellbook new page --set feature=bodyweight --set page=bodyweight_trend --set "title=Weight trend"
 
 if [ "$mode" = "--raw" ]; then
   replace_example
@@ -71,8 +88,9 @@ if [ "$mode" = "--raw" ]; then
   exit 0
 fi
 
-# The holes, filled by hand: the domain type, the port's methods, the SQL, the use cases, the
-# page and the row, the handlers and their tests.
+# The holes, filled by hand: each model's invariants (an exercise's name is unique to its
+# person), the home page's tagline, and the workout page and the weight trend (their use cases,
+# handlers and pages).
 step patch -p1 --quiet --input "$pack/scripts/exercises.patch"
 step spellbook sync
 step cargo fmt

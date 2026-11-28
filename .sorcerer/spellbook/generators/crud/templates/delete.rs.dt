@@ -1,0 +1,33 @@
+//! Removes one of a person's {= plural|words =}.
+
+use crate::features::accounts::domain::user::UserId;
+use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =}Id;
+use crate::features::{= feature_ =}::ports::{= model_ =}_repo::{= Model =}Repo;
+use crate::shared::repo::RepoError;
+
+#[derive(Debug, thiserror::Error)]
+pub enum Delete{= Model =}Error {
+    /// The person has no {= model|words =} with this id (it may be another person's).
+    #[error("not found")]
+    NotFound,
+    #[error(transparent)]
+    Repo(#[from] RepoError),
+}
+
+/// Removes `user`'s {= model|words =} `id`; another person's id is `NotFound` and removes
+/// nothing.
+pub async fn delete_{= model_ =}(
+    {= model_ =}_repo: &dyn {= Model =}Repo,
+    user: &UserId,
+    id: {= Model =}Id,
+) -> Result<(), Delete{= Model =}Error> {
+    if {= model_ =}_repo.delete(user, id).await? {
+        Ok(())
+    } else {
+        Err(Delete{= Model =}Error::NotFound)
+    }
+}
+
+#[cfg(test)]
+#[path = "delete_{= model_ =}_test.rs"]
+mod tests;

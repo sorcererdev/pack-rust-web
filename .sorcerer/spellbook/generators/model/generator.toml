@@ -1,0 +1,86 @@
+name        = "Model"
+summary     = "A record a person owns: its domain type, its repository port, the SQLite adapter, the migration and their tests"
+description = "From a list of fields (name:kind, ? when it may be empty): domain/MODEL.rs (the id, the struct, its input, new/update that refuse an empty required text, label, and an `invariants` hole for the other rules), ports/MODEL_repo.rs (list, get, insert, update, delete, each for one user), adapters/sqlite_MODEL_repo.rs with its tests and a `sample` row for other tests, and migrations/TIMESTAMP_create_PLURAL.sql. AppState gains the repository. A reference, `exercise:ref:exercises`, is a field `exercise_id: ExerciseId` and a column that REFERENCES exercises (id): its target is both the table and the feature folder that holds the model named like the field (ExerciseId comes from crate::features::exercises::domain::exercise). When that does not hold, the build fails on the import, which names the path. `spellbook new crud` uses this, then `form`, and adds the use cases, routes and pages."
+language    = "rust"
+examples    = ["spellbook new model --set feature=workouts --set model=workout --set plural=workouts --set fields=\"performed_on:date,notes:text?\""]
+
+[inputs.feature]
+type   = "enum"
+one_of = "features"
+prompt = "The feature it belongs to"
+
+[inputs.model]
+type   = "ident"
+prompt = "The model, a singular noun in snake_case (workout, weigh_in)"
+
+[inputs.plural]
+type   = "ident"
+prompt = "Its plural, the table's name (workouts, weigh_ins)"
+
+[inputs.fields]
+type    = "list"
+item    = "{name}:{kind}:{target?}"
+keys_of = { kind = "kinds" }
+prompt  = "The fields, name:kind with ? when it may be empty, a reference as name:ref:<plural> (performed_on:date,notes:text?,exercise:ref:exercises)"
+
+[query.features]
+glob  = "src/features/*/adapters"
+value = "parent folder"
+
+[derive]
+Model    = "{= model|pascal =}"
+model_   = "{= model|snake =}"
+plural_  = "{= plural|snake =}"
+feature_ = "{= feature|snake =}"
+dir      = "src/features/{= feature|snake =}"
+repo     = "crate::features::{= feature|snake =}::ports::{= model|snake =}_repo::{= model|pascal =}Repo"
+adapter  = "crate::features::{= feature|snake =}::adapters::sqlite_{= model|snake =}_repo::Sqlite{= model|pascal =}Repo"
+
+[[edits]]
+create   = "{= dir =}/domain/{= model_ =}.rs"
+template = "domain.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/domain/{= model_ =}_test.rs"
+template = "domain_test.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/ports/{= model_ =}_repo.rs"
+template = "repo.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/adapters/sqlite_{= model_ =}_repo.rs"
+template = "sqlite_repo.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/adapters/sqlite_{= model_ =}_repo_test.rs"
+template = "sqlite_repo_test.rs.dt"
+
+[[edits]]
+create   = "migrations/{= timestamp =}_create_{= plural_ =}.sql"
+template = "migration.sql.dt"
+
+# AppState keeps the repository; state() builds its adapter over the pool (as `adapter` does).
+[[edits]]
+insert = "src/app.rs"
+at     = "end of imports"
+text   = "use {= repo =};"
+unless = { matches = "^use {= repo =};" }
+
+[[edits]]
+insert = "src/app.rs"
+at     = "end of imports"
+text   = "use {= adapter =};"
+unless = { matches = "^use {= adapter =};" }
+
+[[edits]]
+insert = "src/app.rs"
+at     = "end of class AppState"
+text   = "pub {= model_ =}_repo: Arc<dyn {= Model =}Repo>,"
+unless = { matches = "^\\s*pub {= model_ =}_repo: Arc<dyn {= Model =}Repo>," }
+
+[[edits]]
+insert = "src/app.rs"
+at     = "end of call AppState in state"
+text   = "{= model_ =}_repo: Arc::new(Sqlite{= Model =}Repo::new(pool.clone()))"
+unless = { matches = "^\\s*{= model_ =}_repo: Arc::new\\(Sqlite{= Model =}Repo::new" }

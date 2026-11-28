@@ -1,0 +1,193 @@
+//! {= plural|sentence =} in SQLite: the `{= plural_ =}` table, every statement scoped by
+//! `user_id`.
+
+use async_trait::async_trait;
+use sqlx::{AssertSqlSafe, SqlitePool};
+use time::OffsetDateTime;
+
+use crate::features::accounts::domain::user::UserId;
+use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =};
+use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =}Id;
+{= for f in fields =}
+{= if f.kind == "ref" and f.target =}
+use crate::features::{= f.target =}::domain::{= f.name =}::{= f.name|pascal =}Id;
+{= end =}
+{= end =}
+use crate::features::{= feature_ =}::ports::{= model_ =}_repo::{= Model =}Repo;
+use crate::shared::repo::RepoError;
+
+pub struct Sqlite{= Model =}Repo {
+    pool: SqlitePool,
+}
+
+impl Sqlite{= Model =}Repo {
+    pub fn new(pool: SqlitePool) -> Sqlite{= Model =}Repo {
+        Sqlite{= Model =}Repo { pool }
+    }
+}
+
+/// The columns every SELECT reads. The fields' names are quoted, so a field may be named like
+/// an SQL word (`group`, `order`). The SELECTs are built from it and other constants only, never
+/// from what a person typed, which is why they may be `AssertSqlSafe`.
+const COLUMNS: &str = r#"
+    id,
+    user_id,
+    {= for f in fields =}
+    "{= f.name =}{= kinds[f.kind].suffix =}",
+    {= end =}
+    -- columns
+    created_at,
+    updated_at"#;
+
+/// A `{= plural_ =}` row as stored.
+#[derive(sqlx::FromRow)]
+struct Stored{= Model =} {
+    id: {= Model =}Id,
+    user_id: UserId,
+    {= for f in fields =}
+    {= f.name =}{= kinds[f.kind].suffix =}: {= if f.optional =}Option<{= end =}{= if f.kind == "ref" =}{= f.name|pascal =}Id{= else =}{= kinds[f.kind].rust =}{= end =}{= if f.optional =}>{= end =},
+    {= end =}
+    created_at: OffsetDateTime,
+    updated_at: OffsetDateTime,
+}
+
+impl From<Stored{= Model =}> for {= Model =} {
+    fn from(row: Stored{= Model =}) -> {= Model =} {
+        {= Model =} {
+            id: row.id,
+            user_id: row.user_id,
+            {= for f in fields =}
+            {= f.name =}{= kinds[f.kind].suffix =}: row.{= f.name =}{= kinds[f.kind].suffix =},
+            {= end =}
+            // fields
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+        }
+    }
+}
+
+#[async_trait]
+impl {= Model =}Repo for Sqlite{= Model =}Repo {
+    async fn list(
+        &self,
+        user: &UserId,
+        limit: u32,
+        offset: u32,
+    ) -> Result<Vec<{= Model =}>, RepoError> {
+        let sql = format!(
+            "SELECT {COLUMNS} FROM {= plural_ =} WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?"
+        );
+        let rows = sqlx::query_as::<_, Stored{= Model =}>(AssertSqlSafe(sql))
+            .bind(user)
+            .bind(limit)
+            .bind(offset)
+            .fetch_all(&self.pool)
+            .await?;
+        Ok(rows.into_iter().map({= Model =}::from).collect())
+    }
+
+    async fn get(&self, user: &UserId, id: {= Model =}Id) -> Result<Option<{= Model =}>, RepoError> {
+        let sql = format!("SELECT {COLUMNS} FROM {= plural_ =} WHERE user_id = ? AND id = ?");
+        let row = sqlx::query_as::<_, Stored{= Model =}>(AssertSqlSafe(sql))
+            .bind(user)
+            .bind(id)
+            .fetch_optional(&self.pool)
+            .await?;
+        Ok(row.map({= Model =}::from))
+    }
+
+    async fn insert(&self, user: &UserId, {= model_ =}: &{= Model =}) -> Result<(), RepoError> {
+        sqlx::query(
+            r#"INSERT INTO {= plural_ =} (
+                id,
+                user_id,
+                {= for f in fields =}
+                "{= f.name =}{= kinds[f.kind].suffix =}",
+                {= end =}
+                -- insert columns
+                created_at,
+                updated_at
+            ) VALUES (
+                ?,
+                ?,
+                {= for f in fields =}
+                ?,
+                {= end =}
+                -- insert values
+                ?,
+                ?
+            )"#,
+        )
+        .bind({= model_ =}.id)
+        .bind(user)
+        {= for f in fields =}
+        .bind({= if f.kind == "text" =}&{= end =}{= model_ =}.{= f.name =}{= kinds[f.kind].suffix =})
+        {= end =}
+        // insert binds
+        .bind({= model_ =}.created_at)
+        .bind({= model_ =}.updated_at)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    async fn update(&self, user: &UserId, {= model_ =}: &{= Model =}) -> Result<bool, RepoError> {
+        let done = sqlx::query(
+            r#"UPDATE {= plural_ =} SET
+                {= for f in fields =}
+                "{= f.name =}{= kinds[f.kind].suffix =}" = ?,
+                {= end =}
+                -- update columns
+                updated_at = ?
+            WHERE user_id = ? AND id = ?"#,
+        )
+        {= for f in fields =}
+        .bind({= if f.kind == "text" =}&{= end =}{= model_ =}.{= f.name =}{= kinds[f.kind].suffix =})
+        {= end =}
+        // update binds
+        .bind({= model_ =}.updated_at)
+        .bind(user)
+        .bind({= model_ =}.id)
+        .execute(&self.pool)
+        .await?;
+        Ok(done.rows_affected() == 1)
+    }
+
+    async fn delete(&self, user: &UserId, id: {= Model =}Id) -> Result<bool, RepoError> {
+        let done = sqlx::query("DELETE FROM {= plural_ =} WHERE user_id = ? AND id = ?")
+            .bind(user)
+            .bind(id)
+            .execute(&self.pool)
+            .await?;
+        Ok(done.rows_affected() == 1)
+    }
+}
+
+/// A {= model|words =} of `user`'s, stored, with the sample value of each field (its references
+/// are stored first, each through its own repository's `sample`): the row the tests start from.
+#[cfg(test)]
+pub async fn sample(pool: &SqlitePool, user: &UserId) -> Result<{= Model =}, RepoError> {
+    let now = crate::shared::clock::FixedClock::default().0;
+    let {= model_ =} = {= Model =} {
+        id: {= Model =}Id::new(),
+        user_id: *user,
+        {= for f in fields =}
+        {= if f.kind == "ref" =}
+        {= f.name =}_id: {= if f.optional =}Some({= end =}crate::features::{= f.target =}::adapters::sqlite_{= f.name =}_repo::sample(pool, user).await?.id{= if f.optional =}){= end =},
+        {= else =}
+        {= f.name =}: {= if f.optional =}Some({= end =}{= kinds[f.kind].sample =}{= if f.optional =}){= end =},
+        {= end =}
+        {= end =}
+        // sample fields
+        created_at: now,
+        updated_at: now,
+    };
+    Sqlite{= Model =}Repo::new(pool.clone())
+        .insert(user, &{= model_ =})
+        .await?;
+    Ok({= model_ =})
+}
+
+#[cfg(test)]
+#[path = "sqlite_{= model_ =}_repo_test.rs"]
+mod tests;

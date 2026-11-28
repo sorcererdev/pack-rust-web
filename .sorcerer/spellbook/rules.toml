@@ -161,6 +161,49 @@ match   = { any = [
 message = "This statement reads or changes rows without `user_id`: scope it to the user"
 why     = "A missing `WHERE user_id = ?` shows one person another's data. A table shared by everyone says so with an allow comment."
 
+# ---- Markers: where add-field inserts ----
+
+# The files `model`, `form` and `crud` write carry a comment where each list of fields ends;
+# `add-field` inserts there (.sorcerer/notes/conventions.md lists them). Each branch finds one
+# kind of file by a line only that generator writes, then a marker it lost.
+[rules.markers-kept]
+files    = "src/features/{feature}/**.rs"
+match    = { any = [
+  { kind = "source_file", regex = "fn from_parts\\(", not = { regex = "// fields\\n" } },
+  { kind = "source_file", regex = "fn from_parts\\(", not = { regex = "// input fields\\n" } },
+  { kind = "source_file", regex = "fn from_parts\\(", not = { regex = "// checks\\n" } },
+  { kind = "source_file", regex = "fn an_input\\(\\) ->", not = { regex = "// fields\\n" } },
+  { kind = "source_file", regex = "pub async fn sample\\(", not = { regex = "// fields\\n" } },
+  { kind = "source_file", regex = "pub async fn sample\\(", not = { regex = "-- columns\\n" } },
+  { kind = "source_file", regex = "pub async fn sample\\(", not = { regex = "-- insert columns\\n" } },
+  { kind = "source_file", regex = "pub async fn sample\\(", not = { regex = "-- insert values\\n" } },
+  { kind = "source_file", regex = "pub async fn sample\\(", not = { regex = "// insert binds\\n" } },
+  { kind = "source_file", regex = "pub async fn sample\\(", not = { regex = "-- update columns\\n" } },
+  { kind = "source_file", regex = "pub async fn sample\\(", not = { regex = "// update binds\\n" } },
+  { kind = "source_file", regex = "pub async fn sample\\(", not = { regex = "// sample fields\\n" } },
+  { kind = "source_file", regex = "fn problems\\(form", not = { regex = "// shown\\n" } },
+  { kind = "source_file", regex = "fn problems\\(form", not = { regex = "// pairs\\n" } },
+  { kind = "source_file", regex = "fn problems\\(form", not = { regex = "// problems\\n" } },
+  { kind = "source_file", regex = "fn problems\\(form", not = { regex = "// parsed\\n" } },
+  { kind = "source_file", regex = "fn every_field_that_does_not_read", not = { regex = "// good fields\\n" } },
+  { kind = "source_file", regex = "fn every_field_that_does_not_read", not = { regex = "// bad fields\\n" } },
+  { kind = "source_file", regex = "fn every_field_that_does_not_read", not = { regex = "// fallible\\n" } },
+] }
+severity = "hint"
+message  = "add-field inserts at this file's marker comments, and one is gone: put it back where its list ends (.sorcerer/notes/conventions.md lists them)"
+why      = "Without its marker, `spellbook new add-field` stops on this file: a new field reaches every list of fields only through them."
+
+# The same for the templates: the form row's cells, the row's cells, the index page's headings.
+[rules.markers-kept-in-templates]
+files    = "src/features/{feature}/adapters/**.html"
+match    = { any = [
+  { kind = "document", regex = "import \"shared/components/field.html\"", not = { regex = "<!-- fields end -->" } },
+  { kind = "document", regex = "hx-delete=", not = { regex = "<!-- cells end -->" } },
+  { kind = "document", regex = "_row.html\" %\\}", not = { regex = "<!-- headers end -->" } },
+] }
+severity = "hint"
+message  = "add-field inserts before this template's `<!-- … end -->` comment, and it is gone: put it back where the cells end"
+
 # ---- Files ----
 
 # mod.rs files are spellbook regions: declarations only.

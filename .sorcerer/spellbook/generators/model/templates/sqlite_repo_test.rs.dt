@@ -1,0 +1,77 @@
+use super::*;
+use crate::shared::{db, test};
+
+#[tokio::test]
+async fn a_{= model_ =}_reads_back_changes_and_goes_for_its_user() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let repo = Sqlite{= Model =}Repo::new(pool.clone());
+    let stored = sample(&pool, &user.id).await.unwrap();
+
+    assert_eq!(repo.get(&user.id, stored.id).await.unwrap(), Some(stored.clone()));
+    assert_eq!(repo.list(&user.id, 10, 0).await.unwrap(), vec![stored.clone()]);
+
+    let other = sample(&pool, &user.id).await.unwrap();
+    let changed = {= Model =} {
+        id: stored.id,
+        created_at: stored.created_at,
+        ..other
+    };
+    assert!(repo.update(&user.id, &changed).await.unwrap());
+    assert_eq!(repo.get(&user.id, stored.id).await.unwrap(), Some(changed));
+
+    assert!(repo.delete(&user.id, stored.id).await.unwrap());
+    assert_eq!(repo.get(&user.id, stored.id).await.unwrap(), None);
+}
+
+#[tokio::test]
+async fn another_persons_{= model_ =}_is_out_of_reach() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let repo = Sqlite{= Model =}Repo::new(pool.clone());
+    let stored = sample(&pool, &user.id).await.unwrap();
+    let stranger = UserId::new();
+    let changed = {= Model =} {
+        updated_at: stored.updated_at + time::Duration::hours(1),
+        ..stored.clone()
+    };
+
+    assert_eq!(repo.get(&stranger, stored.id).await.unwrap(), None);
+    assert_eq!(repo.list(&stranger, 10, 0).await.unwrap(), vec![]);
+    assert!(!repo.update(&stranger, &changed).await.unwrap());
+    assert!(!repo.delete(&stranger, stored.id).await.unwrap());
+    assert_eq!(repo.get(&user.id, stored.id).await.unwrap(), Some(stored));
+}
+
+#[tokio::test]
+async fn the_list_is_newest_first_a_page_at_a_time() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let repo = Sqlite{= Model =}Repo::new(pool.clone());
+    let first = sample(&pool, &user.id).await.unwrap();
+    let second = sample(&pool, &user.id).await.unwrap();
+
+    assert_eq!(repo.list(&user.id, 1, 0).await.unwrap(), vec![second]);
+    assert_eq!(repo.list(&user.id, 1, 1).await.unwrap(), vec![first]);
+}
+{= for f in fields =}
+{= if f.kind == "ref" and not f.optional and f.target =}
+
+/// Foreign keys are on: a {= model|words =} cannot point at a {= f.name|words =} that is not stored.
+#[tokio::test]
+async fn a_{= model_ =}_needs_a_stored_{= f.name =}() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let stored = sample(&pool, &user.id).await.unwrap();
+    let orphan = {= Model =} {
+        id: {= Model =}Id::new(),
+        {= f.name =}_id: {= f.name|pascal =}Id::new(),
+        ..stored
+    };
+
+    let inserted = Sqlite{= Model =}Repo::new(pool).insert(&user.id, &orphan).await;
+
+    assert!(inserted.is_err(), "{inserted:?}");
+}
+{= end =}
+{= end =}

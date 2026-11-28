@@ -32,7 +32,7 @@ a rev. It needs spellbook 0.5. 0.5.0 is not released yet: until it is, install s
 git (needs a C compiler; grammars are fetched and compiled the first time they are used):
 
 ```sh
-cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 7ded82b sorcerer-spellbook
+cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 1fc982a sorcerer-spellbook
 ```
 
 ## Walkthrough

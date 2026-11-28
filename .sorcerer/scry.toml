@@ -60,3 +60,7 @@ text = "A repository method is one read or one write (taste); the use case compo
 [[rule]]
 id   = "al-elements"
 text = "UI is alder-ui elements with real controls inside (<al-button><button>) and a label on every input (taste)."
+
+[[rule]]
+id   = "markers-kept"
+text = "The marker comments in a model's files (`// fields`, `-- columns`, `<!-- cells end -->` and the rest in conventions.md) stay where each list of fields ends (taste): `spellbook new add-field` inserts there."
