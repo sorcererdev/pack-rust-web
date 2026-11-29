@@ -1,0 +1,14 @@
+{# One task as a table row, with the buttons that edit it in place and delete it. A component: it never extends the layout. #}
+<tr id="task-{{ task.id }}">
+  <td>{{ options.project.label_of(task.project_id) }}</td>
+  <td>{{ crate::shared::cell::text(task.title) }}</td>
+  <td>{{ crate::shared::cell::text(task.due_on) }}</td>
+  <td>{{ crate::shared::cell::text(task.hours) }}</td>
+  <td>{{ crate::shared::cell::text(task.notes) }}</td>
+  <td>{{ crate::shared::cell::text(task.done) }}</td>
+  <!-- cells end -->
+  <td>
+    <al-button variant="outline"><button hx-get="/tasks/{{ task.id }}/edit" hx-target="closest tr" hx-swap="outerHTML">Edit</button></al-button>
+    <al-button variant="destructive"><button hx-delete="/tasks/{{ task.id }}" hx-confirm="Delete this task?" hx-target="closest tr" hx-swap="delete">Delete</button></al-button>
+  </td>
+</tr>

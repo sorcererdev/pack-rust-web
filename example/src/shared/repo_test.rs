@@ -2,8 +2,7 @@ use super::*;
 
 #[test]
 fn the_columns_of_a_unique_index_are_read_without_their_table() {
-    let columns =
-        conflicting_columns("UNIQUE constraint failed: exercises.user_id, exercises.name");
+    let columns = conflicting_columns("UNIQUE constraint failed: projects.user_id, projects.name");
 
     assert_eq!(columns, ["user_id", "name"]);
 }

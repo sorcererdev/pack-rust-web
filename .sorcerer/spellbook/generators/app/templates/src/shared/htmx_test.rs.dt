@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn a_path_on_this_site_is_followed() {
     assert_eq!(local_path("/ok"), Some("/ok"));
-    assert_eq!(local_path("/workouts/7?page=2"), Some("/workouts/7?page=2"));
+    assert_eq!(local_path("/projects/7?page=2"), Some("/projects/7?page=2"));
 }
 
 #[test]
@@ -31,8 +31,8 @@ fn an_empty_path_or_a_control_character_is_refused() {
 
 #[test]
 fn a_redirect_without_htmx_is_a_see_other_to_the_path() {
-    let response = redirect(HxRequest::FullPage, "/sets");
+    let response = redirect(HxRequest::FullPage, "/tasks");
 
     assert_eq!(response.status(), StatusCode::SEE_OTHER);
-    assert_eq!(response.headers()[header::LOCATION], "/sets");
+    assert_eq!(response.headers()[header::LOCATION], "/tasks");
 }

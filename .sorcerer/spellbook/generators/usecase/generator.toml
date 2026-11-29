@@ -2,21 +2,25 @@ name        = "Use case"
 summary     = "One command or query: a pub async fn taking its port, the user and its input, with a red test"
 description = "usecases/NAME.rs: its Input, its Error (Invalid, Repo), and `pub async fn NAME(port, user, input)` whose body is a hole; NAME_test.rs calls it with the port's SQLite adapter on an in-memory database and stays red until the body is written. Another port is one parameter: `spellbook new use-port`; the time is `spellbook new use-clock`."
 language    = "rust"
-examples    = ["spellbook new usecase --set feature=exercises --set usecase=list_exercises --set port=exercise_repo"]
+examples    = ["spellbook new usecase --set feature=projects --set usecase=list_projects --set port=project_repo"]
 
 [inputs.feature]
-type   = "enum"
-one_of = "features"
-prompt = "The feature it belongs to"
+type      = "enum"
+one_of    = "features"
+label     = "Feature"
+help      = "The feature it belongs to, such as projects."
+allow_new = true
 
 [inputs.usecase]
-type   = "ident"
-prompt = "The use case, a verb phrase (create_exercise, list_exercises)"
+type  = "ident"
+label = "Use case"
+help  = "A verb phrase naming it, such as create_project or list_tasks."
 
 [inputs.port]
 type   = "enum"
 one_of = "ports"
-prompt = "The port it reads or writes through (one of the feature's ports/)"
+label  = "Port"
+help   = "The port it reads or writes through, one of the feature's ports, such as project_repo."
 
 [query.features]
 glob  = "src/features/*/adapters"

@@ -16,7 +16,7 @@
 {% endif %}
 {% endmacro %}
 
-{# The controls of a form row (a crud's add and edit forms). Each belongs to the form element whose id is form_id, wherever it sits in the row: {% call field::control("set-new-form", "reps", "Reps", "number", form.reps, errors) %}. kind is an <input type>, or "decimal" for a number with a fractional part. #}
+{# The controls of a form row (a crud's add and edit forms). Each belongs to the form element whose id is form_id, wherever it sits in the row: {% call field::control("set-new-form", "points", "Reps", "number", form.reps, errors) %}. kind is an <input type>, or "decimal" for a number with a fractional part. #}
 {% macro control(form_id, name, label, kind, value, errors) %}
 <al-input label="{{ label }}">
   <label>{{ label }}

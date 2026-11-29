@@ -164,8 +164,8 @@ impl {= Model =}FormRow {
     /// This form sending the person back to `path` after an add (a hidden `return_to`), rather
     /// than to the list: the page that hosts it.
     ///
-    /// Example: `to_add("/sets", options).returning_to("/workouts/7")` adds a set, then shows
-    /// `/workouts/7` again.
+    /// Example: `to_add("/tasks", options).returning_to("/projects/7")` adds a task, then shows
+    /// `/projects/7` again.
     pub fn returning_to(self, path: &str) -> {= Model =}FormRow {
         let form = {= Model =}Form {
             return_to: path.to_string(),
@@ -178,8 +178,8 @@ impl {= Model =}FormRow {
     /// (its `return_to` passes `htmx::local_path`), it keeps `sent`'s references and goes back
     /// to that page again; otherwise it stays blank.
     ///
-    /// Example: a set added from `/workouts/7` gives a form with the same workout and exercise,
-    /// returning to `/workouts/7`; one whose `return_to` is `//evil.example` gives a blank form.
+    /// Example: a task added from `/projects/7` gives a form with the same project,
+    /// returning to `/projects/7`; one whose `return_to` is `//evil.example` gives a blank form.
     pub fn after_adding(self, sent: &{= Model =}Form) -> {= Model =}FormRow {
         match htmx::local_path(&sent.return_to) {
             Some(path) => self.prefilled(sent.with_references_only()).returning_to(path),

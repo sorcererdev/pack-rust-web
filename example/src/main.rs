@@ -5,10 +5,10 @@ use std::sync::Arc;
 use anyhow::Context;
 use tracing_subscriber::EnvFilter;
 
-use tracker::app;
-use tracker::shared::clock::SystemClock;
-use tracker::shared::config::Config;
-use tracker::shared::{db, sessions};
+use todo::app;
+use todo::shared::clock::SystemClock;
+use todo::shared::config::Config;
+use todo::shared::{db, sessions};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {

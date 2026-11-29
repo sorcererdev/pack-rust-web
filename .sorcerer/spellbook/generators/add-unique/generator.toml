@@ -2,25 +2,29 @@ name        = "Add unique"
 summary     = "Makes a field of a crud model unique to each person: the unique index, the field in UNIQUE, and its tests"
 description = "For a model `spellbook new crud` wrote: migrations/TIMESTAMP_PLURAL_FIELD_unique.sql (a unique index on (user_id, FIELD)), FIELD added to the domain's `UNIQUE` (at its `// unique fields` marker), and two tests in create_MODEL_test.rs: the same value twice for one person gets \"Already taken\" on the field, and the same value for two people is fine. create_MODEL and update_MODEL already turn the index's conflict into that message. The index cannot be made while two of a person's rows share a value: the app then fails at start-up, naming the index; change those rows first. A model made before `UNIQUE` existed stops on the missing marker. Making a field unique when the model is made is `name:text:unique` in crud's fields."
 language    = "rust"
-examples    = ["spellbook new add-unique --set feature=exercises --set model=exercise --set plural=exercises --set field=name"]
+examples    = ["spellbook new add-unique --set feature=projects --set model=project --set plural=projects --set field=name"]
 
 [inputs.feature]
 type   = "enum"
 one_of = "features"
-prompt = "The feature the model belongs to"
+label  = "Feature"
+help   = "The feature the model belongs to, such as projects."
 
 [inputs.model]
 type   = "enum"
 one_of = "models"
-prompt = "The model (one crud wrote)"
+label  = "Model"
+help   = "A model crud wrote, such as project."
 
 [inputs.plural]
-type   = "ident"
-prompt = "Its plural, as crud was given it: the table (exercises, weigh_ins)"
+type  = "ident"
+label = "Plural"
+help  = "The plural crud was given, which is the table's name, such as projects."
 
 [inputs.field]
-type   = "ident"
-prompt = "The field no two of a person's rows may share (name); not a reference"
+type  = "ident"
+label = "Field"
+help  = "The field no two of a person's rows may share, such as name; not a reference."
 
 [query.features]
 glob  = "src/features/*/adapters"

@@ -7,7 +7,7 @@ async fn the_home_page_names_the_app() {
     let response = app.get("/").await;
 
     assert_eq!(response.status, 200);
-    assert!(response.body.contains("Lift"), "{}", response.body);
+    assert!(response.body.contains("Todo"), "{}", response.body);
 }
 
 #[tokio::test]

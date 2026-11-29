@@ -2,30 +2,35 @@ name        = "Add a port and use it"
 summary     = "A new port for the feature, its SQLite adapter wired into AppState, taken by a use case"
 description = "The port generator's trait, the adapter generator's SQLite implementation and AppState wiring, then use-port on the use case, in one plan. The fix the usecases-use-ports rule offers second."
 language    = "rust"
-examples    = ["spellbook new add-port --set feature=exercises --set usecase=create_exercise --set port=exercise_repo"]
+examples    = ["spellbook new add-port --set feature=projects --set usecase=create_project --set port=project_repo"]
 
 [inputs.feature]
 type   = "enum"
 one_of = "features"
-prompt = "The feature it belongs to"
+label  = "Feature"
+help   = "The feature it belongs to, such as projects."
 
 [inputs.usecase]
-type   = "ident"
-prompt = "The use case (its module's name)"
+type  = "ident"
+label = "Use case"
+help  = "The use case that takes it, by its module's name, such as list_projects."
 
 [inputs.port]
-type   = "ident"
-prompt = "The new port (exercise_repo, email_sender)"
+type  = "ident"
+label = "New port"
+help  = "The new port's name, such as project_repo or email_sender."
 
 [inputs.method]
 type     = "ident"
 optional = true
-prompt   = "Its first method, named for what it answers or does (leave empty to name it later: the port, the adapter and its test each get a hole to rename)"
+label    = "Method"
+help     = "Its first method, named for what it answers or does, such as list_projects; leave it empty to name it later."
 
 [inputs.returns]
 type     = "text"
 optional = true
-prompt   = "What that method returns, as Rust writes it (Vec<Exercise>; leave empty to fill it in later)"
+label    = "Returns"
+help     = "What that method returns, as Rust writes it, such as Vec<Project>; leave it empty to fill it in later."
 
 [query.features]
 glob  = "src/features/*/adapters"

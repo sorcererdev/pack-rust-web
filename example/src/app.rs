@@ -13,14 +13,12 @@ use tower_sessions_sqlx_store::SqliteStore;
 
 use crate::features::accounts::adapters::sqlite_user_repo::SqliteUserRepo;
 use crate::features::accounts::ports::user_repo::UserRepo;
-use crate::features::bodyweight::adapters::sqlite_weigh_in_repo::SqliteWeighInRepo;
-use crate::features::bodyweight::ports::weigh_in_repo::WeighInRepo;
-use crate::features::exercises::adapters::sqlite_exercise_repo::SqliteExerciseRepo;
-use crate::features::exercises::ports::exercise_repo::ExerciseRepo;
-use crate::features::workouts::adapters::sqlite_set_repo::SqliteSetRepo;
-use crate::features::workouts::adapters::sqlite_workout_repo::SqliteWorkoutRepo;
-use crate::features::workouts::ports::set_repo::SetRepo;
-use crate::features::workouts::ports::workout_repo::WorkoutRepo;
+use crate::features::projects::adapters::sqlite_milestone_repo::SqliteMilestoneRepo;
+use crate::features::projects::adapters::sqlite_project_repo::SqliteProjectRepo;
+use crate::features::projects::ports::milestone_repo::MilestoneRepo;
+use crate::features::projects::ports::project_repo::ProjectRepo;
+use crate::features::tasks::adapters::sqlite_task_repo::SqliteTaskRepo;
+use crate::features::tasks::ports::task_repo::TaskRepo;
 use crate::shared::clock::Clock;
 use crate::shared::csrf;
 use crate::shared::pages::home;
@@ -32,10 +30,9 @@ use crate::shared::pages::not_found;
 pub struct AppState {
     pub clock: Arc<dyn Clock>,
     pub users: Arc<dyn UserRepo>,
-    pub exercise_repo: Arc<dyn ExerciseRepo>,
-    pub workout_repo: Arc<dyn WorkoutRepo>,
-    pub set_repo: Arc<dyn SetRepo>,
-    pub weigh_in_repo: Arc<dyn WeighInRepo>,
+    pub project_repo: Arc<dyn ProjectRepo>,
+    pub task_repo: Arc<dyn TaskRepo>,
+    pub milestone_repo: Arc<dyn MilestoneRepo>,
 }
 
 /// The state the server runs with: each port gets its SQLite adapter over the one pool.
@@ -43,10 +40,9 @@ pub fn state(pool: &SqlitePool, clock: Arc<dyn Clock>) -> AppState {
     AppState {
         clock,
         users: Arc::new(SqliteUserRepo::new(pool.clone())),
-        exercise_repo: Arc::new(SqliteExerciseRepo::new(pool.clone())),
-        workout_repo: Arc::new(SqliteWorkoutRepo::new(pool.clone())),
-        set_repo: Arc::new(SqliteSetRepo::new(pool.clone())),
-        weigh_in_repo: Arc::new(SqliteWeighInRepo::new(pool.clone())),
+        project_repo: Arc::new(SqliteProjectRepo::new(pool.clone())),
+        task_repo: Arc::new(SqliteTaskRepo::new(pool.clone())),
+        milestone_repo: Arc::new(SqliteMilestoneRepo::new(pool.clone())),
     }
 }
 
@@ -58,9 +54,8 @@ pub fn build(state: AppState, sessions: SessionManagerLayer<SqliteStore>) -> Rou
     Router::new()
         // spellbook:region routes (from src/features/*/mod.rs; edit .sorcerer/spellbook/regions.toml, not this block)
         .merge(crate::features::accounts::adapters::routes::routes())
-        .merge(crate::features::bodyweight::adapters::routes::routes())
-        .merge(crate::features::exercises::adapters::routes::routes())
-        .merge(crate::features::workouts::adapters::routes::routes())
+        .merge(crate::features::projects::adapters::routes::routes())
+        .merge(crate::features::tasks::adapters::routes::routes())
         // spellbook:end routes
         .route("/", get(home::show))
         .nest_service("/static", ServeDir::new("static"))

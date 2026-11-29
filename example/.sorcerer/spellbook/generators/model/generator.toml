@@ -1,27 +1,43 @@
 name        = "Model"
 summary     = "A record a person owns: its domain type, its repository port, the SQLite adapter, the migration and their tests"
-description = "From a list of fields (name:kind, ? when it may be empty, name:kind:unique when no two of a person's rows may share it): domain/MODEL.rs (the id, the struct, its input, new/update that refuse an empty required text, label, and an `invariants` hole for the other rules), ports/MODEL_repo.rs (list, get, insert, update, delete, each for one user), adapters/sqlite_MODEL_repo.rs with its tests and a `sample` row for other tests, and migrations/TIMESTAMP_create_PLURAL.sql, with a unique index on (user_id, field) for each unique field, which the domain lists in `UNIQUE`. AppState gains the repository. A reference, `exercise:ref:exercises`, is a field `exercise_id: ExerciseId` and a column that REFERENCES exercises (id): the table it names is also the feature folder that holds the model named like the field (ExerciseId comes from crate::features::exercises::domain::exercise). When that does not hold, the build fails on the import, which names the path. `spellbook new crud` uses this, then `form`, and adds the use cases, routes and pages."
+description = "From a list of fields (name:kind, ? when it may be empty, name:kind:unique when no two of a person's rows may share it): domain/MODEL.rs (the id, the struct, its input, new/update that refuse an empty required text, label, and an `invariants` hole for the other rules), ports/MODEL_repo.rs (list, get, insert, update, delete, each for one user), adapters/sqlite_MODEL_repo.rs with its tests and a `sample` row for other tests, and migrations/TIMESTAMP_create_PLURAL.sql, with a unique index on (user_id, field) for each unique field, which the domain lists in `UNIQUE`. AppState gains the repository. A reference, `project:ref:projects`, is a field `project_id: ProjectId` and a column that REFERENCES projects (id): the table it names is also the feature folder that holds the model named like the field (ProjectId comes from crate::features::projects::domain::project). When that does not hold, the build fails on the import, which names the path. `spellbook new crud` uses this, then `form`, and adds the use cases, routes and pages."
 language    = "rust"
-examples    = ["spellbook new model --set feature=workouts --set model=workout --set plural=workouts --set fields=\"performed_on:date,notes:text?\""]
+examples    = ["spellbook new model --set feature=tasks --set model=task --set plural=tasks --set fields=\"due_on:date,notes:text?\""]
 
 [inputs.feature]
-type   = "enum"
-one_of = "features"
-prompt = "The feature it belongs to"
+type      = "enum"
+one_of    = "features"
+label     = "Feature"
+help      = "The feature it belongs to, such as projects; a new name makes the feature."
+allow_new = true
 
 [inputs.model]
-type   = "ident"
-prompt = "The model, a singular noun in snake_case (workout, weigh_in)"
+type  = "ident"
+label = "Model"
+help  = "A singular noun in snake_case, such as project or task."
 
 [inputs.plural]
-type   = "ident"
-prompt = "Its plural, the table's name (workouts, weigh_ins)"
+type    = "ident"
+label   = "Plural"
+help    = "The plural, which is the table's name, such as projects."
+default = "{= model|plural =}"
 
 [inputs.fields]
 type    = "list"
 item    = "{name}:{kind}:{extra?}"
 keys_of = { kind = "kinds" }
-prompt  = "The fields, name:kind with ? when it may be empty, name:kind:unique when no two of a person's may share it, a reference as name:ref:<plural>; names in snake_case, not a Rust keyword (performed_on:date,notes:text?,exercise:ref:exercises)"
+label   = "Fields"
+help    = "One line of name:kind, with ? when it may be empty and name:ref:<plural> for a reference, such as title:text,due_on:date,project:ref:projects."
+
+[inputs.fields.parts.kind]
+label = "Kind"
+help  = "What the field holds: text, int, float, bool, date, datetime or ref."
+
+[inputs.fields.parts.extra]
+label      = "Extra"
+help       = "unique, or for a ref the table it points to"
+suggest    = ["unique", "query:features"]
+must_exist = { query = "features", made_by = "crud", when = { kind = "ref" } }
 
 [query.features]
 glob  = "src/features/*/adapters"
@@ -84,3 +100,10 @@ insert = "src/app.rs"
 at     = "end of call AppState in state"
 text   = "{= model_ =}_repo: Arc::new(Sqlite{= Model =}Repo::new(pool.clone()))"
 unless = { matches = "^\\s*{= model_ =}_repo: Arc::new\\(Sqlite{= Model =}Repo::new" }
+
+# A feature that is not there yet is made first, so the edits below may insert into its files.
+[[uses]]
+generator = "feature"
+with      = { feature = "{= feature =}" }
+unless    = { exists = "src/features/{= feature|snake =}" }
+first     = true

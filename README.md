@@ -28,7 +28,8 @@ spellbook init --pack https://github.com/sorcererdev/pack-rust-web
 
 That clones the pack, copies its `.sorcerer/` into your project and records where it came from
 (the repository and the commit) in `.sorcerer/pack.toml`. Add `@v0.1.0` (a tag or commit) to pin
-a rev. It needs spellbook 0.6.0 or later (the first with list inputs):
+a rev. It needs spellbook 0.9.0 or later (the first whose generators carry `label`, `help`,
+`allow_new`, templated defaults and `must_exist`; an older spellbook refuses the pack):
 
 ```sh
 curl --proto '=https' --tlsv1.2 -LsSf https://github.com/sorcererdev/sorcerer/releases/latest/download/sorcerer-spellbook-installer.sh | sh
@@ -39,61 +40,74 @@ curl --proto '=https' --tlsv1.2 -LsSf https://github.com/sorcererdev/sorcerer/re
 **0. The app.** In an empty folder with the pack copied in:
 
 ```sh
-spellbook new app --set app=tracker --set title=Lift   # prints these next steps when it is done
+spellbook new app --set app=todo --set title=Todo   # prints these next steps when it is done
 cp .env.example .env
 cargo test                 # green: accounts, the cross-origin guard, the harness
 cargo run                  # creates data/dev.db, serves http://127.0.0.1:3000; sign up in the browser
 ```
 
-You have sign-up, log-in and log-out, sessions in SQLite, `CurrentUser`, the layout with alder-ui,
-the home and error pages, and `TestApp` for route tests. Fill the one hole (the home page's
-tagline) and commit. `spellbook check` is clean and `spellbook sync --check` up to date.
+`app` and `title` start from the folder's name (`todo` in a folder called `todo`) and the app's
+name in title case; give them to say otherwise. You have sign-up, log-in and log-out, sessions in
+SQLite, `CurrentUser`, the layout with alder-ui, the home and error pages, and `TestApp` for route
+tests. Fill the one hole (the home page's tagline) and commit. `spellbook check` is clean and
+`spellbook sync --check` up to date.
 
-**1. Exercises: a whole resource from its fields.**
+**1. Projects: a whole resource from its fields.**
 
 ```sh
-spellbook new feature --set feature=exercises
-spellbook new crud    --set feature=exercises --set model=exercise --set plural=exercises \
-                      --set fields="name:text:unique,muscle_group:text?,notes:text?"
+spellbook new crud --set feature=projects --set model=project \
+                   --set fields="name:text:unique,notes:text?"
 ```
+
+`feature` takes a new name: `crud` makes the `projects` feature first, so there is no separate
+`spellbook new feature` step (it is still there for a feature you want empty). `plural` follows the
+model (`projects`); give it for a plural that is not the model and an `s`.
 
 That lands the domain type and its rules, the repository port and its SQLite adapter, the
 migration, the use cases (list a page at a time, create, update, delete, find one to edit, the form's
 choices), five routes, the
 index page with its add form, the row that edits itself in place over htmx, and the tests of all
-of it, and a link to `/exercises` in the nav (a file of `src/shared/layout/links/`, which the
+of it, and a link to `/projects` in the nav (a file of `src/shared/layout/links/`, which the
 nav's `nav` region includes). `name:text:unique` makes the name unique to its person: a unique
-index on `(user_id, "name")` in the migration, `UNIQUE` in the domain file, and a second exercise
+index on `(user_id, "name")` in the migration, `UNIQUE` in the domain file, and a second project
 by the same name gets "Already taken" on the field (422), while another person may use it. The
 one hole is the model's `invariants`: the rules on **one input** beyond "filled in" (a value in a
 range, two fields that must agree). A rule that needs other rows is not one of them: a unique
 field is `:unique`, or `spellbook new add-unique` for a model you have already made. Then `cargo
-test`, and `/exercises` adds, edits and deletes rows.
+test`, and `/projects` adds, edits and deletes rows.
 
 The tests of a model start from one `sample_input()` in its domain file (a `#[cfg(test)]`
 function: every field's sample value, such as `82.5` for a float). The domain test, the
 repository's `sample()` and the form test all use it, so when a rule refuses a sample value you
 change it once.
 
-**2. Workouts, and a page of your own.**
+**2. Tasks: a model that points at another, and a page of your own.**
 
 ```sh
-spellbook new feature  --set feature=workouts
-spellbook new crud     --set feature=workouts --set model=workout --set plural=workouts \
-                       --set fields="performed_on:date,started_at:datetime?,notes:text?"
-spellbook new endpoint --set feature=workouts --set method=get --set "path=/workouts/{id}" \
-                       --set parameters=some --set handler=show_workout
-spellbook new page     --set feature=workouts --set page=workout_show --set title=Workout
+spellbook new feature --set feature=tasks
+spellbook new crud    --set feature=tasks --set model=task \
+                      --set fields="project:ref:projects,title:text,due_on:date,hours:float"
+```
+
+A reference is a `<select>` of the person's own projects, and the use cases refuse any other id
+("Choose one of yours", 422): another person's rows can never be stored. Spellbook checks that
+the table a reference names exists: `owner:ref:people` stops with "`people` does not exist yet: run
+`spellbook new crud` for it first".
+
+```sh
+spellbook new endpoint --set feature=projects --set method=get --set "path=/projects/{id}" \
+                       --set parameters=some --set handler=show_project
+spellbook new page     --set feature=projects --set page=project_show --set title=Project
 ```
 
 The granular generators write what crud does not: here a route and its page, with their holes
-for you to fill. The page needs one workout, which crud already wrote as `find_workout` (the row
+for you to fill. The page needs one project, which crud already wrote as `find_project` (the row
 an edit starts from): the handler calls it and no use case is added for it. A page that shows more
-than the row, say the workout with its sets, gets a query of its own, `spellbook new usecase`
-(`get_workout`, say), which you then give the sets' port with `spellbook new use-port`. The
+than the row, say the project with its tasks, gets a query of its own, `spellbook new usecase`
+(`get_project`, say), which you then give the tasks' port with `spellbook new use-port`. The
 route's test says what it asks for in `parameters`: `none` (the default) is a path such as
-`/bodyweight/trend`, whose test asserts a 200 and a page of HTML; `some` is a path with `{name}`
-parts, whose test asks for `test::fill_path("/workouts/{id}")`: each part becomes a fresh id that
+`/tasks/trend`, whose test asserts a 200 and a page of HTML; `some` is a path with `{name}`
+parts, whose test asks for `test::fill_path("/projects/{id}")`: each part becomes a fresh id that
 no row has, so the test passes on a 404 and fails on a 400 or a 5xx. Add a test that stores a row
 and asks for its own id (the patch does).
 
@@ -105,60 +119,47 @@ missing table. Until spellbook gives each plan a later timestamp than the last, 
 one at a time. `cargo fmt` between steps is fine: the router keeps a `// routes` comment on its own
 line for `crud` and `endpoint` to insert after.
 
-**3. Sets: a second model in a feature, with references.**
+**3. The add-task form on the project page.**
 
 ```sh
-spellbook new crud --set feature=workouts --set model=set --set plural=sets \
-  --set fields="workout:ref:workouts,exercise:ref:exercises,reps:int,weight_kg:float,rpe:float?"
+spellbook new embed-form --set feature=projects --set page=project_show --set model=task \
+                         --set plural=tasks --set fixed=project --set model_feature=tasks
 ```
 
-A reference is a `<select>` of the person's own workouts and exercises, and the use cases refuse
-any other id ("Choose one of yours", 422): another person's rows can never be stored.
-
-**3b. The add-set form on the workout page.**
-
-```sh
-spellbook new embed-form --set feature=workouts --set page=workout_show --set model=set \
-                         --set plural=sets --set fixed=workout
-```
-
-The workout page gets crud's own add-set form: `WorkoutShowPage.set_form`, drawn in a table, and
-`set_form_row(options, workout, here)` in `pages/workout_show.rs`, which fills in the workout and
-sets `return_to` to `here`. The form still posts to `/sets`: a plain post comes back to `here`,
-and over htmx the next blank form keeps the workout and exercise just sent. A `return_to` that is
-not a path on this site (`//evil.example`, `https://…`) is ignored, by `htmx::local_path`. Write
-the handler line yourself, since only the handler knows its options and its own path:
+The project page gets crud's own add-task form: `ProjectShowPage.task_form`, drawn in a table,
+and `task_form_row(options, project, here)` in `pages/project_show.rs`, which fills in the project
+and sets `return_to` to `here`. The form still posts to `/tasks`: a plain post comes back to
+`here`, and over htmx the next blank form keeps the project just sent. A `return_to` that is not a
+path on this site (`//evil.example`, `https://…`) is ignored, by `htmx::local_path`. Write the
+handler line yourself, since only the handler knows its options and its own path:
 
 ```rust
-let options = SetFormOptions::from(set_form_choices(/* the repos */, &user.id).await?);
-let set_form = workout_show::set_form_row(options, id, &format!("/workouts/{id}"));
+let options = TaskFormOptions::from(task_form_choices(/* the repos */, &user.id).await?);
+let task_form = project_show::task_form_row(options, id, &format!("/projects/{id}"));
 ```
 
-A model in another feature takes `--set model_feature=<its feature>`; leave out `fixed` when the
-page supplies nothing.
+A model in the host's own feature needs no `model_feature`; leave out `fixed` when the page
+supplies nothing.
 
-**4. Body weight: fields added later, and a chart.**
+**4. Fields added later, and a chart of the hours planned.**
 
 ```sh
-spellbook new feature   --set feature=bodyweight
-spellbook new crud      --set feature=bodyweight --set model=weigh_in --set plural=bodyweight \
-                        --set fields="measured_on:date,kg:float"
-spellbook new add-field --set feature=bodyweight --set model=weigh_in --set plural=bodyweight \
-                        --set fields="note:text?,fasted:bool"
-spellbook new chart     --set feature=bodyweight --set chart=weight_trend --set series=kg
-spellbook new usecase   --set feature=bodyweight --set usecase=weight_series --set port=weigh_in_repo
-spellbook new endpoint  --set feature=bodyweight --set method=get --set path=/bodyweight/trend --set handler=show_weight_trend
-spellbook new page      --set feature=bodyweight --set page=bodyweight_trend --set "title=Weight trend"
-spellbook new nav-link  --set path=/bodyweight/trend --set "label=Weight trend"
+spellbook new add-field --set feature=tasks --set model=task --set plural=tasks \
+                        --set fields="notes:text?,done:bool"
+spellbook new chart     --set feature=tasks --set chart=hours_trend --set series=hours
+spellbook new usecase   --set feature=tasks --set usecase=hours_series --set port=task_repo
+spellbook new endpoint  --set feature=tasks --set method=get --set path=/tasks/trend --set handler=show_hours_trend
+spellbook new page      --set feature=tasks --set page=tasks_trend --set "title=Hours planned"
+spellbook new nav-link  --set path=/tasks/trend --set "label=Hours planned"
 ```
 
 `add-field` inserts the new fields everywhere crud listed the fields (at the markers its files
 carry) and writes the migration that adds the columns. `chart` draws a line as inline SVG on the
 server. `nav-link` adds a link to the nav for a page that is not a crud's index (crud writes its
 own); `page` and `chart` print the command, since a generator cannot make one of its files
-optional. `scripts/exercises.patch` is the hand-written part of these four steps: the invariants,
-the home page's tagline, the workout page (its handler builds the set form) and the weight
-trend.
+optional. `scripts/hand_written.patch` is the hand-written part of these four steps: the
+invariants, the home page's tagline, the project page (its handler builds the task form) and the
+hours trend.
 
 ### Fields
 
@@ -179,9 +180,9 @@ on them); SQL words (`group`, `order`) are fine, since the columns are quoted.
 | `…?` | `Option<…>` | nullable | may be left empty |
 | `…:unique` | listed in `UNIQUE` | `CREATE UNIQUE INDEX … (user_id, field)` | a second one of the person's gets "Already taken" |
 
-A reference `exercise:ref:exercises` is a field `exercise_id: ExerciseId`. The table it names is
-also the feature folder that holds the model named like the field: `ExerciseId` comes from
-`crate::features::exercises::domain::exercise`. When your feature is named otherwise, the build
+A reference `project:ref:projects` is a field `project_id: ProjectId`. The table it names is
+also the feature folder that holds the model named like the field: `ProjectId` comes from
+`crate::features::projects::domain::project`. When your feature is named otherwise, the build
 fails on that import and names the path; fix the imports by hand. Deleting a referenced row deletes
 the rows that need it (`ON DELETE CASCADE`), or empties an optional reference (`SET NULL`). The
 kinds are pack data, in `.sorcerer/spellbook/tables.toml`.
@@ -192,6 +193,9 @@ so the generated tests can store many sample rows. Any other third part stops th
 `compile_error!` naming the item, and so do `unique` on a `ref` and on a `bool`.
 
 ## The generators
+
+`spellbook show <generator> --form` prints a generator's form as an editor draws it: each input's
+label, its control, its default and its help.
 
 | generator | writes |
 |---|---|
@@ -218,10 +222,10 @@ so the generated tests can store many sample rows. Any other third part stops th
 
 `scripts/regenerate.sh` rebuilds `example/` from the generators (walkthrough steps 0 to 4, each
 generator followed by `cargo fmt`, as a person works),
-fills its holes from `scripts/exercises.patch`, and runs `cargo test`, `cargo clippy -- -D
+fills its holes from `scripts/hand_written.patch`, and runs `cargo test`, `cargo clippy -- -D
 warnings`, `spellbook check`, `spellbook sync --check` and `cargo fmt --check`. CI runs it and
 fails when the committed `example/` differs from what the generators write. It needs spellbook
-0.6.0 or later (see above), a C compiler, `cargo`, `git`, `curl`, `patch` and
+0.9.0 or later (see above), a C compiler, `cargo`, `git`, `curl`, `patch` and
 `perl` on the PATH. The walkthrough no longer runs `port`, `adapter`, `component` or
 `migration`: `crud` writes what they would.
 

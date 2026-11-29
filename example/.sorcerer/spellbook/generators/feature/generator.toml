@@ -2,11 +2,12 @@ name        = "Feature"
 summary     = "An empty vertical slice: domain, ports, use cases, adapters, and a router app.rs merges"
 description = "src/features/NAME/ with its layer folders and their mod.rs files (each a spellbook region), adapters/routes.rs (an empty router) and its test. The features region adds `pub mod NAME;` and the routes region in app.rs merges the router: nothing to wire by hand."
 language    = "rust"
-examples    = ["spellbook new feature --set feature=exercises"]
+examples    = ["spellbook new feature --set feature=projects"]
 
 [inputs.feature]
-type   = "ident"
-prompt = "The feature, a plural noun (exercises, workouts)"
+type  = "ident"
+label = "Feature"
+help  = "A plural noun that names the feature, such as projects or tasks."
 
 [derive]
 f   = "{= feature|snake =}"

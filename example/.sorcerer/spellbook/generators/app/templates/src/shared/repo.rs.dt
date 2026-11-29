@@ -30,7 +30,7 @@ impl From<sqlx::Error> for RepoError {
 /// The columns SQLite names in the message of a unique index that refused a row, without
 /// their table. A message it cannot read gives none, never a panic.
 ///
-/// Example: `UNIQUE constraint failed: exercises.user_id, exercises.name` gives `["user_id",
+/// Example: `UNIQUE constraint failed: projects.user_id, projects.name` gives `["user_id",
 /// "name"]`; `disk I/O error` gives `[]`.
 pub fn conflicting_columns(message: &str) -> Vec<String> {
     message

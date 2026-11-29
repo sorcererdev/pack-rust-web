@@ -1,5 +1,5 @@
 //! Ids: a UUIDv7 (time-ordered, RFC 9562) in a type of its own per kind of record, stored as
-//! TEXT. `id_newtype!(WorkoutId);` makes `WorkoutId`, so a workout's id cannot be passed where a
+//! TEXT. `id_newtype!(ProjectId);` makes `ProjectId`, so a project's id cannot be passed where a
 //! user's is expected.
 
 /// Declares an id type: `id_newtype!(UserId);` makes `UserId` with `UserId::new()` (a fresh

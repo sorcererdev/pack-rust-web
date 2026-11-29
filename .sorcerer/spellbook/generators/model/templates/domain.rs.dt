@@ -171,7 +171,7 @@ fn invariants(input: &{= Model =}Input) -> FieldErrors {
 /// repository and the form all start from. When a rule refuses one of these values, change it
 /// here and every test follows.
 ///
-/// Example: with a rule that `rpe` is at most 10, change its `82.5` to `7.5`.
+/// Example: with a rule that `hours` is at most 24, change its `82.5` to `7.5`.
 #[cfg(test)]
 pub fn sample_input() -> {= Model =}Input {
     {= Model =}Input {

@@ -29,10 +29,11 @@ fn no_messages_is_ok() {
 
 #[test]
 fn errors_from_problems_keep_only_the_fields_that_failed() {
-    let errors = FieldErrors::from_problems([("reps", int("x").err()), ("kg", float("2").err())]);
+    let errors =
+        FieldErrors::from_problems([("points", int("x").err()), ("hours", float("2").err())]);
 
-    assert_eq!(errors.for_field("reps"), ["Enter a whole number"]);
-    assert!(errors.for_field("kg").is_empty());
+    assert_eq!(errors.for_field("points"), ["Enter a whole number"]);
+    assert!(errors.for_field("hours").is_empty());
 }
 
 #[test]

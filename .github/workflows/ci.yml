@@ -20,9 +20,10 @@ jobs:
         with:
           workspaces: ". -> target"
       - name: Install spellbook
-        # 0.6.0 is the first release with list inputs, `tables.toml` and `for`/`if` in template
-        # bodies, which the Tier 2 generators need.
-        run: cargo install --locked sorcerer-spellbook --version 0.6.0
+        # The generators use labels, help, `allow_new`, templated defaults and `must_exist`, which
+        # arrive in spellbook 0.9.0. Until it is released, install the sorcerer revision that has
+        # them (branch window-s1); then go back to `--version 0.9.0`.
+        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev cc07be3 sorcerer-spellbook
       - name: Regenerate and check example/
         run: scripts/regenerate.sh
       - name: The committed example/ is up to date

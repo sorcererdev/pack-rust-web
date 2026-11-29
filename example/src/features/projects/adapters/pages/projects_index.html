@@ -1,0 +1,26 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}Projects{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">Projects</h1>
+  <al-table striped>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Notes</th>
+          <!-- headers end -->
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="projects">
+        {% include "features/projects/adapters/components/project_form.html" %}
+        {% for project in listing.rows %}
+        {% include "features/projects/adapters/components/project_row.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </al-table>
+  {% include "shared/components/pagination.html" %}
+</al-card>
+{% endblock %}

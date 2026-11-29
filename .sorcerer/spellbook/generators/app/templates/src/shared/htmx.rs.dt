@@ -65,7 +65,7 @@ pub fn fragments(
 /// `/`, and holds no `\`, no control character and no encoded slash. Anything else is `None`,
 /// so a form field such as `return_to` can never send a person to another site.
 ///
-/// Example: `local_path("/workouts/7")` is `Some("/workouts/7")`; `local_path("//evil.example")`,
+/// Example: `local_path("/projects/7")` is `Some("/projects/7")`; `local_path("//evil.example")`,
 /// `local_path("https://evil.example")` and `local_path("")` are `None`.
 pub fn local_path(to: &str) -> Option<&str> {
     let lowered = to.to_ascii_lowercase();

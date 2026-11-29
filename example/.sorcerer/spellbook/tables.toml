@@ -8,7 +8,7 @@
 #           "checkbox" / "select", which have their own controls
 # parse     the shared/form.rs function that reads the field's text (`ref` reads with form::id)
 # show      the shared/form.rs function that writes a stored value back into its field
-# suffix    added to the name for the Rust field and the column: `exercise` is `exercise_id`
+# suffix    added to the name for the Rust field and the column: `project` is `project_id`
 # sample    a Rust expression of the type, for each model's `sample_input` (a `ref` gets a new id)
 # distinct  the sample of a unique field (`name:text:unique`): a new value at each call, so two
 #           sample rows of one person never clash ("" where a kind cannot be unique)

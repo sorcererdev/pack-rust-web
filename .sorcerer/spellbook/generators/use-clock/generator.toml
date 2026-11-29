@@ -2,16 +2,18 @@ name        = "Use the clock"
 summary     = "A use case takes the Clock port; its test passes a FixedClock and its handlers the AppState's"
 description = "The fix the time-from-clock rule offers: the use case takes `clock: &dyn Clock` as its last parameter and asks it the time, so a test can fix the time."
 language    = "rust"
-examples    = ["spellbook new use-clock --set feature=exercises --set usecase=create_exercise"]
+examples    = ["spellbook new use-clock --set feature=projects --set usecase=create_project"]
 
 [inputs.feature]
 type   = "enum"
 one_of = "features"
-prompt = "The feature it belongs to"
+label  = "Feature"
+help   = "The feature it belongs to, such as projects."
 
 [inputs.usecase]
-type   = "ident"
-prompt = "The use case (its module's name)"
+type  = "ident"
+label = "Use case"
+help  = "The use case that needs the clock, by its module's name, such as list_projects."
 
 # A call that is not on one line with its use case's name is left alone, so the notes say what to check.
 [notes]

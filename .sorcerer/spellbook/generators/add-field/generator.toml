@@ -1,28 +1,41 @@
 name        = "Add field"
 summary     = "New fields on a model crud made: every file that lists the fields, and a migration that adds the columns"
-description = "Adds one or more fields (the same syntax as crud: rpe:float?,fasted:bool) to a model `spellbook new crud` wrote, at the markers its files carry (// fields, -- columns, <!-- cells end --> and the others in .sorcerer/notes/conventions.md, and the end of each struct), and writes migrations/TIMESTAMP_add_fields_to_PLURAL.sql. A required field's column gets the kind's default (0, '', 1970-01-01) for the rows already there, since SQLite cannot add a NOT NULL column without one. A reference, or a third part such as `unique`, is refused (a compile_error! in the domain file says why; `add-unique` makes a field unique): its choices and its ownership check are crud's work. The generated tests take the new fields in their sample rows and forms; write tests for what the fields mean yourself. Running it twice adds the fields twice: the build then fails on the duplicate."
+description = "Adds one or more fields (the same syntax as crud: notes:text?,done:bool) to a model `spellbook new crud` wrote, at the markers its files carry (// fields, -- columns, <!-- cells end --> and the others in .sorcerer/notes/conventions.md, and the end of each struct), and writes migrations/TIMESTAMP_add_fields_to_PLURAL.sql. A required field's column gets the kind's default (0, '', 1970-01-01) for the rows already there, since SQLite cannot add a NOT NULL column without one. A reference, or a third part such as `unique`, is refused (a compile_error! in the domain file says why; `add-unique` makes a field unique): its choices and its ownership check are crud's work. The generated tests take the new fields in their sample rows and forms; write tests for what the fields mean yourself. Running it twice adds the fields twice: the build then fails on the duplicate."
 language    = "rust"
-examples    = ["spellbook new add-field --set feature=workouts --set model=set --set plural=sets --set fields=\"rpe:float?,warm_up:bool\""]
+examples    = ["spellbook new add-field --set feature=tasks --set model=task --set plural=tasks --set fields=\"notes:text?,done:bool\""]
 
 [inputs.feature]
 type   = "enum"
 one_of = "features"
-prompt = "The feature the model belongs to"
+label  = "Feature"
+help   = "The feature the model belongs to, such as projects."
 
 [inputs.model]
 type   = "enum"
 one_of = "models"
-prompt = "The model (one crud wrote)"
+label  = "Model"
+help   = "A model crud wrote, such as task."
 
 [inputs.plural]
-type   = "ident"
-prompt = "Its plural, as crud was given it: the table and the index page (sets, weigh_ins)"
+type  = "ident"
+label = "Plural"
+help  = "The plural crud was given, which is the table's name, such as tasks."
 
 [inputs.fields]
 type    = "list"
 item    = "{name}:{kind}:{extra?}"
 keys_of = { kind = "kinds" }
-prompt  = "The new fields, name:kind with ? when it may be empty (rpe:float?,warm_up:bool)"
+label   = "New fields"
+help    = "The fields to add as name:kind, with ? when it may be empty, such as notes:text?,done:bool."
+
+[inputs.fields.parts.kind]
+label = "Kind"
+help  = "What the field holds: text, int, float, bool, date, datetime or ref."
+
+[inputs.fields.parts.extra]
+label   = "Extra"
+help    = "unique, for a field no two of a person's rows may share"
+suggest = ["unique"]
 
 [query.features]
 glob  = "src/features/*/adapters"
@@ -49,7 +62,7 @@ index_html  = "src/features/{= feature|snake =}/adapters/pages/{= plural|snake =
 # gap: an insert whose loop writes nothing (no required text for `// checks`) still leaves an
 # empty line; `cargo fmt` removes it.
 # gap: a path is one line of values, so the migration cannot be named after the first field
-# (`add_rpe_to_sets`, as the plan asks); it is `add_fields_to_<plural>`.
+# (`add_notes_to_tasks`, as the plan asks); it is `add_fields_to_<plural>`.
 [[edits]]
 create   = "migrations/{= timestamp =}_add_fields_to_{= plural_ =}.sql"
 template = "migration.sql.dt"
