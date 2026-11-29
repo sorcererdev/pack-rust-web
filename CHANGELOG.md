@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+For the generator window (spellbook 0.9.0, which this pack now needs):
+
+- **Breaking for packs: every input needs a `label` or a `prompt`.** A pack of your own whose
+  inputs have neither fails to load with 0.9.0. This pack gives every input a `label` (two or three
+  words) and a `help` (one plain sentence with an example) in place of its `prompt`.
+- `app` and `title` have defaults: the app is the project folder's name in snake case, the title
+  is the app's name in title case. `plural` in `crud` and `model` follows the model (`project` is
+  `projects`).
+- `feature` takes a new name in `crud`, `model`, `form`, `page`, `endpoint`, `usecase`, `port` and
+  `adapter` (`allow_new`). `crud` and `model` make a missing feature first, so
+  `spellbook new crud --set feature=projects ...` in a fresh app is the whole first step. The
+  `feature` generator leaves files that are there alone, so the two plannings of the same feature
+  (crud's and its model's) do not collide; `spellbook new feature` for a feature that exists now
+  says "nothing to do" instead of stopping.
+- `fields` has a label and help for its `kind` and `extra` columns; `extra` suggests `unique` and
+  the features, and a `ref` to a table that does not exist stops the plan: "`people` does not
+  exist yet: run `spellbook new crud` for it first".
+- One example domain throughout the README, the help and the generators' examples: projects and
+  tasks, `app=todo title=Todo`. `scripts/exercises.patch` is `scripts/hand_written.patch`, and
+  `example/` is a todo app: a project page with its add-task form, and a chart of the hours
+  planned for the next 30 days.
+- CI installs spellbook from the sorcerer revision that has these keys until 0.9.0 is released.
+
 Fixes from the second dogfood trial (a lift tracker built with spellbook 0.7.0):
 
 - Every feature's router carries a `// routes` comment on a line of its own, and `crud` and

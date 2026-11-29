@@ -1,0 +1,30 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}Tasks{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">Tasks</h1>
+  <al-table striped>
+    <table>
+      <thead>
+        <tr>
+          <th>Project</th>
+          <th>Title</th>
+          <th>Due on</th>
+          <th>Hours</th>
+          <th>Notes</th>
+          <th>Done</th>
+          <!-- headers end -->
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tasks">
+        {% include "features/tasks/adapters/components/task_form.html" %}
+        {% for task in listing.rows %}
+        {% include "features/tasks/adapters/components/task_row.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </al-table>
+  {% include "shared/components/pagination.html" %}
+</al-card>
+{% endblock %}

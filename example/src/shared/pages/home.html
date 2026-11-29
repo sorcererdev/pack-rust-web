@@ -2,12 +2,12 @@
 {% block title %}Home{% endblock %}
 {% block content %}
 <al-card>
-  <h1 slot="header">Lift</h1>
-  <p>Log every lift: exercises, sets, body weight.</p>
+  <h1 slot="header">Todo</h1>
+  <p>Keep your projects and the tasks that finish them.</p>
   {% if layout.signed_in_as.is_none() %}
   <p><a href="/sign-up">Sign up</a> or <a href="/log-in">log in</a> to start.</p>
   {% else %}
-  <p><a href="/exercises">Exercises</a> · <a href="/workouts">Workouts</a> · <a href="/sets">Sets</a> · <a href="/bodyweight">Body weight</a> (<a href="/bodyweight/trend">trend</a>)</p>
+  <p><a href="/projects">Projects</a> · <a href="/tasks">Tasks</a> (<a href="/tasks/trend">hours planned</a>)</p>
   {% endif %}
 </al-card>
 {% endblock %}

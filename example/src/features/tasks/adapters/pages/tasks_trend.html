@@ -1,0 +1,10 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}Hours planned{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">Hours planned</h1>
+  <p>The next 30 days.</p>
+  {% include "features/tasks/adapters/components/hours_trend.html" %}
+  <p><a href="/tasks">Every task</a></p>
+</al-card>
+{% endblock %}

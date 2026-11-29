@@ -2,20 +2,23 @@ name        = "Chart"
 summary     = "A line chart of a series over time, drawn as inline SVG on the server: no JavaScript"
 description = "src/shared/chart.rs (LineChart: dated values scaled into an SVG viewBox, with the lowest and highest value as labels; written once, kept when it is there) and adapters/components/CHART.rs/.html, the component that draws one (`currentColor`, so it follows the theme, and a <title> for screen readers). With fewer than 2 points it says \"Not enough data yet\". Show it from a page: a query use case for the points (`spellbook new usecase`), an endpoint and a page that includes the component."
 language    = "rust"
-examples    = ["spellbook new chart --set feature=bodyweight --set chart=weight_trend --set series=kg"]
+examples    = ["spellbook new chart --set feature=tasks --set chart=hours_trend --set series=hours"]
 
 [inputs.feature]
 type   = "enum"
 one_of = "features"
-prompt = "The feature it belongs to"
+label  = "Feature"
+help   = "The feature it belongs to, such as projects."
 
 [inputs.chart]
-type   = "ident"
-prompt = "The chart, named for what it shows (weight_trend)"
+type  = "ident"
+label = "Chart"
+help  = "The chart's name, for what it shows, such as hours_trend."
 
 [inputs.series]
-type   = "text"
-prompt = "What the line measures, as its title says it (kg, Best set in kg)"
+type  = "text"
+label = "Series"
+help  = "What the line measures, as its title says it, such as hours or Hours planned."
 
 [notes]
 after = [

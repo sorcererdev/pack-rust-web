@@ -2,26 +2,31 @@ name        = "Port"
 summary     = "A trait for something a feature needs from the outside (a repository, a sender)"
 description = "ports/NAME.rs: an #[async_trait] trait with one method to start from, which takes the user (most ports keep a person's data; delete the parameter for one that does not). `spellbook new adapter` writes its SQLite implementation and wires it into AppState."
 language    = "rust"
-examples    = ["spellbook new port --set feature=exercises --set port=exercise_repo"]
+examples    = ["spellbook new port --set feature=projects --set port=project_repo"]
 
 [inputs.feature]
-type   = "enum"
-one_of = "features"
-prompt = "The feature it belongs to"
+type      = "enum"
+one_of    = "features"
+label     = "Feature"
+help      = "The feature it belongs to, such as projects."
+allow_new = true
 
 [inputs.port]
-type   = "ident"
-prompt = "The port, named for what it does (exercise_repo, email_sender)"
+type  = "ident"
+label = "Port"
+help  = "The port's name, for what it does, such as project_repo or email_sender."
 
 [inputs.method]
 type     = "ident"
 optional = true
-prompt   = "Its first method, named for what it answers or does (leave empty to name it later: the port, the adapter and its test each get a hole to rename)"
+label    = "Method"
+help     = "Its first method, named for what it answers or does, such as list_projects; leave it empty to name it later."
 
 [inputs.returns]
 type     = "text"
 optional = true
-prompt   = "What that method returns, as Rust writes it (Vec<Exercise>; leave empty to fill it in later)"
+label    = "Returns"
+help     = "What that method returns, as Rust writes it, such as Vec<Project>; leave it empty to fill it in later."
 
 [notes]
 after = [

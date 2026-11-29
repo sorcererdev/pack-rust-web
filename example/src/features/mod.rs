@@ -2,7 +2,6 @@
 
 // spellbook:region folders (from src/features/*/mod.rs; edit .sorcerer/spellbook/regions.toml, not this block)
 pub mod accounts;
-pub mod bodyweight;
-pub mod exercises;
-pub mod workouts;
+pub mod projects;
+pub mod tasks;
 // spellbook:end folders

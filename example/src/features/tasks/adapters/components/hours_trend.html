@@ -1,0 +1,18 @@
+{# The hours trend chart: hours over time. A component: it never extends the layout; a page includes it with a `chart` in scope. #}
+<figure id="hours-trend">
+  {% if chart.has_line() %}
+  <svg viewBox="{{ chart.view_box() }}" role="img" aria-labelledby="hours-trend-title" style="width: 100%; height: auto">
+    <title id="hours-trend-title">hours from {{ chart.first }} to {{ chart.last }}, between {{ chart.lowest }} and {{ chart.highest }}</title>
+    <line x1="0" y1="0" x2="0" y2="{{ chart.height }}" stroke="currentColor" stroke-opacity="0.3"></line>
+    <line x1="0" y1="{{ chart.height }}" x2="{{ chart.width }}" y2="{{ chart.height }}" stroke="currentColor" stroke-opacity="0.3"></line>
+    <text x="-8" y="4" text-anchor="end" font-size="12" fill="currentColor">{{ chart.highest }}</text>
+    <text x="-8" y="{{ chart.height }}" text-anchor="end" font-size="12" fill="currentColor">{{ chart.lowest }}</text>
+    <text x="0" y="{{ chart.x_label_y() }}" font-size="12" fill="currentColor">{{ chart.first }}</text>
+    <text x="{{ chart.width }}" y="{{ chart.x_label_y() }}" text-anchor="end" font-size="12" fill="currentColor">{{ chart.last }}</text>
+    <polyline points="{{ chart.polyline }}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"></polyline>
+  </svg>
+  {% else %}
+  <p>Not enough data yet</p>
+  {% endif %}
+  <figcaption>hours</figcaption>
+</figure>

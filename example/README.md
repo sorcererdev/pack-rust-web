@@ -1,4 +1,4 @@
-# Lift
+# Todo
 
 A Rust web app: axum, sqlx on SQLite, askama templates with htmx 4, and the alder-ui design
 system. Made with [pack-rust-web](https://github.com/sorcererdev/pack-rust-web); the conventions
@@ -25,4 +25,4 @@ cargo run  # creates data/dev.db, applies migrations/, serves http://127.0.0.1:3
 - Tests sit beside the file they test: `x.rs` and `x_test.rs`.
 
 New code comes from the generators: `spellbook list` shows them, `spellbook new feature --set
-feature=workouts` starts a feature.
+feature=projects` starts a feature.

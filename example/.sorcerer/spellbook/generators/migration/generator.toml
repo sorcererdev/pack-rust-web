@@ -2,11 +2,12 @@ name        = "Migration"
 summary     = "One SQL migration in migrations/, applied in order at start-up and in every test"
 description = "migrations/TIMESTAMP_NAME.sql with its statements as a hole. sqlx applies it at the next `cargo run`, and db::in_memory() applies it in every test. A migration that has run anywhere is never edited: add another."
 language    = "sql"
-examples    = ["spellbook new migration --set name=create_exercises"]
+examples    = ["spellbook new migration --set name=create_projects"]
 
 [inputs.name]
-type   = "ident"
-prompt = "What it does (create_exercises, add_notes_to_workouts)"
+type  = "ident"
+label = "Name"
+help  = "What the migration does, such as create_projects or add_notes_to_tasks."
 
 [[edits]]
 create   = "migrations/{= timestamp =}_{= name|snake =}.sql"

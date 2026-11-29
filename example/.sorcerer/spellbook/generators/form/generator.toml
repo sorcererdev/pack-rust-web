@@ -2,23 +2,36 @@ name        = "Form"
 summary     = "A model's form: the struct the browser sends, its parse into the model's input with every field's message, and the form as a table row"
 description = "adapters/components/MODEL_form.rs: MODELForm (every field as text, and return_to: where a form hosted on another page goes back to), TryFrom<MODELForm> for MODELInput that collects the message of every field that does not read (not only the first), From<&MODEL> to fill it in for editing, MODELFormOptions (the choices of each reference's <select>) and MODELFormRow { form, errors, action, method, options } with to_add, to_edit, prefilled(form), returning_to(path) and after_adding(sent) (the next blank form after an add: a hosted form keeps its references and return_to, when return_to is a path on this site). MODEL_form.html: one cell per field (a <select> for a reference, a checkbox for a bool, a textarea for notes or description), and the <form> in the last cell. Give it the fields the model was made with; `spellbook new crud` does."
 language    = "rust"
-examples    = ["spellbook new form --set feature=workouts --set model=workout --set fields=\"performed_on:date,notes:text?\""]
+examples    = ["spellbook new form --set feature=tasks --set model=task --set fields=\"due_on:date,notes:text?\""]
 
 [inputs.feature]
-type   = "enum"
-one_of = "features"
-prompt = "The feature it belongs to"
+type      = "enum"
+one_of    = "features"
+label     = "Feature"
+help      = "The feature it belongs to, such as projects."
+allow_new = true
 
 [inputs.model]
 type   = "enum"
 one_of = "models"
-prompt = "The model it edits (one of the feature's domain/ files)"
+label  = "Model"
+help   = "The model it edits, one of the feature's domain files, such as project."
 
 [inputs.fields]
 type    = "list"
 item    = "{name}:{kind}:{extra?}"
 keys_of = { kind = "kinds" }
-prompt  = "The model's fields, as `spellbook new model` was given them (performed_on:date,notes:text?,exercise:ref:exercises)"
+label   = "Fields"
+help    = "The model's fields, as they were given to spellbook new model, such as title:text,due_on:date."
+
+[inputs.fields.parts.kind]
+label = "Kind"
+help  = "What the field holds: text, int, float, bool, date, datetime or ref."
+
+[inputs.fields.parts.extra]
+label   = "Extra"
+help    = "unique, or for a ref the table it points to"
+suggest = ["unique", "query:features"]
 
 [query.features]
 glob  = "src/features/*/adapters"

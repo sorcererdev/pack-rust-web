@@ -2,21 +2,24 @@ name        = "Use a port"
 summary     = "A use case takes one more of the feature's ports; its test and its handlers pass it"
 description = "The use case imports the port's trait and takes `port: &dyn Port` as its last parameter; its test passes the port's SQLite adapter on the test's pool, and each call in routes.rs passes `state.port`. The fix the usecases-use-ports rule offers first."
 language    = "rust"
-examples    = ["spellbook new use-port --set feature=exercises --set usecase=create_exercise --set port=exercise_repo"]
+examples    = ["spellbook new use-port --set feature=projects --set usecase=create_project --set port=project_repo"]
 
 [inputs.feature]
 type   = "enum"
 one_of = "features"
-prompt = "The feature it belongs to"
+label  = "Feature"
+help   = "The feature it belongs to, such as projects."
 
 [inputs.usecase]
-type   = "ident"
-prompt = "The use case (its module's name)"
+type  = "ident"
+label = "Use case"
+help  = "The use case that needs the port, by its module's name, such as list_projects."
 
 [inputs.port]
 type   = "enum"
 one_of = "ports"
-prompt = "The port it takes (one of the feature's ports/)"
+label  = "Port"
+help   = "The port it takes, one of the feature's ports, such as project_repo."
 
 # A call that is not on one line with its use case's name is left alone, so the notes say what to check.
 [notes]

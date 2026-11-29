@@ -2,10 +2,10 @@ use super::*;
 
 #[test]
 fn every_named_part_of_a_path_becomes_its_own_id() {
-    let path = fill_path("/workouts/{id}/sets/{set}");
+    let path = fill_path("/projects/{id}/tasks/{task}");
 
     let parts: Vec<&str> = path.split('/').collect();
-    assert_eq!((parts[1], parts[3]), ("workouts", "sets"));
+    assert_eq!((parts[1], parts[3]), ("projects", "tasks"));
     assert!(parts[2].parse::<uuid::Uuid>().is_ok(), "{path}");
     assert!(parts[4].parse::<uuid::Uuid>().is_ok(), "{path}");
     assert_ne!(parts[2], parts[4]);
@@ -13,7 +13,7 @@ fn every_named_part_of_a_path_becomes_its_own_id() {
 
 #[test]
 fn a_path_with_no_part_stays_as_it_is() {
-    assert_eq!(fill_path("/exercises"), "/exercises");
+    assert_eq!(fill_path("/projects"), "/projects");
 }
 
 #[test]

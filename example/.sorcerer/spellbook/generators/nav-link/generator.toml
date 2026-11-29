@@ -1,16 +1,18 @@
 name        = "Nav link"
 summary     = "A link in the nav to a page that is not a crud's index"
-description = "src/shared/layout/links/NAME.html: `<a href=\"PATH\">LABEL</a>`, where NAME is the label in kebab case (Weight trend is weight-trend). The `nav` region of shared/layout/nav.html includes every file of links/ (a signed-in person sees one link per file, sorted by name), so the link shows at once. `crud` writes its own link; this one is for a `page` or a `chart` shown at a path of its own. It is a generator of its own because a generator cannot make one of its files optional: `page` and `chart` would write an empty link file when there is no link to make."
+description = "src/shared/layout/links/NAME.html: `<a href=\"PATH\">LABEL</a>`, where NAME is the label in kebab case (Hours planned is hours-planned). The `nav` region of shared/layout/nav.html includes every file of links/ (a signed-in person sees one link per file, sorted by name), so the link shows at once. `crud` writes its own link; this one is for a `page` or a `chart` shown at a path of its own. It is a generator of its own because a generator cannot make one of its files optional: `page` and `chart` would write an empty link file when there is no link to make."
 language    = "rust"
-examples    = ["spellbook new nav-link --set path=/progress --set label=Progress"]
+examples    = ["spellbook new nav-link --set path=/tasks/trend --set label=\"Hours planned\""]
 
 [inputs.path]
-type   = "text"
-prompt = "The address the link goes to (/progress, /bodyweight/trend)"
+type  = "text"
+label = "Path"
+help  = "The address the link goes to, such as /tasks/trend."
 
 [inputs.label]
-type   = "text"
-prompt = "The words of the link (Progress, Weight trend)"
+type  = "text"
+label = "Link text"
+help  = "The words of the link, such as Hours planned."
 
 [derive]
 name = "{= label|kebab =}"

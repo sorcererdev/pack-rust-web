@@ -46,8 +46,8 @@ impl FieldErrors {
     /// The errors of a form read field by field: each field with its parser's message, or
     /// `None` when it read.
     ///
-    /// Example: `FieldErrors::from_problems([("reps", int("x").err())])` has
-    /// `Enter a whole number` for `reps`.
+    /// Example: `FieldErrors::from_problems([("points", int("x").err())])` has
+    /// `Enter a whole number` for `points`.
     pub fn from_problems(
         problems: impl IntoIterator<Item = (&'static str, Option<String>)>,
     ) -> FieldErrors {
@@ -186,7 +186,7 @@ pub fn datetime(typed: &str) -> Result<OffsetDateTime, String> {
 
 /// An id from a `<select>`: the text of one of the ids it offered.
 ///
-/// Example: `id::<ExerciseId>("0192f0c1-7c2e-7d3a-9b1e-4f5a6b7c8d9e")` is that exercise's id.
+/// Example: `id::<ProjectId>("0192f0c1-7c2e-7d3a-9b1e-4f5a6b7c8d9e")` is that project's id.
 pub fn id<T: FromStr>(typed: &str) -> Result<T, String> {
     typed.trim().parse().map_err(|_| "Choose one".to_string())
 }

@@ -1,203 +1,163 @@
-diff --git a/src/features/bodyweight/adapters/pages/bodyweight_trend.html b/src/features/bodyweight/adapters/pages/bodyweight_trend.html
-index cc07a32..8f5daf6 100644
---- a/src/features/bodyweight/adapters/pages/bodyweight_trend.html
-+++ b/src/features/bodyweight/adapters/pages/bodyweight_trend.html
-@@ -3,6 +3,8 @@
+diff --git a/src/features/projects/adapters/pages/project_show.html b/src/features/projects/adapters/pages/project_show.html
+index 14542c8..7664d6e 100644
+--- a/src/features/projects/adapters/pages/project_show.html
++++ b/src/features/projects/adapters/pages/project_show.html
+@@ -3,7 +3,13 @@
  {% block content %}
  <al-card>
-   <h1 slot="header">Weight trend</h1>
+   <h1 slot="header">Project</h1>
 -  <!-- hole content: the page's content, alder-ui elements with real controls inside -->
-+  <p>The last 90 days.</p>
-+  {% include "features/bodyweight/adapters/components/weight_trend.html" %}
-+  <p><a href="/bodyweight">Every weigh-in</a></p>
- </al-card>
- {% endblock %}
-diff --git a/src/features/bodyweight/adapters/pages/bodyweight_trend.rs b/src/features/bodyweight/adapters/pages/bodyweight_trend.rs
-index 6d16131..f6f7d17 100644
---- a/src/features/bodyweight/adapters/pages/bodyweight_trend.rs
-+++ b/src/features/bodyweight/adapters/pages/bodyweight_trend.rs
-@@ -3,11 +3,14 @@
++  <dl>
++    <dt>Name</dt>
++    <dd>{{ crate::shared::cell::text(project.name) }}</dd>
++    <dt>Notes</dt>
++    <dd>{{ crate::shared::cell::text(project.notes) }}</dd>
++  </dl>
++  <p><a href="/projects">All projects</a> · <a href="/tasks">Tasks</a></p>
+   <al-table>
+     <table>
+       <tbody>
+diff --git a/src/features/projects/adapters/pages/project_show.rs b/src/features/projects/adapters/pages/project_show.rs
+index 730c073..f0ea025 100644
+--- a/src/features/projects/adapters/pages/project_show.rs
++++ b/src/features/projects/adapters/pages/project_show.rs
+@@ -3,16 +3,18 @@
  use askama::Template;
  use askama_web::WebTemplate;
  
-+use crate::shared::chart::LineChart;
++use crate::features::projects::domain::project::Project;
+ use crate::features::tasks::adapters::components::task_form::TaskForm;
+ use crate::features::tasks::adapters::components::task_form::TaskFormOptions;
+ use crate::features::tasks::adapters::components::task_form::TaskFormRow;
  use crate::shared::layout::Layout;
  
 -/// Add a field for each thing the template shows.
-+/// The person's weight over the last 90 days, as a line; `chart` is the name the included
-+/// `weight_trend.html` component reads.
++/// One project: its name and notes, and the form that adds a task to it.
  #[derive(Template, WebTemplate)]
- #[template(path = "features/bodyweight/adapters/pages/bodyweight_trend.html")]
- pub struct BodyweightTrendPage {
+ #[template(path = "features/projects/adapters/pages/project_show.html")]
+ pub struct ProjectShowPage {
      pub layout: Layout,
-+    pub chart: LineChart,
++    pub project: Project,
+     pub task_form: TaskFormRow,
  }
-diff --git a/src/features/bodyweight/adapters/routes.rs b/src/features/bodyweight/adapters/routes.rs
-index bf811e7..ca75d84 100644
---- a/src/features/bodyweight/adapters/routes.rs
-+++ b/src/features/bodyweight/adapters/routes.rs
-@@ -7,7 +7,9 @@ use crate::features::bodyweight::adapters::components::weigh_in_form::WeighInFor
- use crate::features::bodyweight::adapters::components::weigh_in_form::WeighInFormOptions;
- use crate::features::bodyweight::adapters::components::weigh_in_form::WeighInFormRow;
- use crate::features::bodyweight::adapters::components::weigh_in_row::WeighInRow;
-+use crate::features::bodyweight::adapters::components::weight_trend::WeightTrend;
- use crate::features::bodyweight::adapters::pages::bodyweight_index::BodyweightIndexPage;
-+use crate::features::bodyweight::adapters::pages::bodyweight_trend::BodyweightTrendPage;
- use crate::features::bodyweight::domain::weigh_in::WeighInId;
- use crate::features::bodyweight::domain::weigh_in::WeighInInput;
- use crate::features::bodyweight::usecases::create_weigh_in::CreateWeighInError;
-@@ -21,6 +23,9 @@ use crate::features::bodyweight::usecases::update_weigh_in::UpdateWeighInError;
- use crate::features::bodyweight::usecases::update_weigh_in::update_weigh_in;
- use crate::features::bodyweight::usecases::weigh_in_form_choices::WeighInFormChoices;
- use crate::features::bodyweight::usecases::weigh_in_form_choices::weigh_in_form_choices;
-+use crate::features::bodyweight::usecases::weight_series::{
-+    WeightSeriesError, WeightSeriesInput, weight_series,
-+};
+ 
+diff --git a/src/features/projects/adapters/routes.rs b/src/features/projects/adapters/routes.rs
+index 70d0509..de7e4d6 100644
+--- a/src/features/projects/adapters/routes.rs
++++ b/src/features/projects/adapters/routes.rs
+@@ -7,6 +7,7 @@ use crate::features::projects::adapters::components::project_form::ProjectForm;
+ use crate::features::projects::adapters::components::project_form::ProjectFormOptions;
+ use crate::features::projects::adapters::components::project_form::ProjectFormRow;
+ use crate::features::projects::adapters::components::project_row::ProjectRow;
++use crate::features::projects::adapters::pages::project_show::{self, ProjectShowPage};
+ use crate::features::projects::adapters::pages::projects_index::ProjectsIndexPage;
+ use crate::features::projects::domain::project::ProjectId;
+ use crate::features::projects::domain::project::ProjectInput;
+@@ -21,6 +22,8 @@ use crate::features::projects::usecases::project_form_choices::ProjectFormChoice
+ use crate::features::projects::usecases::project_form_choices::project_form_choices;
+ use crate::features::projects::usecases::update_project::UpdateProjectError;
+ use crate::features::projects::usecases::update_project::update_project;
++use crate::features::tasks::adapters::components::task_form::TaskFormOptions;
++use crate::features::tasks::usecases::task_form_choices::task_form_choices;
  use crate::shared::error::AppError;
  use crate::shared::htmx;
  use crate::shared::htmx::HxRequest;
-@@ -246,9 +251,23 @@ async fn show_weight_trend(
+@@ -236,14 +239,23 @@ impl From<DeleteProjectError> for AppError {
+     }
+ }
+ 
+-/// `GET /projects/{id}`.
++/// `GET /projects/{id}`: the project, with the form that adds a task to it and comes back here.
+ async fn show_project(
      State(state): State<AppState>,
      user: CurrentUser,
      layout: Layout,
 -    hx: HxRequest,
++    Path(id): Path<ProjectId>,
  ) -> Result<Response, AppError> {
 -    todo!(
 -        "hole body: call one use case for the user, then render a page or a component, or redirect"
-+    let input = WeightSeriesInput { days: 90 };
-+    let points = weight_series(
-+        state.weigh_in_repo.as_ref(),
-+        &user.id,
-+        input,
-+        state.clock.as_ref(),
-     )
-+    .await?;
-+    let chart = WeightTrend::new(points).chart;
-+    Ok(BodyweightTrendPage { layout, chart }.into_response())
+-    )
++    let project = find_project(state.project_repo.as_ref(), &user.id, id)
++        .await?
++        .ok_or(AppError::NotFound)?;
++    let options =
++        TaskFormOptions::from(task_form_choices(state.project_repo.as_ref(), &user.id).await?);
++    let task_form = project_show::task_form_row(options, id, &format!("/projects/{id}"));
++    let page = ProjectShowPage {
++        layout,
++        project,
++        task_form,
++    };
++    Ok(page.into_response())
+ }
+diff --git a/src/features/projects/adapters/routes_test.rs b/src/features/projects/adapters/routes_test.rs
+index 49b0004..4d2fb2e 100644
+--- a/src/features/projects/adapters/routes_test.rs
++++ b/src/features/projects/adapters/routes_test.rs
+@@ -238,16 +238,52 @@ async fn show_project_answers() {
+         .await
+         .signed_up_as("someone@example.test")
+         .await;
++    let project = sqlite_project_repo::sample(&app.pool, &app.user_id())
++        .await
++        .unwrap();
+ 
+-    let response = app
+-        .request("GET", &crate::shared::test::fill_path("/projects/{id}"))
++    let response = app.get(&format!("/projects/{}", project.id)).await;
++
++    assert_eq!(response.status, 200, "{}", response.body);
++    assert!(response.body.contains(&project.name), "{}", response.body);
 +}
 +
-+impl From<WeightSeriesError> for AppError {
-+    fn from(error: WeightSeriesError) -> AppError {
-+        match error {
-+            WeightSeriesError::Repo(error) => error.into(),
-+        }
-+    }
- }
-diff --git a/src/features/bodyweight/domain/weigh_in.rs b/src/features/bodyweight/domain/weigh_in.rs
-index 523d807..7dc0ab2 100644
---- a/src/features/bodyweight/domain/weigh_in.rs
-+++ b/src/features/bodyweight/domain/weigh_in.rs
-@@ -121,9 +121,7 @@ fn checked(input: WeighInInput) -> Result<WeighInInput, FieldErrors> {
- /// a field written `name:text:unique` (or `spellbook new add-unique` for a model already made),
- /// kept by the database and listed in `UNIQUE`.
- fn invariants(input: &WeighInInput) -> FieldErrors {
--    todo!(
--        "hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()"
--    )
-+    FieldErrors::default().with_when(input.kg <= 0.0, "kg", "More than 0")
- }
++/// The project page hosts the add-task form: it posts to `/tasks`, comes back to the page, and
++/// has the project chosen.
++#[tokio::test]
++async fn the_project_page_adds_a_task_to_its_project() {
++    let app = TestApp::new()
++        .await
++        .signed_up_as("someone@example.test")
+         .await;
++    let project = sqlite_project_repo::sample(&app.pool, &app.user_id())
++        .await
++        .unwrap();
++    let here = format!("/projects/{}", project.id);
  
- /// An input every rule of the fields accepts: the one sample the tests of the domain, the
-diff --git a/src/features/bodyweight/usecases/weight_series.rs b/src/features/bodyweight/usecases/weight_series.rs
-index f25c448..3cf9c35 100644
---- a/src/features/bodyweight/usecases/weight_series.rs
-+++ b/src/features/bodyweight/usecases/weight_series.rs
-@@ -1,30 +1,46 @@
--//! Weight series.
-+//! A person's weight over the last days, for the trend chart.
+-    // A path's {id} is a fresh one that no row has, so 404 is an answer; 400 and 5xx are not.
++    let response = app.get(&here).await;
 +
-+use time::Date;
- 
- use crate::features::accounts::domain::user::UserId;
- use crate::features::bodyweight::ports::weigh_in_repo::WeighInRepo;
--use crate::shared::form::FieldErrors;
-+use crate::shared::clock::Clock;
- use crate::shared::repo::RepoError;
- 
--/// What the person asks for.
-+/// The most weigh-ins the chart reads: more than a year of daily ones.
-+const MOST_WEIGH_INS: u32 = 1000;
++    assert_eq!(response.status, 200, "{}", response.body);
++    let returns = format!(r#"name="return_to" value="{here}""#);
++    let chosen = format!(r#"value="{}" selected"#, project.id);
+     assert!(
+-        response.status != 400 && response.status < 500,
+-        "{} {}",
+-        response.status,
++        response.body.contains(r#"hx-post="/tasks""#),
++        "{}",
+         response.body
+     );
++    assert!(response.body.contains(&returns), "{}", response.body);
++    assert!(response.body.contains(&chosen), "{}", response.body);
++}
 +
-+/// What the person asks for: the weigh-ins of the last `days` days.
- pub struct WeightSeriesInput {
--    pub todo_field: (),
-+    pub days: i64,
++#[tokio::test]
++async fn another_persons_project_page_is_not_found() {
++    let ana = TestApp::new().await.signed_up_as("ana@example.test").await;
++    let theirs = sqlite_project_repo::sample(&ana.pool, &ana.user_id())
++        .await
++        .unwrap();
++    let ben = ana.signed_up_as("ben@example.test").await;
++
++    let response = ben.get(&format!("/projects/{}", theirs.id)).await;
++
++    assert_eq!(response.status, 404);
  }
- 
- #[derive(Debug, thiserror::Error)]
- pub enum WeightSeriesError {
--    /// The input breaks a rule of the domain (a query that cannot be wrong drops this).
--    #[error("invalid input")]
--    Invalid(FieldErrors),
-     #[error(transparent)]
-     Repo(#[from] RepoError),
- }
- 
-+/// Each weigh-in of `user`'s measured in the last `input.days` days (or later), as its date and
-+/// kilograms, oldest first.
-+///
-+/// Example: with `days` 90 on 2026-11-27, a weigh-in of 2026-09-01 is in and one of 2026-08-01
-+/// is not.
- pub async fn weight_series(
-     weigh_in_repo: &dyn WeighInRepo,
-     user: &UserId,
-     input: WeightSeriesInput,
--) -> Result<(), WeightSeriesError> {
--    todo!("hole handle: its first case, from the test beside it, for this user only")
-+    clock: &dyn Clock,
-+) -> Result<Vec<(Date, f64)>, WeightSeriesError> {
-+    let since = clock.now().date() - time::Duration::days(input.days);
-+    let weigh_ins = weigh_in_repo.list(user, MOST_WEIGH_INS, 0).await?;
-+    let mut series: Vec<(Date, f64)> = weigh_ins
-+        .into_iter()
-+        .filter(|weigh_in| weigh_in.measured_on >= since)
-+        .map(|weigh_in| (weigh_in.measured_on, weigh_in.kg))
-+        .collect();
-+    series.sort_by_key(|(day, _)| *day);
-+    Ok(series)
- }
- 
- #[cfg(test)]
-diff --git a/src/features/bodyweight/usecases/weight_series_test.rs b/src/features/bodyweight/usecases/weight_series_test.rs
-index af192c5..8585c5e 100644
---- a/src/features/bodyweight/usecases/weight_series_test.rs
-+++ b/src/features/bodyweight/usecases/weight_series_test.rs
-@@ -1,16 +1,25 @@
- use super::*;
--use crate::features::bodyweight::adapters::sqlite_weigh_in_repo::SqliteWeighInRepo;
-+use crate::features::bodyweight::adapters::sqlite_weigh_in_repo::{SqliteWeighInRepo, sample};
-+use crate::features::bodyweight::domain::weigh_in::WeighIn;
-+use crate::shared::clock::FixedClock;
- use crate::shared::{db, test};
- 
- #[tokio::test]
--async fn weight_series_works() {
-+async fn weight_series_keeps_the_last_days_oldest_first() {
-     let pool = db::in_memory().await;
-     let user = test::a_user(&pool).await;
--    let input = WeightSeriesInput {
--        todo_field: Default::default(),
-+    let repo = SqliteWeighInRepo::new(pool.clone());
-+    let recent = sample(&pool, &user.id).await.unwrap();
-+    let old = sample(&pool, &user.id).await.unwrap();
-+    let old = WeighIn {
-+        measured_on: time::macros::date!(2026 - 08 - 01),
-+        kg: 84.0,
-+        ..old
-     };
-+    repo.update(&user.id, &old).await.unwrap();
-+    let today = FixedClock(time::macros::datetime!(2026-11-27 12:00 UTC));
- 
--    let result = weight_series(&SqliteWeighInRepo::new(pool.clone()), &user.id, input).await;
-+    let series = weight_series(&repo, &user.id, WeightSeriesInput { days: 90 }, &today).await;
- 
--    assert!(result.is_ok(), "{result:?}");
-+    assert_eq!(series.unwrap(), vec![(recent.measured_on, recent.kg)]);
- }
-diff --git a/src/features/exercises/domain/exercise.rs b/src/features/exercises/domain/exercise.rs
-index 7c337bd..5c6610a 100644
---- a/src/features/exercises/domain/exercise.rs
-+++ b/src/features/exercises/domain/exercise.rs
+diff --git a/src/features/projects/domain/project.rs b/src/features/projects/domain/project.rs
+index b0f710d..076b264 100644
+--- a/src/features/projects/domain/project.rs
++++ b/src/features/projects/domain/project.rs
 @@ -18,6 +18,9 @@ pub const UNIQUE: &[&str] = &[
      // unique fields
  ];
@@ -205,13 +165,13 @@ index 7c337bd..5c6610a 100644
 +/// The longest name accepted.
 +pub const LONGEST_NAME: usize = 80;
 +
- /// One of a person's exercises.
+ /// One of a person's projects.
  #[derive(Debug, Clone, PartialEq)]
- pub struct Exercise {
-@@ -128,8 +131,10 @@ fn checked(input: ExerciseInput) -> Result<ExerciseInput, FieldErrors> {
+ pub struct Project {
+@@ -114,8 +117,10 @@ fn checked(input: ProjectInput) -> Result<ProjectInput, FieldErrors> {
  /// a field written `name:text:unique` (or `spellbook new add-unique` for a model already made),
  /// kept by the database and listed in `UNIQUE`.
- fn invariants(input: &ExerciseInput) -> FieldErrors {
+ fn invariants(input: &ProjectInput) -> FieldErrors {
 -    todo!(
 -        "hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()"
 +    FieldErrors::default().with_when(
@@ -221,212 +181,221 @@ index 7c337bd..5c6610a 100644
      )
  }
  
-diff --git a/src/features/workouts/adapters/pages/workout_show.html b/src/features/workouts/adapters/pages/workout_show.html
-index 0a3235c..a5ff0f9 100644
---- a/src/features/workouts/adapters/pages/workout_show.html
-+++ b/src/features/workouts/adapters/pages/workout_show.html
-@@ -3,7 +3,15 @@
+diff --git a/src/features/tasks/adapters/pages/tasks_trend.html b/src/features/tasks/adapters/pages/tasks_trend.html
+index fb09d2d..ecbcb54 100644
+--- a/src/features/tasks/adapters/pages/tasks_trend.html
++++ b/src/features/tasks/adapters/pages/tasks_trend.html
+@@ -3,6 +3,8 @@
  {% block content %}
  <al-card>
-   <h1 slot="header">Workout</h1>
+   <h1 slot="header">Hours planned</h1>
 -  <!-- hole content: the page's content, alder-ui elements with real controls inside -->
-+  <dl>
-+    <dt>Day</dt>
-+    <dd>{{ crate::shared::cell::text(workout.performed_on) }}</dd>
-+    <dt>Started</dt>
-+    <dd>{{ crate::shared::cell::text(workout.started_at) }}</dd>
-+    <dt>Notes</dt>
-+    <dd>{{ crate::shared::cell::text(workout.notes) }}</dd>
-+  </dl>
-+  <p><a href="/workouts">All workouts</a> · <a href="/sets">Sets</a></p>
-   <al-table>
-     <table>
-       <tbody>
-diff --git a/src/features/workouts/adapters/pages/workout_show.rs b/src/features/workouts/adapters/pages/workout_show.rs
-index 4cbadc5..6528615 100644
---- a/src/features/workouts/adapters/pages/workout_show.rs
-+++ b/src/features/workouts/adapters/pages/workout_show.rs
-@@ -6,13 +6,15 @@ use askama_web::WebTemplate;
- use crate::features::workouts::adapters::components::set_form::SetForm;
- use crate::features::workouts::adapters::components::set_form::SetFormOptions;
- use crate::features::workouts::adapters::components::set_form::SetFormRow;
-+use crate::features::workouts::domain::workout::Workout;
++  <p>The next 30 days.</p>
++  {% include "features/tasks/adapters/components/hours_trend.html" %}
++  <p><a href="/tasks">Every task</a></p>
+ </al-card>
+ {% endblock %}
+diff --git a/src/features/tasks/adapters/pages/tasks_trend.rs b/src/features/tasks/adapters/pages/tasks_trend.rs
+index cb21a7a..9df960b 100644
+--- a/src/features/tasks/adapters/pages/tasks_trend.rs
++++ b/src/features/tasks/adapters/pages/tasks_trend.rs
+@@ -3,11 +3,14 @@
+ use askama::Template;
+ use askama_web::WebTemplate;
+ 
++use crate::shared::chart::LineChart;
  use crate::shared::layout::Layout;
  
 -/// Add a field for each thing the template shows.
-+/// One workout: its day, when it started, its notes, and the form that adds a set to it.
++/// The hours planned over the next 30 days, as a line; `chart` is the name the included
++/// `hours_trend.html` component reads.
  #[derive(Template, WebTemplate)]
- #[template(path = "features/workouts/adapters/pages/workout_show.html")]
- pub struct WorkoutShowPage {
+ #[template(path = "features/tasks/adapters/pages/tasks_trend.html")]
+ pub struct TasksTrendPage {
      pub layout: Layout,
-+    pub workout: Workout,
-     pub set_form: SetFormRow,
++    pub chart: LineChart,
  }
+diff --git a/src/features/tasks/adapters/routes.rs b/src/features/tasks/adapters/routes.rs
+index 5c3c37c..5db8698 100644
+--- a/src/features/tasks/adapters/routes.rs
++++ b/src/features/tasks/adapters/routes.rs
+@@ -3,11 +3,13 @@
  
-diff --git a/src/features/workouts/adapters/routes.rs b/src/features/workouts/adapters/routes.rs
-index 2440a41..d931f00 100644
---- a/src/features/workouts/adapters/routes.rs
-+++ b/src/features/workouts/adapters/routes.rs
-@@ -12,6 +12,7 @@ use crate::features::workouts::adapters::components::workout_form::WorkoutFormOp
- use crate::features::workouts::adapters::components::workout_form::WorkoutFormRow;
- use crate::features::workouts::adapters::components::workout_row::WorkoutRow;
- use crate::features::workouts::adapters::pages::sets_index::SetsIndexPage;
-+use crate::features::workouts::adapters::pages::workout_show::{self, WorkoutShowPage};
- use crate::features::workouts::adapters::pages::workouts_index::WorkoutsIndexPage;
- use crate::features::workouts::domain::set::SetId;
- use crate::features::workouts::domain::set::SetInput;
-@@ -257,16 +258,31 @@ impl From<DeleteWorkoutError> for AppError {
-     }
- }
- 
--/// `GET /workouts/{id}`.
-+/// `GET /workouts/{id}`: the workout, with the form that adds a set to it and comes back here.
- async fn show_workout(
+ use crate::app::AppState;
+ use crate::features::accounts::adapters::current_user::CurrentUser;
++use crate::features::tasks::adapters::components::hours_trend::HoursTrend;
+ use crate::features::tasks::adapters::components::task_form::TaskForm;
+ use crate::features::tasks::adapters::components::task_form::TaskFormOptions;
+ use crate::features::tasks::adapters::components::task_form::TaskFormRow;
+ use crate::features::tasks::adapters::components::task_row::TaskRow;
+ use crate::features::tasks::adapters::pages::tasks_index::TasksIndexPage;
++use crate::features::tasks::adapters::pages::tasks_trend::TasksTrendPage;
+ use crate::features::tasks::domain::task::TaskId;
+ use crate::features::tasks::domain::task::TaskInput;
+ use crate::features::tasks::usecases::create_task::CreateTaskError;
+@@ -15,6 +17,9 @@ use crate::features::tasks::usecases::create_task::create_task;
+ use crate::features::tasks::usecases::delete_task::DeleteTaskError;
+ use crate::features::tasks::usecases::delete_task::delete_task;
+ use crate::features::tasks::usecases::find_task::find_task;
++use crate::features::tasks::usecases::hours_series::{
++    HoursSeriesError, HoursSeriesInput, hours_series,
++};
+ use crate::features::tasks::usecases::list_tasks::ListTasksError;
+ use crate::features::tasks::usecases::list_tasks::list_tasks;
+ use crate::features::tasks::usecases::task_form_choices::TaskFormChoices;
+@@ -247,9 +252,23 @@ async fn show_hours_trend(
      State(state): State<AppState>,
      user: CurrentUser,
      layout: Layout,
 -    hx: HxRequest,
-+    Path(id): Path<WorkoutId>,
  ) -> Result<Response, AppError> {
 -    todo!(
 -        "hole body: call one use case for the user, then render a page or a component, or redirect"
--    )
-+    let workout = find_workout(state.workout_repo.as_ref(), &user.id, id)
-+        .await?
-+        .ok_or(AppError::NotFound)?;
-+    let options = SetFormOptions::from(
-+        set_form_choices(
-+            state.workout_repo.as_ref(),
-+            state.exercise_repo.as_ref(),
-+            &user.id,
-+        )
-+        .await?,
-+    );
-+    let set_form = workout_show::set_form_row(options, id, &format!("/workouts/{id}"));
-+    let page = WorkoutShowPage {
-+        layout,
-+        workout,
-+        set_form,
-+    };
-+    Ok(page.into_response())
- }
- 
- /// `GET /sets`: the person's sets, newest first, a page at a time
-diff --git a/src/features/workouts/adapters/routes_test.rs b/src/features/workouts/adapters/routes_test.rs
-index 1491b53..1269616 100644
---- a/src/features/workouts/adapters/routes_test.rs
-+++ b/src/features/workouts/adapters/routes_test.rs
-@@ -267,18 +267,54 @@ async fn show_workout_answers() {
-         .await
-         .signed_up_as("someone@example.test")
-         .await;
-+    let workout = sqlite_workout_repo::sample(&app.pool, &app.user_id())
-+        .await
-+        .unwrap();
- 
--    let response = app
--        .request("GET", &crate::shared::test::fill_path("/workouts/{id}"))
-+    let response = app.get(&format!("/workouts/{}", workout.id)).await;
-+
-+    assert_eq!(response.status, 200, "{}", response.body);
-+    assert!(response.body.contains("2026-11-27"), "{}", response.body);
++    let input = HoursSeriesInput { days: 30 };
++    let points = hours_series(
++        state.task_repo.as_ref(),
++        &user.id,
++        input,
++        state.clock.as_ref(),
+     )
++    .await?;
++    let chart = HoursTrend::new(points).chart;
++    Ok(TasksTrendPage { layout, chart }.into_response())
 +}
 +
-+/// The workout page hosts the add-set form: it posts to `/sets`, comes back to the page, and has
-+/// the workout chosen.
-+#[tokio::test]
-+async fn the_workout_page_adds_a_set_to_its_workout() {
-+    let app = TestApp::new()
-+        .await
-+        .signed_up_as("someone@example.test")
-         .await;
-+    let workout = sqlite_workout_repo::sample(&app.pool, &app.user_id())
-+        .await
-+        .unwrap();
-+    let here = format!("/workouts/{}", workout.id);
- 
--    // A path's {id} is a fresh one that no row has, so 404 is an answer; 400 and 5xx are not.
-+    let response = app.get(&here).await;
-+
-+    assert_eq!(response.status, 200, "{}", response.body);
-+    let returns = format!(r#"name="return_to" value="{here}""#);
-+    let chosen = format!(r#"value="{}" selected"#, workout.id);
-     assert!(
--        response.status != 400 && response.status < 500,
--        "{} {}",
--        response.status,
-+        response.body.contains(r#"hx-post="/sets""#),
-+        "{}",
-         response.body
-     );
-+    assert!(response.body.contains(&returns), "{}", response.body);
-+    assert!(response.body.contains(&chosen), "{}", response.body);
-+}
-+
-+#[tokio::test]
-+async fn another_persons_workout_page_is_not_found() {
-+    let ana = TestApp::new().await.signed_up_as("ana@example.test").await;
-+    let theirs = sqlite_workout_repo::sample(&ana.pool, &ana.user_id())
-+        .await
-+        .unwrap();
-+    let ben = ana.signed_up_as("ben@example.test").await;
-+
-+    let response = ben.get(&format!("/workouts/{}", theirs.id)).await;
-+
-+    assert_eq!(response.status, 404);
++impl From<HoursSeriesError> for AppError {
++    fn from(error: HoursSeriesError) -> AppError {
++        match error {
++            HoursSeriesError::Repo(error) => error.into(),
++        }
++    }
  }
- 
- /// `app` and a new set form every rule accepts: the fields of a sample row, whose
-diff --git a/src/features/workouts/domain/set.rs b/src/features/workouts/domain/set.rs
-index 0790913..a4020a2 100644
---- a/src/features/workouts/domain/set.rs
-+++ b/src/features/workouts/domain/set.rs
-@@ -122,9 +122,9 @@ fn checked(input: SetInput) -> Result<SetInput, FieldErrors> {
+diff --git a/src/features/tasks/domain/task.rs b/src/features/tasks/domain/task.rs
+index 808bb98..dc3720f 100644
+--- a/src/features/tasks/domain/task.rs
++++ b/src/features/tasks/domain/task.rs
+@@ -127,9 +127,7 @@ fn checked(input: TaskInput) -> Result<TaskInput, FieldErrors> {
  /// a field written `name:text:unique` (or `spellbook new add-unique` for a model already made),
  /// kept by the database and listed in `UNIQUE`.
- fn invariants(input: &SetInput) -> FieldErrors {
+ fn invariants(input: &TaskInput) -> FieldErrors {
 -    todo!(
 -        "hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()"
 -    )
-+    FieldErrors::default()
-+        .with_when(input.reps < 1, "reps", "At least 1")
-+        .with_when(input.weight_kg < 0.0, "weight_kg", "Not below 0")
++    FieldErrors::default().with_when(input.hours <= 0.0, "hours", "More than 0")
  }
  
  /// An input every rule of the fields accepts: the one sample the tests of the domain, the
-diff --git a/src/features/workouts/domain/workout.rs b/src/features/workouts/domain/workout.rs
-index 23687d3..dfcccc0 100644
---- a/src/features/workouts/domain/workout.rs
-+++ b/src/features/workouts/domain/workout.rs
-@@ -116,8 +116,12 @@ fn checked(input: WorkoutInput) -> Result<WorkoutInput, FieldErrors> {
- /// a field written `name:text:unique` (or `spellbook new add-unique` for a model already made),
- /// kept by the database and listed in `UNIQUE`.
- fn invariants(input: &WorkoutInput) -> FieldErrors {
--    todo!(
--        "hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()"
-+    FieldErrors::default().with_when(
-+        input
-+            .started_at
-+            .is_some_and(|started| started.date() != input.performed_on),
-+        "started_at",
-+        "Start on the day of the workout",
-     )
+diff --git a/src/features/tasks/usecases/hours_series.rs b/src/features/tasks/usecases/hours_series.rs
+index d2dfabb..10960d5 100644
+--- a/src/features/tasks/usecases/hours_series.rs
++++ b/src/features/tasks/usecases/hours_series.rs
+@@ -1,30 +1,47 @@
+-//! Hours series.
++//! The hours planned for the coming days, for the trend chart.
++
++use time::Date;
+ 
+ use crate::features::accounts::domain::user::UserId;
+ use crate::features::tasks::ports::task_repo::TaskRepo;
+-use crate::shared::form::FieldErrors;
++use crate::shared::clock::Clock;
+ use crate::shared::repo::RepoError;
+ 
+-/// What the person asks for.
++/// The most tasks the chart reads.
++const MOST_TASKS: u32 = 1000;
++
++/// What the person asks for: the tasks due in the next `days` days.
+ pub struct HoursSeriesInput {
+-    pub todo_field: (),
++    pub days: i64,
  }
  
+ #[derive(Debug, thiserror::Error)]
+ pub enum HoursSeriesError {
+-    /// The input breaks a rule of the domain (a query that cannot be wrong drops this).
+-    #[error("invalid input")]
+-    Invalid(FieldErrors),
+     #[error(transparent)]
+     Repo(#[from] RepoError),
+ }
+ 
++/// Each task of `user`'s due today or in the next `input.days` days, as its due day and its
++/// planned hours, earliest first.
++///
++/// Example: with `days` 30 on 2026-11-27, a task due 2026-12-10 is in and one due 2027-02-01 is
++/// not; neither is one due 2026-11-01.
+ pub async fn hours_series(
+     task_repo: &dyn TaskRepo,
+     user: &UserId,
+     input: HoursSeriesInput,
+-) -> Result<(), HoursSeriesError> {
+-    todo!("hole handle: its first case, from the test beside it, for this user only")
++    clock: &dyn Clock,
++) -> Result<Vec<(Date, f64)>, HoursSeriesError> {
++    let today = clock.now().date();
++    let last_day = today + time::Duration::days(input.days);
++    let tasks = task_repo.list(user, MOST_TASKS, 0).await?;
++    let mut series: Vec<(Date, f64)> = tasks
++        .into_iter()
++        .filter(|task| task.due_on >= today && task.due_on <= last_day)
++        .map(|task| (task.due_on, task.hours))
++        .collect();
++    series.sort_by_key(|(day, _)| *day);
++    Ok(series)
+ }
+ 
+ #[cfg(test)]
+diff --git a/src/features/tasks/usecases/hours_series_test.rs b/src/features/tasks/usecases/hours_series_test.rs
+index 365045d..26286cb 100644
+--- a/src/features/tasks/usecases/hours_series_test.rs
++++ b/src/features/tasks/usecases/hours_series_test.rs
+@@ -1,16 +1,25 @@
+ use super::*;
+-use crate::features::tasks::adapters::sqlite_task_repo::SqliteTaskRepo;
++use crate::features::tasks::adapters::sqlite_task_repo::{SqliteTaskRepo, sample};
++use crate::features::tasks::domain::task::Task;
++use crate::shared::clock::FixedClock;
+ use crate::shared::{db, test};
+ 
+ #[tokio::test]
+-async fn hours_series_works() {
++async fn hours_series_keeps_the_coming_days_earliest_first() {
+     let pool = db::in_memory().await;
+     let user = test::a_user(&pool).await;
+-    let input = HoursSeriesInput {
+-        todo_field: Default::default(),
++    let repo = SqliteTaskRepo::new(pool.clone());
++    let soon = sample(&pool, &user.id).await.unwrap();
++    let past = sample(&pool, &user.id).await.unwrap();
++    let past = Task {
++        due_on: time::macros::date!(2026 - 11 - 01),
++        hours: 3.0,
++        ..past
+     };
++    repo.update(&user.id, &past).await.unwrap();
++    let today = FixedClock(time::macros::datetime!(2026-11-27 12:00 UTC));
+ 
+-    let result = hours_series(&SqliteTaskRepo::new(pool.clone()), &user.id, input).await;
++    let series = hours_series(&repo, &user.id, HoursSeriesInput { days: 30 }, &today).await;
+ 
+-    assert!(result.is_ok(), "{result:?}");
++    assert_eq!(series.unwrap(), vec![(soon.due_on, soon.hours)]);
+ }
 diff --git a/src/shared/pages/home.html b/src/shared/pages/home.html
-index 5dd30ce..1ae2f0e 100644
+index 577b408..157cb52 100644
 --- a/src/shared/pages/home.html
 +++ b/src/shared/pages/home.html
 @@ -3,9 +3,11 @@
  {% block content %}
  <al-card>
-   <h1 slot="header">Lift</h1>
+   <h1 slot="header">Todo</h1>
 -  <!-- hole tagline: one line under the title that says what the app is for, as a paragraph -->
-+  <p>Log every lift: exercises, sets, body weight.</p>
++  <p>Keep your projects and the tasks that finish them.</p>
    {% if layout.signed_in_as.is_none() %}
    <p><a href="/sign-up">Sign up</a> or <a href="/log-in">log in</a> to start.</p>
 +  {% else %}
-+  <p><a href="/exercises">Exercises</a> · <a href="/workouts">Workouts</a> · <a href="/sets">Sets</a> · <a href="/bodyweight">Body weight</a> (<a href="/bodyweight/trend">trend</a>)</p>
++  <p><a href="/projects">Projects</a> · <a href="/tasks">Tasks</a> (<a href="/tasks/trend">hours planned</a>)</p>
    {% endif %}
  </al-card>
  {% endblock %}

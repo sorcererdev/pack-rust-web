@@ -1,22 +1,25 @@
 name        = "Component"
 summary     = "An htmx fragment: a template that never extends the layout, and its struct"
-description = "adapters/components/NAME.rs (the struct; its field is named like the loop variable of the page that includes it, so `{% for exercise in exercises %}{% include … %}` and the handler that renders one row share the file) and NAME.html (one element with an id a swap can find; its content is a hole)."
+description = "adapters/components/NAME.rs (the struct; its field is named like the loop variable of the page that includes it, so `{% for project in projects %}{% include … %}` and the handler that renders one row share the file) and NAME.html (one element with an id a swap can find; its content is a hole)."
 language    = "rust"
-examples    = ["spellbook new component --set feature=exercises --set component=exercise_row --set element=tr"]
+examples    = ["spellbook new component --set feature=projects --set component=project_row --set element=tr"]
 
 [inputs.feature]
 type   = "enum"
 one_of = "features"
-prompt = "The feature it belongs to"
+label  = "Feature"
+help   = "The feature it belongs to, such as projects."
 
 [inputs.component]
-type   = "ident"
-prompt = "The component (exercise_row, exercise_form)"
+type  = "ident"
+label = "Component"
+help  = "The component's name, such as project_row or project_form."
 
 [inputs.element]
 type    = "enum"
 choices = ["tr", "div", "li", "form"]
-prompt  = "The element it is (a table row swaps in place in a table)"
+label   = "Element"
+help    = "The HTML element it is; a table row swaps in place in a table."
 
 [query.features]
 glob  = "src/features/*/adapters"

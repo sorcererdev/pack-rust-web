@@ -2,15 +2,19 @@ name        = "App"
 summary     = "A whole Rust web app: axum, sqlx on SQLite, askama + htmx 4, alder-ui, with accounts"
 description = "Everything outside src/features/ (settings, database, errors, clock, ids, forms, htmx helpers, the cross-origin guard, sessions, the layout, the home and error pages, the test harness), then the auth generator's accounts feature. The plan's notes give the next steps: `cp .env.example .env`, `cargo test` and `cargo run`."
 language    = "rust"
-examples    = ["spellbook new app --set app=tracker --set title=Lift"]
+examples    = ["spellbook new app --set app=todo --set title=Todo"]
 
 [inputs.app]
-type   = "ident"
-prompt = "The crate's name (tracker); the binary and the library take it"
+type    = "ident"
+label   = "App name"
+help    = "The Rust package name, used in Cargo.toml and in use <name>::…"
+default = "{= project =}"
 
 [inputs.title]
-type   = "text"
-prompt = "The app's name as people see it, in the header and the page titles (Lift)"
+type    = "text"
+label   = "App title"
+help    = "The app's name as people see it in the header and the page titles, such as Todo."
+default = "{= app|title =}"
 
 # Next steps, printed after the plan.
 [notes]

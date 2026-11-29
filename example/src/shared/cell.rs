@@ -1,4 +1,4 @@
-//! Stored values as a table cell shows them: `{{ crate::shared::cell::text(set.reps) }}` in a
+//! Stored values as a table cell shows them: `{{ crate::shared::cell::text(task.points) }}` in a
 //! row component. An empty optional value is an empty cell.
 
 use time::macros::format_description;
