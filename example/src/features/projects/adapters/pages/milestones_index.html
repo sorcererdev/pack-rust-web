@@ -1,0 +1,27 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}Milestones{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">Milestones</h1>
+  <al-table striped>
+    <table>
+      <thead>
+        <tr>
+          <th>Project</th>
+          <th>Title</th>
+          <th>Due on</th>
+          <!-- headers end -->
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="milestones">
+        {% include "features/projects/adapters/components/milestone_form.html" %}
+        {% for milestone in listing.rows %}
+        {% include "features/projects/adapters/components/milestone_row.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </al-table>
+  {% include "shared/components/pagination.html" %}
+</al-card>
+{% endblock %}

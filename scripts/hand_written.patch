@@ -42,19 +42,19 @@ index 730c073..f0ea025 100644
  }
  
 diff --git a/src/features/projects/adapters/routes.rs b/src/features/projects/adapters/routes.rs
-index 70d0509..de7e4d6 100644
+index a53ffad..2c695b6 100644
 --- a/src/features/projects/adapters/routes.rs
 +++ b/src/features/projects/adapters/routes.rs
-@@ -7,6 +7,7 @@ use crate::features::projects::adapters::components::project_form::ProjectForm;
- use crate::features::projects::adapters::components::project_form::ProjectFormOptions;
+@@ -12,6 +12,7 @@ use crate::features::projects::adapters::components::project_form::ProjectFormOp
  use crate::features::projects::adapters::components::project_form::ProjectFormRow;
  use crate::features::projects::adapters::components::project_row::ProjectRow;
+ use crate::features::projects::adapters::pages::milestones_index::MilestonesIndexPage;
 +use crate::features::projects::adapters::pages::project_show::{self, ProjectShowPage};
  use crate::features::projects::adapters::pages::projects_index::ProjectsIndexPage;
- use crate::features::projects::domain::project::ProjectId;
- use crate::features::projects::domain::project::ProjectInput;
-@@ -21,6 +22,8 @@ use crate::features::projects::usecases::project_form_choices::ProjectFormChoice
- use crate::features::projects::usecases::project_form_choices::project_form_choices;
+ use crate::features::projects::domain::milestone::MilestoneId;
+ use crate::features::projects::domain::milestone::MilestoneInput;
+@@ -39,6 +40,8 @@ use crate::features::projects::usecases::update_milestone::UpdateMilestoneError;
+ use crate::features::projects::usecases::update_milestone::update_milestone;
  use crate::features::projects::usecases::update_project::UpdateProjectError;
  use crate::features::projects::usecases::update_project::update_project;
 +use crate::features::tasks::adapters::components::task_form::TaskFormOptions;
@@ -62,7 +62,7 @@ index 70d0509..de7e4d6 100644
  use crate::shared::error::AppError;
  use crate::shared::htmx;
  use crate::shared::htmx::HxRequest;
-@@ -236,14 +239,23 @@ impl From<DeleteProjectError> for AppError {
+@@ -260,16 +263,25 @@ impl From<DeleteProjectError> for AppError {
      }
  }
  
@@ -91,11 +91,13 @@ index 70d0509..de7e4d6 100644
 +    };
 +    Ok(page.into_response())
  }
+ 
+ /// `GET /milestones`: the person's milestones, newest first, a page at a time
 diff --git a/src/features/projects/adapters/routes_test.rs b/src/features/projects/adapters/routes_test.rs
-index 49b0004..4d2fb2e 100644
+index 3793bec..6b3fa34 100644
 --- a/src/features/projects/adapters/routes_test.rs
 +++ b/src/features/projects/adapters/routes_test.rs
-@@ -238,16 +238,52 @@ async fn show_project_answers() {
+@@ -242,18 +242,54 @@ async fn show_project_answers() {
          .await
          .signed_up_as("someone@example.test")
          .await;
@@ -154,6 +156,24 @@ index 49b0004..4d2fb2e 100644
 +
 +    assert_eq!(response.status, 404);
  }
+ 
+ /// `app` and a new milestone form every rule accepts: the fields of a sample row, whose
+diff --git a/src/features/projects/domain/milestone.rs b/src/features/projects/domain/milestone.rs
+index 78e8272..8120888 100644
+--- a/src/features/projects/domain/milestone.rs
++++ b/src/features/projects/domain/milestone.rs
+@@ -128,9 +128,8 @@ fn checked(input: MilestoneInput) -> Result<MilestoneInput, FieldErrors> {
+ /// a field written `name:text:unique` (or `spellbook new add-unique` for a model already made),
+ /// kept by the database and listed in `UNIQUE`.
+ fn invariants(input: &MilestoneInput) -> FieldErrors {
+-    todo!(
+-        "hole invariants: the rules this model keeps beyond filled-in fields, as FieldErrors read from input; with none, let _ = input; then FieldErrors::default()"
+-    )
++    let _ = input;
++    FieldErrors::default()
+ }
+ 
+ /// An input every rule of the fields accepts: the one sample the tests of the domain, the
 diff --git a/src/features/projects/domain/project.rs b/src/features/projects/domain/project.rs
 index b0f710d..076b264 100644
 --- a/src/features/projects/domain/project.rs

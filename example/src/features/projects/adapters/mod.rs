@@ -2,6 +2,7 @@
 
 // spellbook:region modules (from src/features/projects/adapters/*.rs; edit .sorcerer/spellbook/regions.toml, not this block)
 pub mod routes;
+pub mod sqlite_milestone_repo;
 pub mod sqlite_project_repo;
 // spellbook:end modules
 

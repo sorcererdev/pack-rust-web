@@ -86,6 +86,11 @@ generate endpoint --set feature=tasks --set method=get --set path=/tasks/trend -
 generate page --set feature=tasks --set page=tasks_trend --set "title=Hours planned"
 generate nav-link --set path=/tasks/trend --set "label=Hours planned"
 
+# Step 5: a second model in the projects feature, pointing at a project; crud's feature use skips
+# the folder that is there.
+generate crud --set feature=projects --set model=milestone \
+  --set fields="project:ref:projects,title:text,due_on:date?" --set timestamp=20261127000150
+
 if [ "$mode" = "--raw" ]; then
   replace_example
   echo "example/ generated with its holes open (--raw)"
