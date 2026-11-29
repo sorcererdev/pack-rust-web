@@ -1,31 +1,36 @@
 name        = "Embed form"
 summary     = "A model's add form on another page: the form row in the page, filled in with what the page knows, and back to the page after each add"
-description = "For a page of one feature (the host) and a model whose form crud made: the page's struct gains MODEL_form (the form row) and the page's template draws it in a table; pages/PAGE.rs gains MODEL_form_row(options, [FIXED,] here), which starts from the blank add form, fills in FIXED (one reference of the model the page supplies, such as the workout on a workout's page) and sets return_to to `here`, the page's own path. The form still posts to /PLURAL, crud's own handler: after an add it goes back to `here`, and over htmx its next blank form keeps the references just sent. No second handler is written. The handler that renders the page builds the row: it knows the options (MODEL_form_choices) and its own path, which this generator cannot."
+description = "For a page of one feature (the host) and a model whose form crud made: the page's struct gains MODEL_form (the form row) and the page's template draws it in a table; pages/PAGE.rs gains MODEL_form_row(options, [FIXED,] here), which starts from the blank add form, fills in FIXED (one reference of the model the page supplies, such as the task on a task's page) and sets return_to to `here`, the page's own path. The form still posts to /PLURAL, crud's own handler: after an add it goes back to `here`, and over htmx its next blank form keeps the references just sent. No second handler is written. The handler that renders the page builds the row: it knows the options (MODEL_form_choices) and its own path, which this generator cannot."
 language    = "rust"
-examples    = ["spellbook new embed-form --set feature=workouts --set page=workout_show --set model=set --set plural=sets --set fixed=workout"]
+examples    = ["spellbook new embed-form --set feature=projects --set page=project_show --set model=task --set plural=tasks --set fixed=project --set model_feature=tasks"]
 
 [inputs.feature]
 type   = "enum"
 one_of = "features"
-prompt = "The feature whose page hosts the form"
+label  = "Host feature"
+help   = "The feature whose page shows the form, such as projects."
 
 [inputs.page]
 type   = "enum"
 one_of = "pages"
-prompt = "The page that hosts it (one of the feature's pages/)"
+label  = "Host page"
+help   = "The page that shows the form, one of the feature's pages, such as project_show."
 
 [inputs.model]
-type   = "ident"
-prompt = "The model whose add form it shows, one crud made (set, exercise)"
+type  = "ident"
+label = "Model"
+help  = "The model whose add form it shows, one crud made, such as task."
 
 [inputs.plural]
-type   = "ident"
-prompt = "The model's plural, as crud was given it: where the form posts (sets)"
+type  = "ident"
+label = "Plural"
+help  = "The model's plural as crud was given it, which is where the form posts, such as tasks."
 
 [inputs.fixed]
 type     = "ident"
 optional = true
-prompt   = "One reference of the model the page supplies, filled in for the person (workout); empty for none"
+label    = "Fixed reference"
+help     = "The reference the page already knows, filled in for the person, such as project; leave it empty for none."
 
 # gap: a query gives a folder's name or a file's stem, so it cannot find the feature that holds
 # MODEL_form.rs; the model's feature is an input, empty for the host's own.
@@ -33,7 +38,8 @@ prompt   = "One reference of the model the page supplies, filled in for the pers
 type     = "enum"
 one_of   = "features"
 optional = true
-prompt   = "The feature the model is in, when it is not the host's (empty: the host's)"
+label    = "Model feature"
+help     = "The feature the model is in when it is not the host's, such as tasks; leave it empty for the host's."
 
 [query.features]
 glob  = "src/features/*/adapters"

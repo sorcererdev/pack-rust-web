@@ -2,20 +2,24 @@ name        = "Page"
 summary     = "A full page: its askama template (extending the layout) and its struct"
 description = "adapters/pages/NAME.rs (the struct, with the layout; add the fields the page shows) and NAME.html (extends shared/layout/base.html; its content is a hole). A handler returns it: `Ok(NamePage { layout, … }.into_response())`."
 language    = "rust"
-examples    = ["spellbook new page --set feature=exercises --set page=exercises_index --set title=Exercises"]
+examples    = ["spellbook new page --set feature=projects --set page=projects_index --set title=Projects"]
 
 [inputs.feature]
-type   = "enum"
-one_of = "features"
-prompt = "The feature it belongs to"
+type      = "enum"
+one_of    = "features"
+label     = "Feature"
+help      = "The feature it belongs to, such as projects."
+allow_new = true
 
 [inputs.page]
-type   = "ident"
-prompt = "The page (exercises_index, exercise_detail)"
+type  = "ident"
+label = "Page"
+help  = "The page's name, such as projects_index or project_show."
 
 [inputs.title]
-type   = "text"
-prompt = "Its title, as the browser tab and the heading show it (Exercises)"
+type  = "text"
+label = "Title"
+help  = "The title the browser tab and the heading show, such as Projects."
 
 [notes]
 after = [

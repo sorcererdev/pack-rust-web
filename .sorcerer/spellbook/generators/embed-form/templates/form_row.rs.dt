@@ -4,7 +4,7 @@
 /// {= fixed|words =} is `{= fixed|snake =}`, filled in already, and after each add the person
 /// comes back to `here`, this page's own path.
 ///
-/// Example: on the page at `/workouts/7`, `{= model_ =}_form_row(options, id, "/workouts/7")`.
+/// Example: on the page at `/projects/7`, `{= model_ =}_form_row(options, id, "/projects/7")`.
 pub fn {= model_ =}_form_row(
     options: {= Model =}FormOptions,
     {= fixed|snake =}: impl std::fmt::Display,
@@ -23,7 +23,7 @@ pub fn {= model_ =}_form_row(
 /// The form that adds {= plural|words =} on this page, posting to `/{= plural|snake =}`: after
 /// each add the person comes back to `here`, this page's own path.
 ///
-/// Example: on the page at `/workouts/7`, `{= model_ =}_form_row(options, "/workouts/7")`.
+/// Example: on the page at `/projects/7`, `{= model_ =}_form_row(options, "/projects/7")`.
 pub fn {= model_ =}_form_row(options: {= Model =}FormOptions, here: &str) -> {= Model =}FormRow {
     {= Model =}FormRow::to_add("/{= plural|snake =}", options).returning_to(here)
 }

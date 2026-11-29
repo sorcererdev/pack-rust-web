@@ -17,7 +17,7 @@ use crate::shared::signed_in;
 /// The signed-in user. A handler that takes it answers only signed-in people: anyone else is
 /// sent to `/log-in` (`303`, or `HX-Redirect` when htmx asked).
 ///
-/// Example: `async fn show(user: CurrentUser) -> … { list_workouts(…, &user.id) }`.
+/// Example: `async fn show(user: CurrentUser) -> … { list_projects(…, &user.id) }`.
 #[derive(Debug, Clone)]
 pub struct CurrentUser {
     pub id: UserId,

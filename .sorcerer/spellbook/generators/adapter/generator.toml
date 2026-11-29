@@ -2,27 +2,32 @@ name        = "SQLite adapter"
 summary     = "A port implemented in SQLite, with its test, wired into AppState"
 description = "adapters/sqlite_PORT.rs: Sqlite<Port> over the pool, its first method's body a hole (add the port's other methods by hand or with conjure), and a test that runs it on an in-memory database. AppState gains the port's field and state() its adapter."
 language    = "rust"
-examples    = ["spellbook new adapter --set feature=exercises --set port=exercise_repo"]
+examples    = ["spellbook new adapter --set feature=projects --set port=project_repo"]
 
 [inputs.feature]
-type   = "enum"
-one_of = "features"
-prompt = "The feature it belongs to"
+type      = "enum"
+one_of    = "features"
+label     = "Feature"
+help      = "The feature it belongs to, such as projects."
+allow_new = true
 
 [inputs.port]
 type   = "enum"
 one_of = "ports"
-prompt = "The port it implements (one of the feature's ports/)"
+label  = "Port"
+help   = "The port it implements, one of the feature's ports, such as project_repo."
 
 [inputs.method]
 type     = "ident"
 optional = true
-prompt   = "Its first method, as the port names it (leave empty to name it later: the adapter and its test each get a hole to rename)"
+label    = "Method"
+help     = "Its first method as the port names it, such as list_projects; leave it empty to name it later."
 
 [inputs.returns]
 type     = "text"
 optional = true
-prompt   = "What that method returns, as Rust writes it (Vec<Exercise>; leave empty to fill it in later)"
+label    = "Returns"
+help     = "What that method returns, as Rust writes it, such as Vec<Project>; leave it empty to fill it in later."
 
 [notes]
 after = [
