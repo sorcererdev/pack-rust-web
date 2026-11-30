@@ -6,6 +6,7 @@ feature = "todos"
 [shape]
 lines = [
   "Estimate.amount: u32",
+  "Estimate.category: TagId",
   "Estimate.unit: TimeUnit",
   "Item.done: bool",
   "Item.estimate: Option<Estimate>",
@@ -48,6 +49,7 @@ columns = [
   { name = "done", address = "TodoList.items.done", kind = "bool", role = "value" },
   { name = "estimate_amount", address = "TodoList.items.estimate.amount", kind = "int", nullable = true, role = "value" },
   { name = "estimate_unit", address = "TodoList.items.estimate.unit", kind = "text", nullable = true, role = "variant" },
+  { name = "estimate_category_id", address = "TodoList.items.estimate.category", kind = "ref", nullable = true, role = "reference" },
 ]
 
 [[tables.layout]]

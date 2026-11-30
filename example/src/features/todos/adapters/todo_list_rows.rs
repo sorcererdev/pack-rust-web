@@ -11,6 +11,25 @@ use crate::shared::repo::RepoError;
 // like every id.
 crate::id_newtype!(RowId);
 
+// The id type a reference column keeps, by table and the field's path in the row's type: a row
+// struct names it as `reference_id!(items: estimate.category)`, the id of the tag an item's
+// estimate points at. The field path stays when a column is renamed.
+macro_rules! reference_id {
+    (todo_lists: tag) => {
+        crate::features::tags::domain::tag::TagId
+    };
+    (items: estimate.category) => {
+        crate::features::tags::domain::tag::TagId
+    };
+    ($table:ident: $($field:tt)*) => {
+        compile_error!(concat!(
+            "no id type for the reference column ",
+            stringify!($table: $($field)*),
+            ": spellbook model does not list references inside an enum's variants yet; write its id type here",
+        ))
+    };
+}
+
 /// A row of `todo_lists`: one TodoList.
 #[derive(Debug, Clone, PartialEq, sqlx::FromRow)]
 pub struct TodoListRow {
@@ -18,7 +37,7 @@ pub struct TodoListRow {
     pub owner_id: crate::features::accounts::domain::user::UserId,
     pub title: String,
     pub due_on: Option<time::Date>,
-    pub tag_id: crate::features::tags::domain::tag::TagId,
+    pub tag_id: reference_id!(todo_lists: tag),
 }
 
 /// A row of `items`: one Item, under its row of `todo_lists`.
@@ -31,6 +50,7 @@ pub struct ItemRow {
     pub done: bool,
     pub estimate_amount: Option<i64>,
     pub estimate_unit: Option<String>,
+    pub estimate_category_id: Option<reference_id!(items: estimate.category)>,
 }
 
 /// A row of `steps`: one Step, under its row of `items`.
@@ -75,6 +95,7 @@ pub fn to_rows(todo_list: &TodoList) -> TodoListRows {
             done: item.done(),
             estimate_amount: item.estimate().map(|estimate| i64::from(estimate.amount())),
             estimate_unit: item.estimate().map(|estimate| unit_name(estimate.unit())),
+            estimate_category_id: item.estimate().map(|estimate| estimate.category()),
         });
         for (step_position, step) in item.steps().iter().enumerate() {
             rows.steps.push(StepRow {
@@ -170,16 +191,24 @@ pub fn from_rows(rows: TodoListRows) -> Result<TodoList, RepoError> {
 
     /// An item's estimate: none when both its columns are empty.
     fn estimate_of(row: &ItemRow) -> Result<Option<Estimate>, RepoError> {
-        match (row.estimate_amount, row.estimate_unit.as_deref()) {
-            (None, None) => Ok(None),
-            (Some(amount), Some(unit)) => {
+        match (
+            row.estimate_amount,
+            row.estimate_unit.as_deref(),
+            row.estimate_category_id,
+        ) {
+            (None, None, None) => Ok(None),
+            (Some(amount), Some(unit), Some(category)) => {
                 let amount = u32::try_from(amount).map_err(|_| {
                     RepoError::Corrupt(format!("items.estimate_amount: {amount} is not a u32"))
                 })?;
-                Ok(Some(Estimate::from_parts(amount, time_unit(unit)?)))
+                Ok(Some(Estimate::from_parts(
+                    amount,
+                    time_unit(unit)?,
+                    category,
+                )))
             }
             _ => Err(RepoError::Corrupt(format!(
-                "items {}: estimate_amount and estimate_unit are not both set or both empty",
+                "items {}: estimate_amount, estimate_unit and estimate_category_id are not all set or all empty",
                 row.id
             ))),
         }
@@ -212,12 +241,17 @@ pub fn position_of(index: usize) -> i64 {
 pub fn full_sample(
     owner: crate::features::accounts::domain::user::UserId,
     todo_list_tag: crate::features::tags::domain::tag::TagId,
+    estimate_category: crate::features::tags::domain::tag::TagId,
 ) -> TodoList {
     let painting = Item::from_parts(
         ItemId::new(),
         "Paint the fence".to_owned(),
         false,
-        Some(Estimate::from_parts(90, TimeUnit::Minutes)),
+        Some(Estimate::from_parts(
+            90,
+            TimeUnit::Minutes,
+            estimate_category,
+        )),
         vec![
             Step::from_parts("Choose a colour".to_owned()),
             Step::from_parts("Sand the old paint off".to_owned()),
@@ -227,7 +261,7 @@ pub fn full_sample(
         ItemId::new(),
         "Buy brushes".to_owned(),
         true,
-        Some(Estimate::from_parts(2, TimeUnit::Hours)),
+        Some(Estimate::from_parts(2, TimeUnit::Hours, estimate_category)),
         Vec::new(),
     );
     let cleaning = Item::from_parts(

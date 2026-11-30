@@ -7,8 +7,10 @@
 crate::id_newtype!(TodoListId);
 
 /// The fields whose value no two `TodoList`s may share (no two of one person's, when it has
-/// an owner), each given to the starter as `name:text:unique`. Nothing keeps this yet: the
-/// persistence step makes a unique index of each field listed here.
+/// an owner), each given to the starter as `name:text:unique`. Nothing keeps this by itself:
+/// once `spellbook new persistence` has made the root's table, add a unique index for each field
+/// here with `spellbook new migration` (on the owner column and the field, or the field alone
+/// when there is no owner).
 pub const UNIQUE: &[&str] = &["title"];
 
 /// One todo list. Its fields are private: the getters read them, and the methods that

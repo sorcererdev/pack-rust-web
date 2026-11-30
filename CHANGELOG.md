@@ -20,12 +20,17 @@ is released):
 - `guidance/mapping.md` beside the generator is the guide the three holes name: how values go
   into rows and back, ids and added keys, positions, inlined values, corrupt rows and their
   sentences, the full sample.
+- A reference inside a value kept inline (`Estimate { category: TagId }` in an item's row) gets
+  its id type in the row struct, through a `reference_id!(items: estimate.category)` macro the
+  rows file writes, keyed by the field's path so a renamed column keeps it.
+- `aggregate` no longer says persistence makes the unique index of a `:unique` field: it says to
+  add it with `spellbook new migration` once persistence has made the table.
 - A shared root's adapter carries `// spellbook:allow user-scoped-sql — <Root> is shared: every
   person reads it` above each statement.
 - `user-scoped-sql` takes an aggregate's `owner_id` as it takes a model's `user_id` (scry's
   `user-scoping` rule and `conventions.md` say so too).
 - The example app gains step 6: a shared `Tag` and the hand-written `todos::TodoList`
-  (`scripts/fixtures/todo_list.rs`, whose items now have an optional estimate kept inline and
+  (`scripts/fixtures/todo_list.rs`, whose items now have an optional estimate kept inline, which points at a tag, and
   ordered steps with no id), both stored, with their holes filled in `scripts/hand_written.patch`.
   `regenerate.sh` checks each record against `scripts/expected/<feature>.<root>.record.toml`,
   with the time a step ran set to one fixed time.
@@ -52,7 +57,8 @@ is released):
   With 7 fields or more, `from_parts` (and from 8, `new`) carries an
   `#[expect(clippy::too_many_arguments)]` with its reason, so clippy stays clean.
   A field may be `:unique` (the form's Unique column): it is listed in the root's `UNIQUE`, which
-  nothing keeps yet; the persistence step makes the unique index. The feature defaults to the
+  nothing keeps by itself: once `persistence` has made the table, add the unique index with
+  `spellbook new migration` (`persistence` does not read `UNIQUE`). The feature defaults to the
   root's plural on the command line too (it went into `accounts` when that was the only feature).
 - An owned type may have an id of its own (`Item { id: ItemId, … }`): spellbook reads it as owned,
   not as a second root. `accepts` lets `text` take a `&str` parameter.

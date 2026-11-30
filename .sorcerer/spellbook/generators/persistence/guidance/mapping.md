@@ -12,7 +12,8 @@ is written too, and you change none of it:
   plain values, which holds no type, is named for its table: `WorkoutTagsRow`). It has a field per
   column, named as the column, in table order, already typed: a type's own id and a link to it
   have that id type (`WorkoutId`), a key the rules added and a link to it are `RowId`, the owner
-  is `UserId`, a reference is the referenced root's id type (`ExerciseId`), and every other column
+  is `UserId`, a reference is the referenced root's id type (`ExerciseId`, written
+  `reference_id!(entries: exercise)`, a macro in the file that names it), and every other column
   has its kind's Rust type, in an `Option` when the column may be null;
 - `<Root>Rows`, a field per table named as the table, parents first: the root's row, then a `Vec`
   of rows for each other table (`WorkoutRows { workouts, entries, sets }`);

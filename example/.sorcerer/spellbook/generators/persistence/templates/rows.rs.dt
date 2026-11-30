@@ -10,13 +10,46 @@ use crate::shared::repo::RepoError;
 // on every save (`RowId::new()`), and the rows under it carry it as their parent. Stored as text,
 // like every id.
 crate::id_newtype!(RowId);
+{= if root.all_references =}
+
+// The id type a reference column keeps, by table and the field's path in the row's type: a row
+// struct names it as `reference_id!(items: estimate.category)`, the id of the tag an item's
+// estimate points at. The field path stays when a column is renamed.
+macro_rules! reference_id {
+{= for t in tables.tables =}
+{= for f in root.all_references =}
+{= if f.in == t.type =}
+    ({= t.name =}: {= f.name =}) => {
+        crate::features::{= f.target_feature =}::domain::{= f.target|snake =}::{= f.core =}
+    };
+{= end =}
+{= end =}
+{= for i in t.inlined =}
+{= for f in root.all_references =}
+{= if f.in == i.type =}
+    ({= t.name =}: {= i.field =}.{= f.name =}) => {
+        crate::features::{= f.target_feature =}::domain::{= f.target|snake =}::{= f.core =}
+    };
+{= end =}
+{= end =}
+{= end =}
+{= end =}
+    ($table:ident: $($field:tt)*) => {
+        compile_error!(concat!(
+            "no id type for the reference column ",
+            stringify!($table: $($field)*),
+            ": spellbook model does not list references inside an enum's variants yet; write its id type here",
+        ))
+    };
+}
+{= end =}
 {= for t in tables.tables =}
 
 /// A row of `{= t.name =}`{= if t.type =}: one {= t.type =}{= else =}: one value of the list{= end =}{= if t.parent =}, under its row of `{= t.parent =}`{= end =}.
 #[derive(Debug, Clone, PartialEq, sqlx::FromRow)]
 pub struct {= if t.type =}{= t.type =}Row{= else =}{= t.name|pascal =}Row{= end =} {
 {= for c in t.columns =}
-    pub {= c.name =}: {= if c.nullable =}Option<{= end =}{= if c.role == "id" =}{= t.type =}Id{= elif c.role == "surrogate" =}RowId{= elif c.role == "parent" =}{= for p in tables.tables =}{= if p.name == c.target =}{= for k in p.columns =}{= if k.role == "id" =}{= p.type =}Id{= elif k.role == "surrogate" =}RowId{= end =}{= end =}{= end =}{= end =}{= elif c.role == "reference" and c.kind == "ref" =}{= for f in root.all_references =}{= if f.in == t.type and f.name == c.field =}crate::features::{= f.target_feature =}::domain::{= f.target|snake =}::{= f.core =}{= end =}{= end =}{= else =}{= kinds[c.kind].rust =}{= end =}{= if c.nullable =}>{= end =},
+    pub {= c.name =}: {= if c.nullable =}Option<{= end =}{= if c.role == "id" =}{= t.type =}Id{= elif c.role == "surrogate" =}RowId{= elif c.role == "parent" =}{= for p in tables.tables =}{= if p.name == c.target =}{= for k in p.columns =}{= if k.role == "id" =}{= p.type =}Id{= elif k.role == "surrogate" =}RowId{= end =}{= end =}{= end =}{= end =}{= elif c.role == "reference" and c.kind == "ref" =}reference_id!({= t.name =}: {= c.field =}){= else =}{= kinds[c.kind].rust =}{= end =}{= if c.nullable =}>{= end =},
 {= end =}
 }
 {= end =}

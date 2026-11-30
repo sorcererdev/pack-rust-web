@@ -6,6 +6,7 @@ fn a_full_sample() -> TodoList {
     full_sample(
         crate::features::accounts::domain::user::UserId::new(),
         crate::features::tags::domain::tag::TagId::new(),
+        crate::features::tags::domain::tag::TagId::new(),
     )
 }
 

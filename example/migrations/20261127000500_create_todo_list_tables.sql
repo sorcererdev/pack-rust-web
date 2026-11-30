@@ -22,8 +22,10 @@ CREATE TABLE items (
     "done" INTEGER NOT NULL,
     "estimate_amount" INTEGER,
     "estimate_unit" TEXT,
+    "estimate_category_id" TEXT REFERENCES tags (id),
     UNIQUE ("todo_list_id", "position")
 );
+CREATE INDEX items_by_estimate_category_id ON items ("estimate_category_id");
 
 CREATE TABLE steps (
     "id" TEXT PRIMARY KEY NOT NULL,

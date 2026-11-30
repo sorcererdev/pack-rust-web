@@ -445,10 +445,10 @@ index 365045d..26286cb 100644
 +    assert_eq!(series.unwrap(), vec![(soon.due_on, soon.hours)]);
  }
 diff --git a/src/features/todos/adapters/todo_list_rows.rs b/src/features/todos/adapters/todo_list_rows.rs
-index df8037a..b42235b 100644
+index 19601d4..3e08dfd 100644
 --- a/src/features/todos/adapters/todo_list_rows.rs
 +++ b/src/features/todos/adapters/todo_list_rows.rs
-@@ -55,18 +55,146 @@ pub struct TodoListRows {
+@@ -75,18 +75,155 @@ pub struct TodoListRows {
  /// list in its order. A part's row carries its parent's key and, in a list, its place from 0
  /// (`position_of`).
  pub fn to_rows(todo_list: &TodoList) -> TodoListRows {
@@ -475,6 +475,7 @@ index df8037a..b42235b 100644
 +            done: item.done(),
 +            estimate_amount: item.estimate().map(|estimate| i64::from(estimate.amount())),
 +            estimate_unit: item.estimate().map(|estimate| unit_name(estimate.unit())),
++            estimate_category_id: item.estimate().map(|estimate| estimate.category()),
 +        });
 +        for (step_position, step) in item.steps().iter().enumerate() {
 +            rows.steps.push(StepRow {
@@ -573,16 +574,24 @@ index df8037a..b42235b 100644
 +
 +    /// An item's estimate: none when both its columns are empty.
 +    fn estimate_of(row: &ItemRow) -> Result<Option<Estimate>, RepoError> {
-+        match (row.estimate_amount, row.estimate_unit.as_deref()) {
-+            (None, None) => Ok(None),
-+            (Some(amount), Some(unit)) => {
++        match (
++            row.estimate_amount,
++            row.estimate_unit.as_deref(),
++            row.estimate_category_id,
++        ) {
++            (None, None, None) => Ok(None),
++            (Some(amount), Some(unit), Some(category)) => {
 +                let amount = u32::try_from(amount).map_err(|_| {
 +                    RepoError::Corrupt(format!("items.estimate_amount: {amount} is not a u32"))
 +                })?;
-+                Ok(Some(Estimate::from_parts(amount, time_unit(unit)?)))
++                Ok(Some(Estimate::from_parts(
++                    amount,
++                    time_unit(unit)?,
++                    category,
++                )))
 +            }
 +            _ => Err(RepoError::Corrupt(format!(
-+                "items {}: estimate_amount and estimate_unit are not both set or both empty",
++                "items {}: estimate_amount, estimate_unit and estimate_category_id are not all set or all empty",
 +                row.id
 +            ))),
 +        }
@@ -601,9 +610,9 @@ index df8037a..b42235b 100644
  }
  
  /// A list index as the position column keeps it, for `to_rows` and for the order `from_rows`
-@@ -85,8 +213,37 @@ pub fn full_sample(
-     owner: crate::features::accounts::domain::user::UserId,
+@@ -106,8 +243,41 @@ pub fn full_sample(
      todo_list_tag: crate::features::tags::domain::tag::TagId,
+     estimate_category: crate::features::tags::domain::tag::TagId,
  ) -> TodoList {
 -    todo!(
 -        "hole full_sample: one aggregate using every part of the model, built with from_parts from the arguments and fresh values (guide: .sorcerer/spellbook/generators/persistence/guidance/mapping.md)"
@@ -611,7 +620,11 @@ index df8037a..b42235b 100644
 +        ItemId::new(),
 +        "Paint the fence".to_owned(),
 +        false,
-+        Some(Estimate::from_parts(90, TimeUnit::Minutes)),
++        Some(Estimate::from_parts(
++            90,
++            TimeUnit::Minutes,
++            estimate_category,
++        )),
 +        vec![
 +            Step::from_parts("Choose a colour".to_owned()),
 +            Step::from_parts("Sand the old paint off".to_owned()),
@@ -621,7 +634,7 @@ index df8037a..b42235b 100644
 +        ItemId::new(),
 +        "Buy brushes".to_owned(),
 +        true,
-+        Some(Estimate::from_parts(2, TimeUnit::Hours)),
++        Some(Estimate::from_parts(2, TimeUnit::Hours, estimate_category)),
 +        Vec::new(),
 +    );
 +    let cleaning = Item::from_parts(

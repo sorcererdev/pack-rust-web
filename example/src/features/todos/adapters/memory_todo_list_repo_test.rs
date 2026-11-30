@@ -6,7 +6,11 @@ use crate::features::todos::adapters::todo_list_rows::{
 /// `full_sample` over fresh ids, for `owner`: nothing is stored here, so nothing it points at
 /// needs to be.
 fn a_full_sample(owner: UserId) -> TodoList {
-    full_sample(owner, crate::features::tags::domain::tag::TagId::new())
+    full_sample(
+        owner,
+        crate::features::tags::domain::tag::TagId::new(),
+        crate::features::tags::domain::tag::TagId::new(),
+    )
 }
 
 #[tokio::test]

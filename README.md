@@ -171,8 +171,9 @@ spellbook new aggregate --set root=todo_list --set fields="title:text:unique,own
 `aggregate` writes `src/features/todo_lists/domain/todo_list.rs` (the feature follows the root,
 `todo_lists`, unless you give `--set feature=…`; it is made when it is not there) and its test:
 the id, the struct with private fields, a getter for each, the unique fields in `UNIQUE` (`title`
-here: nothing keeps it yet, and `persistence` does not read `UNIQUE` yet either: add the unique
-index to its migration by hand), `from_parts`,
+here: nothing keeps it by itself; once step 6 has made the table, add the unique index with
+`spellbook new migration`, `CREATE UNIQUE INDEX todo_lists_title_per_owner ON todo_lists
+(owner_id, "title")`), `from_parts`,
 `new`, an empty `impl` for the methods that change it, and a `sample()` for tests. `cargo test` is
 green on arrival. It writes no repository, migration or page. Add an owned part (a `Vec<Item>`
 and the `Item` type, with its getters and `from_parts`) and a reference to another root (a `tag:
@@ -194,7 +195,7 @@ spellbook tables TodoList
 ```text
 todo_lists   id TEXT, owner_id TEXT → users, title TEXT, due_on TEXT NULL, tag_id TEXT → tags
 items        id TEXT, todo_list_id TEXT → todo_lists, position INTEGER, text TEXT, done INTEGER,
-             estimate_amount INTEGER NULL, estimate_unit TEXT NULL
+             estimate_amount INTEGER NULL, estimate_unit TEXT NULL, estimate_category_id TEXT NULL → tags
              estimate: inline columns · default · not reviewed · alternative: own table
 steps        id TEXT (surrogate), item_id TEXT → items, position INTEGER, text TEXT
 

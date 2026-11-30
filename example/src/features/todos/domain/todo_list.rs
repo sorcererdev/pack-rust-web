@@ -28,11 +28,13 @@ pub struct Item {
     steps: Vec<Step>,
 }
 
-/// How long an item should take: a value, with no id, kept inside its item.
+/// How long an item should take, and the kind of work it was measured against (a tag): a value,
+/// with no id, kept inside its item.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Estimate {
     amount: u32,
     unit: TimeUnit,
+    category: TagId,
 }
 
 /// What an estimate counts.
@@ -167,8 +169,16 @@ impl Estimate {
         self.unit
     }
 
-    pub(crate) fn from_parts(amount: u32, unit: TimeUnit) -> Estimate {
-        Estimate { amount, unit }
+    pub fn category(&self) -> TagId {
+        self.category
+    }
+
+    pub(crate) fn from_parts(amount: u32, unit: TimeUnit, category: TagId) -> Estimate {
+        Estimate {
+            amount,
+            unit,
+            category,
+        }
     }
 }
 

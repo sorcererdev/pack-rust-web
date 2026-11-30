@@ -141,8 +141,8 @@ async fn remove_items(
 /// Adds the `items` rows, in the order given.
 async fn add_items(connection: &mut SqliteConnection, rows: &[ItemRow]) -> Result<(), RepoError> {
     let statement = r#"
-        INSERT INTO items ("id", "todo_list_id", "position", "text", "done", "estimate_amount", "estimate_unit")
-        VALUES (?, ?, ?, ?, ?, ?, ?)"#;
+        INSERT INTO items ("id", "todo_list_id", "position", "text", "done", "estimate_amount", "estimate_unit", "estimate_category_id")
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)"#;
     for row in rows {
         sqlx::query(statement)
             .bind(row.id)
@@ -152,6 +152,7 @@ async fn add_items(connection: &mut SqliteConnection, rows: &[ItemRow]) -> Resul
             .bind(row.done)
             .bind(row.estimate_amount)
             .bind(&row.estimate_unit)
+            .bind(row.estimate_category_id)
             .execute(&mut *connection)
             .await?;
     }
@@ -214,7 +215,7 @@ async fn read_items(
     id: &TodoListId,
 ) -> Result<Vec<ItemRow>, RepoError> {
     let statement = r#"
-        SELECT items."id", items."todo_list_id", items."position", items."text", items."done", items."estimate_amount", items."estimate_unit"
+        SELECT items."id", items."todo_list_id", items."position", items."text", items."done", items."estimate_amount", items."estimate_unit", items."estimate_category_id"
         FROM todo_lists
         JOIN items ON items."todo_list_id" = todo_lists."id"
         WHERE todo_lists."id" = ? AND todo_lists."owner_id" = ?
@@ -256,6 +257,9 @@ pub async fn unsaved_sample(
 ) -> Result<TodoList, RepoError> {
     Ok(full_sample(
         *owner,
+        crate::features::tags::adapters::sqlite_tag_repo::stored_sample(pool, owner)
+            .await?
+            .id(),
         crate::features::tags::adapters::sqlite_tag_repo::stored_sample(pool, owner)
             .await?
             .id(),
