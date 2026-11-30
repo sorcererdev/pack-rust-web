@@ -17,12 +17,35 @@ pub struct TodoList {
     items: Vec<Item>,
 }
 
-/// One thing to do on a list, with an id of its own so a person can tick it off by id.
+/// One thing to do on a list, with an id of its own so a person can tick it off by id. It may
+/// have an estimate, kept in the item's own row, and steps, which have no id of their own.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Item {
     id: ItemId,
     text: String,
     done: bool,
+    estimate: Option<Estimate>,
+    steps: Vec<Step>,
+}
+
+/// How long an item should take: a value, with no id, kept inside its item.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Estimate {
+    amount: u32,
+    unit: TimeUnit,
+}
+
+/// What an estimate counts.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TimeUnit {
+    Minutes,
+    Hours,
+}
+
+/// One step of an item, in order. It has no id: it is known by its place in the item.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Step {
+    text: String,
 }
 
 impl TodoList {
@@ -77,6 +100,8 @@ impl TodoList {
             id: ItemId::new(),
             text,
             done: false,
+            estimate: None,
+            steps: Vec::new(),
         });
         Ok(())
     }
@@ -106,8 +131,52 @@ impl Item {
         self.done
     }
 
-    pub(crate) fn from_parts(id: ItemId, text: String, done: bool) -> Item {
-        Item { id, text, done }
+    pub fn estimate(&self) -> Option<Estimate> {
+        self.estimate
+    }
+
+    pub fn steps(&self) -> &[Step] {
+        &self.steps
+    }
+
+    pub(crate) fn from_parts(
+        id: ItemId,
+        text: String,
+        done: bool,
+        estimate: Option<Estimate>,
+        steps: Vec<Step>,
+    ) -> Item {
+        Item {
+            id,
+            text,
+            done,
+            estimate,
+            steps,
+        }
+    }
+}
+
+impl Estimate {
+    pub fn amount(&self) -> u32 {
+        self.amount
+    }
+
+    pub fn unit(&self) -> TimeUnit {
+        self.unit
+    }
+
+    pub(crate) fn from_parts(amount: u32, unit: TimeUnit) -> Estimate {
+        Estimate { amount, unit }
+    }
+}
+
+impl Step {
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    pub(crate) fn from_parts(text: String) -> Step {
+        Step { text }
     }
 }
 

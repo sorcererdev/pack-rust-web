@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+Storing an aggregate (needs spellbook 0.12.0; CI installs it from sorcerer revision 603c843 until it
+is released):
+
+- New generator `persistence`: `spellbook new persistence --set root=TodoList` writes, from the
+  aggregate and the tables approved for it (`spellbook tables TodoList`, or the window's Tables
+  control; `--set tables="TodoList.items.estimate=inline"` on the command line), the migration
+  (`<timestamp>_create_<root>_tables.sql`), the repository port (`find`, `list`, `save`,
+  `delete`, each for one owner; none for a shared root), `adapters/<root>_rows.rs` (a row struct
+  per table, `<Root>Rows`, `RowId` for the parts with no id of their own, `position_of`, and three
+  holes: `to_rows`, `from_rows`, `full_sample`), the SQLite repository (a save is one transaction:
+  the root's row added or written over when it is the owner's, the parts' rows removed, then
+  added parent first and in order; a read joins each part up to the root's row and orders it by
+  each parent's position, then its own), an in-memory repository for the tests of use cases, and
+  their tests. `AppState` gains the repository. The plan writes the aggregate's record under
+  `.sorcerer/spellbook/records/`.
+- `guidance/mapping.md` beside the generator is the guide the three holes name: how values go
+  into rows and back, ids and added keys, positions, inlined values, corrupt rows and their
+  sentences, the full sample.
+- A shared root's adapter carries `// spellbook:allow user-scoped-sql — <Root> is shared: every
+  person reads it` above each statement.
+- `user-scoped-sql` takes an aggregate's `owner_id` as it takes a model's `user_id` (scry's
+  `user-scoping` rule and `conventions.md` say so too).
+- The example app gains step 6: a shared `Tag` and the hand-written `todos::TodoList`
+  (`scripts/fixtures/todo_list.rs`, whose items now have an optional estimate kept inline and
+  ordered steps with no id), both stored, with their holes filled in `scripts/hand_written.patch`.
+  `regenerate.sh` checks each record against `scripts/expected/<feature>.<root>.record.toml`,
+  with the time a step ran set to one fixed time.
+
 The domain model (needs spellbook 0.11.0; CI installs it from sorcerer revision 91eed20 until it
 is released):
 

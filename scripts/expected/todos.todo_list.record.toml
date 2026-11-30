@@ -1,0 +1,74 @@
+# Written by spellbook when a step runs for TodoList. Commit it.
+# It remembers what the code cannot say. The project, not this file, decides what is done.
+root    = "TodoList"
+feature = "todos"
+
+[shape]
+lines = [
+  "Estimate.amount: u32",
+  "Estimate.unit: TimeUnit",
+  "Item.done: bool",
+  "Item.estimate: Option<Estimate>",
+  "Item.id: ItemId",
+  "Item.steps: Vec<Step>",
+  "Item.text: String",
+  "Step.text: String",
+  "TimeUnit.Hours",
+  "TimeUnit.Minutes",
+  "TodoList.due_on: Option<time::Date>",
+  "TodoList.id: TodoListId",
+  "TodoList.items: Vec<Item>",
+  "TodoList.owner: UserId",
+  "TodoList.tag: TagId",
+  "TodoList.title: String",
+]
+
+[tables]
+changes = ["TodoList.items.estimate=inline"]
+
+[[tables.layout]]
+name    = "todo_lists"
+address = "TodoList"
+columns = [
+  { name = "id", address = "TodoList#id", kind = "ref", role = "id" },
+  { name = "owner_id", address = "TodoList#owner", kind = "user", role = "owner" },
+  { name = "title", address = "TodoList.title", kind = "text", role = "value" },
+  { name = "due_on", address = "TodoList.due_on", kind = "date", nullable = true, role = "value" },
+  { name = "tag_id", address = "TodoList.tag", kind = "ref", role = "reference" },
+]
+
+[[tables.layout]]
+name    = "items"
+address = "TodoList.items"
+columns = [
+  { name = "id", address = "TodoList.items#id", kind = "ref", role = "id" },
+  { name = "todo_list_id", address = "TodoList.items#parent", kind = "ref", role = "parent" },
+  { name = "position", address = "TodoList.items#position", kind = "int", role = "position" },
+  { name = "text", address = "TodoList.items.text", kind = "text", role = "value" },
+  { name = "done", address = "TodoList.items.done", kind = "bool", role = "value" },
+  { name = "estimate_amount", address = "TodoList.items.estimate.amount", kind = "int", nullable = true, role = "value" },
+  { name = "estimate_unit", address = "TodoList.items.estimate.unit", kind = "text", nullable = true, role = "variant" },
+]
+
+[[tables.layout]]
+name    = "steps"
+address = "TodoList.items.steps"
+columns = [
+  { name = "id", address = "TodoList.items.steps#id", kind = "ref", role = "surrogate" },
+  { name = "item_id", address = "TodoList.items.steps#parent", kind = "ref", role = "parent" },
+  { name = "position", address = "TodoList.items.steps#position", kind = "int", role = "position" },
+  { name = "text", address = "TodoList.items.steps.text", kind = "text", role = "value" },
+]
+
+[steps.persistence]
+at    = "2026-11-27T00:00:00+00:00"
+files = [
+  "migrations/20261127000500_create_todo_list_tables.sql",
+  "src/features/todos/ports/todo_list_repo.rs",
+  "src/features/todos/adapters/todo_list_rows.rs",
+  "src/features/todos/adapters/todo_list_rows_test.rs",
+  "src/features/todos/adapters/sqlite_todo_list_repo.rs",
+  "src/features/todos/adapters/sqlite_todo_list_repo_test.rs",
+  "src/features/todos/adapters/memory_todo_list_repo.rs",
+  "src/features/todos/adapters/memory_todo_list_repo_test.rs",
+]

@@ -1,0 +1,103 @@
+//! {= Roots_words =} kept in memory, for the tests of use cases: the promises of `{= Root =}Repo`
+//! {= if root.shared =}(every {= root_words =} is everyone's){= else =}(each person reaches only their own){= end =}, with no database.
+#![cfg(test)]
+
+use std::sync::{Mutex, MutexGuard};
+
+use async_trait::async_trait;
+
+{= if not root.shared =}
+use crate::features::accounts::domain::user::UserId;
+{= end =}
+use crate::features::{= root.feature =}::domain::{= root_ =}::{= Root =};
+use crate::features::{= root.feature =}::domain::{= root_ =}::{= Root =}Id;
+use crate::features::{= root.feature =}::ports::{= root_ =}_repo::{= Root =}Repo;
+use crate::shared::repo::RepoError;
+
+/// The {= roots_words =} a test saved, whole, in the order they were saved.
+#[derive(Default)]
+pub struct Memory{= Root =}Repo {
+    kept: Mutex<Vec<{= Root =}>>,
+}
+
+impl Memory{= Root =}Repo {
+    /// The kept {= roots_words =}, locked. A test that panicked while holding the lock left them
+    /// half-changed, which is a storage failure here.
+    fn kept(&self) -> Result<MutexGuard<'_, Vec<{= Root =}>>, RepoError> {
+        self.kept
+            .lock()
+            .map_err(|_| RepoError::Storage("a test panicked while holding the lock".to_string()))
+    }
+}
+
+#[async_trait]
+impl {= Root =}Repo for Memory{= Root =}Repo {
+{= if root.shared =}
+    async fn find(&self, id: &{= Root =}Id) -> Result<Option<{= Root =}>, RepoError> {
+        let kept = self.kept()?;
+        Ok(kept.iter().find(|stored| stored.id() == *id).cloned())
+    }
+
+    async fn list(&self) -> Result<Vec<{= Root =}>, RepoError> {
+        let mut found = self.kept()?.clone();
+        found.sort_by_key(|stored| std::cmp::Reverse(stored.id()));
+        Ok(found)
+    }
+
+    async fn save(&self, {= root_ =}: &{= Root =}) -> Result<(), RepoError> {
+        let mut kept = self.kept()?;
+        kept.retain(|stored| stored.id() != {= root_ =}.id());
+        kept.push({= root_ =}.clone());
+        Ok(())
+    }
+
+    async fn delete(&self, id: &{= Root =}Id) -> Result<bool, RepoError> {
+        let mut kept = self.kept()?;
+        let before = kept.len();
+        kept.retain(|stored| stored.id() != *id);
+        Ok(kept.len() < before)
+    }
+{= else =}
+    async fn find(&self, owner: &UserId, id: &{= Root =}Id) -> Result<Option<{= Root =}>, RepoError> {
+        let kept = self.kept()?;
+        Ok(kept
+            .iter()
+            .find(|stored| stored.id() == *id && stored.{= root.owner =}() == *owner)
+            .cloned())
+    }
+
+    async fn list(&self, owner: &UserId) -> Result<Vec<{= Root =}>, RepoError> {
+        let mut found: Vec<{= Root =}> = self
+            .kept()?
+            .iter()
+            .filter(|stored| stored.{= root.owner =}() == *owner)
+            .cloned()
+            .collect();
+        found.sort_by_key(|stored| std::cmp::Reverse(stored.id()));
+        Ok(found)
+    }
+
+    async fn save(&self, {= root_ =}: &{= Root =}) -> Result<(), RepoError> {
+        let mut kept = self.kept()?;
+        let taken_by_another = kept
+            .iter()
+            .any(|stored| stored.id() == {= root_ =}.id() && stored.{= root.owner =}() != {= root_ =}.{= root.owner =}());
+        if taken_by_another {
+            return Err(RepoError::Conflict(vec![{= for t in tables.tables =}{= if not t.parent =}{= for c in t.columns =}{= if c.role == "id" =}"{= c.name =}"{= end =}{= end =}{= end =}{= end =}.to_string()]));
+        }
+        kept.retain(|stored| stored.id() != {= root_ =}.id());
+        kept.push({= root_ =}.clone());
+        Ok(())
+    }
+
+    async fn delete(&self, owner: &UserId, id: &{= Root =}Id) -> Result<bool, RepoError> {
+        let mut kept = self.kept()?;
+        let before = kept.len();
+        kept.retain(|stored| !(stored.id() == *id && stored.{= root.owner =}() == *owner));
+        Ok(kept.len() < before)
+    }
+{= end =}
+}
+
+#[path = "memory_{= root_ =}_repo_test.rs"]
+mod tests;

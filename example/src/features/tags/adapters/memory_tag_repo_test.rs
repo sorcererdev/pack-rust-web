@@ -1,0 +1,23 @@
+use super::*;
+use crate::features::tags::adapters::tag_rows::{full_sample, with_last_items_removed};
+
+/// `full_sample` over fresh ids: nothing is stored here, so nothing it points at
+/// needs to be.
+fn a_full_sample() -> Tag {
+    full_sample()
+}
+
+#[tokio::test]
+async fn a_saved_tag_reads_back_and_is_replaced_whole() {
+    let repo = MemoryTagRepo::default();
+    let tag = a_full_sample();
+    let smaller = with_last_items_removed(&tag).unwrap();
+
+    repo.save(&tag).await.unwrap();
+    repo.save(&smaller).await.unwrap();
+
+    assert_eq!(repo.find(&tag.id()).await.unwrap(), Some(smaller.clone()));
+    assert_eq!(repo.list().await.unwrap(), vec![smaller]);
+    assert!(repo.delete(&tag.id()).await.unwrap());
+    assert_eq!(repo.find(&tag.id()).await.unwrap(), None);
+}

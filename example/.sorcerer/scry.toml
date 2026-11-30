@@ -7,7 +7,7 @@ Layered inside each feature under src/features/<feature>/: domain (pure), ports 
 usecases (one `pub async fn` per command or query, its ports as `&dyn` parameters), adapters
 (routes.rs handlers, sqlite_*_repo.rs, pages/, components/). src/shared/ holds the layout,
 db, errors, clock, ids (UUIDv7 text newtypes), forms, htmx helpers, the cross-origin guard,
-sessions. Every user-owned table has user_id and every repository method takes the user.
+sessions. Every user-owned table has user_id (an aggregate's root table its owner column, owner_id, which its parts reach through the root) and every repository method takes the user.
 Tests sit beside the file they test (x_test.rs, declared with #[path] at the end of x.rs).
 mod.rs files and the router list in app.rs are spellbook regions: never edit inside the
 markers. A **must** rule is one we hold every change to; **taste** is how we like it."""
@@ -19,7 +19,7 @@ text = "Dependencies point inward (must): adapters → usecases → ports → do
 
 [[rule]]
 id   = "user-scoping"
-text = "User-owned data is read and written only for the current user (must): the use case takes `user: &UserId` and the SQL has `user_id = ?`, joins included."
+text = "User-owned data is read and written only for the current user (must): the use case takes `user: &UserId` and the SQL has `user_id = ?` (an aggregate's `owner_id = ?`, a part's through a join to its root), joins included."
 
 [[rule]]
 id   = "statuses-in-one-place"

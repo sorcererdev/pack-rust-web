@@ -1,0 +1,332 @@
+//! {= Roots_words =} in SQLite, a row per part: {= for t in tables.tables =}`{= t.name =}`{= if not loop.last =}, {= end =}{= end =}.
+//! A save writes the whole {= root_words =} in one transaction: its root's row, then its parts'
+//! rows, replaced.
+{= if root.shared =}
+//! {= Root =} is shared: every person reads the same rows, so no statement names an owner.
+{= else =}
+//! Every statement is scoped by the owner, a part's through its root's row.
+{= end =}
+
+use async_trait::async_trait;
+use sqlx::{SqliteConnection, SqlitePool};
+
+{= if not root.shared =}
+use crate::features::accounts::domain::user::UserId;
+{= end =}
+use crate::features::{= root.feature =}::adapters::{= root_ =}_rows::*;
+use crate::features::{= root.feature =}::domain::{= root_ =}::{= Root =};
+use crate::features::{= root.feature =}::domain::{= root_ =}::{= Root =}Id;
+use crate::features::{= root.feature =}::ports::{= root_ =}_repo::{= Root =}Repo;
+use crate::shared::repo::RepoError;
+
+pub struct Sqlite{= Root =}Repo {
+    pool: SqlitePool,
+}
+
+impl Sqlite{= Root =}Repo {
+    pub fn new(pool: SqlitePool) -> Sqlite{= Root =}Repo {
+        Sqlite{= Root =}Repo { pool }
+    }
+
+    /// Writes the rows of one {= root_words =} in one transaction: the root's row (added, or
+    /// written over the stored one), its parts' rows removed, then each part's rows added, parents
+    /// first and in order. When any statement fails nothing is kept, and the stored
+    /// {= root_words =} stays as it was.
+    async fn save_rows(&self, rows: &{= Root =}Rows) -> Result<(), RepoError> {
+        let mut transaction = self.pool.begin().await?;
+{= for t in tables.tables =}
+{= if not t.parent =}
+        write_{= t.name =}_row(&mut transaction, &rows.{= t.name =}).await?;
+{= end =}
+{= end =}
+{= for t in tables.tables =}
+{= if t.depth == "1" =}
+        remove_{= t.name =}(&mut transaction, &rows.{= tables.root_table =}).await?;
+{= end =}
+{= end =}
+{= for t in tables.tables =}
+{= if t.parent =}
+        add_{= t.name =}(&mut transaction, &rows.{= t.name =}).await?;
+{= end =}
+{= end =}
+        transaction.commit().await?;
+        Ok(())
+    }
+
+    /// Reads the rows of one {= root_words =}, the root's and then each part's, in one transaction
+    /// so a save in between cannot mix two versions. `None` when there is no such root{= if not root.shared =}, or it is
+    /// another person's{= end =}.
+    async fn find_rows(
+        &self,
+{= if not root.shared =}
+        owner: &UserId,
+{= end =}
+        id: &{= Root =}Id,
+    ) -> Result<Option<{= Root =}Rows>, RepoError> {
+        let mut transaction = self.pool.begin().await?;
+{= for t in tables.tables =}
+{= if t.parent =}
+        let {= t.name =} = read_{= t.name =}(&mut transaction, {= if not root.shared =}owner, {= end =}id).await?;
+{= else =}
+        let Some({= t.name =}) = read_{= t.name =}_row(&mut transaction, {= if not root.shared =}owner, {= end =}id).await? else {
+            return Ok(None);
+        };
+{= end =}
+{= end =}
+        Ok(Some({= Root =}Rows {
+{= for t in tables.tables =}
+            {= t.name =},
+{= end =}
+        }))
+    }
+}
+
+#[async_trait]
+impl {= Root =}Repo for Sqlite{= Root =}Repo {
+{= if root.shared =}
+    async fn find(&self, id: &{= Root =}Id) -> Result<Option<{= Root =}>, RepoError> {
+        self.find_rows(id).await?.map(from_rows).transpose()
+    }
+
+    async fn list(&self) -> Result<Vec<{= Root =}>, RepoError> {
+        let ids = read_{= tables.root_table =}_ids(&self.pool).await?;
+        // One read per {= root_words =}: fine while a list is short; a page of them would read
+        // each table once instead.
+        let mut found = Vec::with_capacity(ids.len());
+        for id in ids {
+            found.extend(self.find(&id).await?);
+        }
+        Ok(found)
+    }
+{= else =}
+    async fn find(&self, owner: &UserId, id: &{= Root =}Id) -> Result<Option<{= Root =}>, RepoError> {
+        self.find_rows(owner, id).await?.map(from_rows).transpose()
+    }
+
+    async fn list(&self, owner: &UserId) -> Result<Vec<{= Root =}>, RepoError> {
+        let ids = read_{= tables.root_table =}_ids(&self.pool, owner).await?;
+        // One read per {= root_words =}: fine while a person's list is short; a page of them would
+        // read each table once instead.
+        let mut found = Vec::with_capacity(ids.len());
+        for id in ids {
+            found.extend(self.find(owner, &id).await?);
+        }
+        Ok(found)
+    }
+{= end =}
+
+    async fn save(&self, {= root_ =}: &{= Root =}) -> Result<(), RepoError> {
+        self.save_rows(&to_rows({= root_ =})).await
+    }
+
+{= for t in tables.tables =}
+{= if not t.parent =}
+    async fn delete(&self, {= if not root.shared =}owner: &UserId, {= end =}id: &{= Root =}Id) -> Result<bool, RepoError> {
+        // The parts' rows go with it (ON DELETE CASCADE).
+{= if root.shared =}
+        // spellbook:allow user-scoped-sql — {= Root =} is shared: every person reads it
+{= end =}
+        let statement = r#"
+            DELETE FROM {= t.name =}
+            WHERE {= for c in t.columns =}{= if c.role == "id" =}"{= c.name =}" = ?{= end =}{= end =}{= for c in t.columns =}{= if c.role == "owner" =} AND "{= c.name =}" = ?{= end =}{= end =}"#;
+        let done = sqlx::query(statement)
+            .bind(id)
+{= if not root.shared =}
+            .bind(owner)
+{= end =}
+            .execute(&self.pool)
+            .await?;
+        Ok(done.rows_affected() == 1)
+    }
+{= end =}
+{= end =}
+}
+{= for t in tables.tables =}
+{= if not t.parent =}
+
+/// Adds the root's row, or writes it over the stored one with the same id.
+{= if not root.shared =}
+/// The stored row must be the same owner's: another person's is `RepoError::Conflict` on the id,
+/// and is left as it was.
+{= end =}
+async fn write_{= t.name =}_row(connection: &mut SqliteConnection, row: &{= t.type =}Row) -> Result<(), RepoError> {
+    let statement = r#"
+        INSERT INTO {= t.name =} ({= for c in t.columns =}"{= c.name =}"{= if not loop.last =}, {= end =}{= end =})
+        VALUES ({= for c in t.columns =}?{= if not loop.last =}, {= end =}{= end =})
+        ON CONFLICT ({= for c in t.columns =}{= if c.role == "id" =}"{= c.name =}"{= end =}{= end =}) DO UPDATE SET
+            {= for c in t.columns =}"{= c.name =}" = excluded."{= c.name =}"{= if not loop.last =}, {= end =}{= end =}{= for c in t.columns =}{= if c.role == "owner" =}
+        WHERE {= t.name =}."{= c.name =}" = excluded."{= c.name =}"{= end =}{= end =}"#;
+{= if root.shared =}
+    sqlx::query(statement)
+{= for c in t.columns =}
+        .bind({= if c.kind == "text" =}&{= end =}row.{= c.name =})
+{= end =}
+        .execute(connection)
+        .await?;
+    Ok(())
+{= else =}
+    let done = sqlx::query(statement)
+{= for c in t.columns =}
+        .bind({= if c.kind == "text" =}&{= end =}row.{= c.name =})
+{= end =}
+        .execute(connection)
+        .await?;
+    if done.rows_affected() == 0 {
+        return Err(RepoError::Conflict(vec![{= for c in t.columns =}{= if c.role == "id" =}"{= c.name =}"{= end =}{= end =}.to_string()]));
+    }
+    Ok(())
+{= end =}
+}
+{= end =}
+{= end =}
+{= for t in tables.tables =}
+{= if t.depth == "1" =}
+
+/// Removes the root's `{= t.name =}` rows; the rows under them go with them (ON DELETE CASCADE).
+async fn remove_{= t.name =}(connection: &mut SqliteConnection, root: &{= for r in tables.tables =}{= if not r.parent =}{= r.type =}Row{= end =}{= end =}) -> Result<(), RepoError> {
+{= if root.shared =}
+    // spellbook:allow user-scoped-sql — {= Root =} is shared: every person reads it
+{= end =}
+    let statement = r#"
+        DELETE FROM {= t.name =}
+        WHERE "{= t.parent_column =}" IN (
+            SELECT {= for r in tables.tables =}{= if not r.parent =}{= for c in r.columns =}{= if c.role == "id" =}"{= c.name =}" FROM {= r.name =} WHERE "{= c.name =}" = ?{= end =}{= end =}{= for c in r.columns =}{= if c.role == "owner" =} AND "{= c.name =}" = ?{= end =}{= end =}{= end =}{= end =}
+        )"#;
+    sqlx::query(statement)
+{= for r in tables.tables =}
+{= if not r.parent =}
+{= for c in r.columns =}
+{= if c.role == "id" or c.role == "owner" =}
+        .bind(root.{= c.name =})
+{= end =}
+{= end =}
+{= end =}
+{= end =}
+        .execute(connection)
+        .await?;
+    Ok(())
+}
+{= end =}
+{= end =}
+{= for t in tables.tables =}
+{= if t.parent =}
+
+/// Adds the `{= t.name =}` rows, in the order given.
+async fn add_{= t.name =}(connection: &mut SqliteConnection, rows: &[{= if t.type =}{= t.type =}Row{= else =}{= t.name|pascal =}Row{= end =}]) -> Result<(), RepoError> {
+    let statement = r#"
+        INSERT INTO {= t.name =} ({= for c in t.columns =}"{= c.name =}"{= if not loop.last =}, {= end =}{= end =})
+        VALUES ({= for c in t.columns =}?{= if not loop.last =}, {= end =}{= end =})"#;
+    for row in rows {
+        sqlx::query(statement)
+{= for c in t.columns =}
+            .bind({= if c.kind == "text" =}&{= end =}row.{= c.name =})
+{= end =}
+            .execute(&mut *connection)
+            .await?;
+    }
+    Ok(())
+}
+{= end =}
+{= end =}
+{= for t in tables.tables =}
+{= if not t.parent =}
+
+/// The ids of {= if root.shared =}every{= else =}the owner's{= end =} {= roots_words =}, newest first (an id grows with time).
+async fn read_{= t.name =}_ids(pool: &SqlitePool{= if not root.shared =}, owner: &UserId{= end =}) -> Result<Vec<{= Root =}Id>, RepoError> {
+{= if root.shared =}
+    // spellbook:allow user-scoped-sql — {= Root =} is shared: every person reads it
+{= end =}
+    let statement = r#"
+        SELECT {= for c in t.columns =}{= if c.role == "id" =}"{= c.name =}" FROM {= t.name =}{= end =}{= end =}{= for c in t.columns =}{= if c.role == "owner" =} WHERE "{= c.name =}" = ?{= end =}{= end =}
+        ORDER BY {= for c in t.columns =}{= if c.role == "id" =}"{= c.name =}"{= end =}{= end =} DESC"#;
+    Ok(sqlx::query_scalar::<_, {= Root =}Id>(statement)
+{= if not root.shared =}
+        .bind(owner)
+{= end =}
+        .fetch_all(pool)
+        .await?)
+}
+
+/// The root's row with this id{= if not root.shared =}, when it is the owner's{= end =}.
+async fn read_{= t.name =}_row(connection: &mut SqliteConnection, {= if not root.shared =}owner: &UserId, {= end =}id: &{= Root =}Id) -> Result<Option<{= t.type =}Row>, RepoError> {
+{= if root.shared =}
+    // spellbook:allow user-scoped-sql — {= Root =} is shared: every person reads it
+{= end =}
+    let statement = r#"
+        SELECT {= for c in t.columns =}"{= c.name =}"{= if not loop.last =}, {= end =}{= end =}
+        FROM {= t.name =}
+        WHERE {= for c in t.columns =}{= if c.role == "id" =}"{= c.name =}" = ?{= end =}{= end =}{= for c in t.columns =}{= if c.role == "owner" =} AND "{= c.name =}" = ?{= end =}{= end =}"#;
+    Ok(sqlx::query_as::<_, {= t.type =}Row>(statement)
+        .bind(id)
+{= if not root.shared =}
+        .bind(owner)
+{= end =}
+        .fetch_optional(connection)
+        .await?)
+}
+{= else =}
+
+/// The root's `{= t.name =}` rows{= if not root.shared =}, when the root is the owner's{= end =}, reached from the root's row
+/// through each parent's row, in list order: {= if t.many and t.depth == "1" =}by position{= elif t.many =}by each parent's position, then their own{= elif t.depth == "1" =}one per parent{= else =}by each parent's position{= end =}.
+async fn read_{= t.name =}(connection: &mut SqliteConnection, {= if not root.shared =}owner: &UserId, {= end =}id: &{= Root =}Id) -> Result<Vec<{= if t.type =}{= t.type =}Row{= else =}{= t.name|pascal =}Row{= end =}>, RepoError> {
+{= if root.shared =}
+    // spellbook:allow user-scoped-sql — {= Root =} is shared: every person reads it
+{= end =}
+    let statement = r#"
+        SELECT {= for c in t.columns =}{= t.name =}."{= c.name =}"{= if not loop.last =}, {= end =}{= end =}
+        FROM {= tables.root_table =}
+{= for p in t.path =}
+{= for q in tables.tables =}
+{= if p.parent_column and q.name == p.name =}
+        JOIN {= q.name =} ON {= q.name =}."{= q.parent_column =}" = {= q.parent =}."{= for u in tables.tables =}{= if u.name == q.parent =}{= for k in u.columns =}{= if k.role == "id" or k.role == "surrogate" =}{= k.name =}{= end =}{= end =}{= end =}{= end =}"
+{= end =}
+{= end =}
+{= end =}
+        JOIN {= t.name =} ON {= t.name =}."{= t.parent_column =}" = {= t.parent =}."{= for u in tables.tables =}{= if u.name == t.parent =}{= for k in u.columns =}{= if k.role == "id" or k.role == "surrogate" =}{= k.name =}{= end =}{= end =}{= end =}{= end =}"
+        WHERE {= for r in tables.tables =}{= if not r.parent =}{= for c in r.columns =}{= if c.role == "id" =}{= r.name =}."{= c.name =}" = ?{= end =}{= end =}{= for c in r.columns =}{= if c.role == "owner" =} AND {= r.name =}."{= c.name =}" = ?{= end =}{= end =}{= end =}{= end =}
+        ORDER BY {= for p in t.path =}{= for q in tables.tables =}{= if q.many and q.name == p.name =}{= for k in q.columns =}{= if k.role == "position" =}{= q.name =}."{= k.name =}", {= end =}{= end =}{= end =}{= end =}{= end =}{= for k in t.columns =}{= if t.many and k.role == "position" =}{= t.name =}."{= k.name =}"{= elif not t.many and k.role == "id" or not t.many and k.role == "surrogate" =}{= t.name =}."{= k.name =}"{= end =}{= end =}"#;
+    Ok(sqlx::query_as::<_, {= if t.type =}{= t.type =}Row{= else =}{= t.name|pascal =}Row{= end =}>(statement)
+        .bind(id)
+{= if not root.shared =}
+        .bind(owner)
+{= end =}
+        .fetch_all(connection)
+        .await?)
+}
+{= end =}
+{= end =}
+
+/// One {= root_words =}, made by `full_sample` and not saved: each root it points at is stored
+/// first, through that root's own `stored_sample`{= if not root.shared =}, and it belongs to `owner`{= end =}.
+#[cfg(test)]
+pub async fn unsaved_sample(
+    {= if root.all_references =}pool{= else =}_pool{= end =}: &SqlitePool,
+    {= if root.shared and not root.all_references =}_owner{= else =}owner{= end =}: &crate::features::accounts::domain::user::UserId,
+) -> Result<{= Root =}, RepoError> {
+    Ok(full_sample(
+{= if not root.shared =}
+        *owner,
+{= end =}
+{= for f in root.all_references =}
+        crate::features::{= f.target_feature =}::adapters::sqlite_{= f.target|snake =}_repo::stored_sample(pool, owner)
+            .await?
+            .id(),
+{= end =}
+    ))
+}
+
+/// One {= root_words =} stored{= if not root.shared =} for `owner`{= end =}, with everything it points at: the row other
+/// tests start from (`unsaved_sample`, saved).
+#[cfg(test)]
+pub async fn stored_sample(
+    pool: &SqlitePool,
+    owner: &crate::features::accounts::domain::user::UserId,
+) -> Result<{= Root =}, RepoError> {
+    let {= root_ =} = unsaved_sample(pool, owner).await?;
+    Sqlite{= Root =}Repo::new(pool.clone()).save(&{= root_ =}).await?;
+    Ok({= root_ =})
+}
+
+#[cfg(test)]
+#[path = "sqlite_{= root_ =}_repo_test.rs"]
+mod tests;

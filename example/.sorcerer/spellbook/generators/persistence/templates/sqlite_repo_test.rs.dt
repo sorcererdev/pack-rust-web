@@ -1,0 +1,126 @@
+use super::*;
+use crate::shared::{db, test};
+
+#[tokio::test]
+async fn a_saved_{= root_ =}_reads_back_whole() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let repo = Sqlite{= Root =}Repo::new(pool.clone());
+    let {= root_ =} = unsaved_sample(&pool, &user.id).await.unwrap();
+
+    repo.save(&{= root_ =}).await.unwrap();
+
+    assert_eq!(
+        repo.find({= if not root.shared =}&user.id, {= end =}&{= root_ =}.id()).await.unwrap(),
+        Some({= root_ =}.clone())
+    );
+    assert_eq!(repo.list({= if not root.shared =}&user.id{= end =}).await.unwrap(), vec![{= root_ =}]);
+}
+
+#[tokio::test]
+async fn saving_again_replaces_its_parts() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let repo = Sqlite{= Root =}Repo::new(pool.clone());
+    let {= root_ =} = stored_sample(&pool, &user.id).await.unwrap();
+    let smaller = with_last_items_removed(&{= root_ =}).unwrap();
+
+    repo.save(&smaller).await.unwrap();
+
+    assert_eq!(
+        repo.find({= if not root.shared =}&user.id, {= end =}&{= root_ =}.id()).await.unwrap(),
+        Some(smaller)
+    );
+}
+{= for t in tables.tables =}
+{= if loop.last and t.parent =}
+
+/// The last row a save adds points at a parent that is not there, so the save fails after the
+/// root's row is written and the parts' rows removed: the transaction puts them all back.
+#[tokio::test]
+async fn a_save_that_fails_halfway_leaves_the_stored_{= root_ =}_whole() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let repo = Sqlite{= Root =}Repo::new(pool.clone());
+    let {= root_ =} = stored_sample(&pool, &user.id).await.unwrap();
+    let mut rows = to_rows(&{= root_ =});
+    rows.{= t.name =}.last_mut().unwrap().{= t.parent_column =} = {= for p in tables.tables =}{= if p.name == t.parent =}{= for k in p.columns =}{= if k.role == "id" =}crate::features::{= root.feature =}::domain::{= root_ =}::{= p.type =}Id::new(){= elif k.role == "surrogate" =}RowId::new(){= end =}{= end =}{= end =}{= end =};
+
+    let saved = repo.save_rows(&rows).await;
+
+    assert!(saved.is_err(), "{saved:?}");
+    assert_eq!(
+        repo.find({= if not root.shared =}&user.id, {= end =}&{= root_ =}.id()).await.unwrap(),
+        Some({= root_ =})
+    );
+}
+{= end =}
+{= end =}
+{= if not root.shared =}
+
+#[tokio::test]
+async fn another_persons_{= root_ =}_is_out_of_reach() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let stranger = test::a_user_called(&pool, "stranger@example.test").await;
+    let repo = Sqlite{= Root =}Repo::new(pool.clone());
+    let {= root_ =} = stored_sample(&pool, &user.id).await.unwrap();
+    let mut rows = to_rows(&{= root_ =});
+{= for t in tables.tables =}
+{= if not t.parent =}
+{= for c in t.columns =}
+{= if c.role == "owner" =}
+    rows.{= t.name =}.{= c.name =} = stranger.id;
+{= end =}
+{= end =}
+{= end =}
+{= end =}
+    let taken_over = from_rows(rows).unwrap();
+
+    assert_eq!(repo.find(&stranger.id, &{= root_ =}.id()).await.unwrap(), None);
+    assert_eq!(repo.list(&stranger.id).await.unwrap(), vec![]);
+    assert!(!repo.delete(&stranger.id, &{= root_ =}.id()).await.unwrap());
+    assert!(matches!(
+        repo.save(&taken_over).await,
+        Err(RepoError::Conflict(_))
+    ));
+    assert_eq!(
+        repo.find(&user.id, &{= root_ =}.id()).await.unwrap(),
+        Some({= root_ =})
+    );
+}
+{= end =}
+
+#[tokio::test]
+async fn deleting_a_{= root_ =}_deletes_its_parts() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let repo = Sqlite{= Root =}Repo::new(pool.clone());
+    let {= root_ =} = stored_sample(&pool, &user.id).await.unwrap();
+
+    assert!(repo.delete({= if not root.shared =}&user.id, {= end =}&{= root_ =}.id()).await.unwrap());
+
+    assert_eq!(repo.find({= if not root.shared =}&user.id, {= end =}&{= root_ =}.id()).await.unwrap(), None);
+{= for t in tables.tables =}
+    assert_eq!(rows_in(&pool, "{= t.name =}").await, 0, "{= t.name =}");
+{= end =}
+}
+
+#[tokio::test]
+async fn the_list_is_newest_first() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let repo = Sqlite{= Root =}Repo::new(pool.clone());
+    let first = stored_sample(&pool, &user.id).await.unwrap();
+    let second = stored_sample(&pool, &user.id).await.unwrap();
+
+    assert_eq!(repo.list({= if not root.shared =}&user.id{= end =}).await.unwrap(), vec![second, first]);
+}
+
+/// How many rows the table holds, every person's.
+async fn rows_in(pool: &SqlitePool, table: &str) -> i64 {
+    sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT COUNT(*) FROM {table}")))
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}

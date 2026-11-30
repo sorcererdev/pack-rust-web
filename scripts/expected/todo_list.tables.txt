@@ -1,2 +1,7 @@
 todo_lists   id TEXT, owner_id TEXT → users, title TEXT, due_on TEXT NULL, tag_id TEXT → tags
-items        id TEXT, todo_list_id TEXT → todo_lists, position INTEGER, text TEXT, done INTEGER
+items        id TEXT, todo_list_id TEXT → todo_lists, position INTEGER, text TEXT, done INTEGER,
+             estimate_amount INTEGER NULL, estimate_unit TEXT NULL
+             estimate: inline columns · from the record
+steps        id TEXT (surrogate), item_id TEXT → items, position INTEGER, text TEXT
+
+record: .sorcerer/spellbook/records/todos.todo_list.toml · current

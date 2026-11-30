@@ -1,0 +1,109 @@
+name        = "Persistence"
+summary     = "How an aggregate is stored: the migration, the repository port, its SQLite and in-memory adapters, the rows mapping and the round-trip test"
+description = "From an aggregate spellbook model reads (a root with its owned parts and references) and the tables approved for it (spellbook tables ROOT, edited in the window or with --set tables=…): migrations/TIMESTAMP_create_ROOT_tables.sql (a table per table of the layout, the root's first), ports/ROOT_repo.rs (find, list, save, delete, each for one owner unless the root is shared), adapters/ROOT_rows.rs (a row struct per table and three holes, to_rows, from_rows and full_sample, filled by hand or by a model with the guide beside this file), adapters/sqlite_ROOT_repo.rs (a save is one transaction: the root's row, then its parts' rows replaced in order) and adapters/memory_ROOT_repo.rs (for the tests of use cases), with the tests that judge the holes. AppState gains the repository. The aggregate's record (.sorcerer/spellbook/records/) keeps the approved tables. A root it refers to must be stored first."
+language    = "rust"
+examples    = ["spellbook new persistence --set root=Tag", "spellbook new persistence --set root=Workout --set tables=\"Workout.entries.sets.weight=table\""]
+
+# gap: a template cannot look a table up by name, so the templates find a parent's key column, a
+# row's struct and the join up to the root with nested loops over `tables.tables` and an `if` on
+# the name. A template cannot ask whether any table is a list, so `position_of` is `pub` and
+# `RowId` always declared (an unused private item fails clippy), and the tests about parts are written when the
+# last table has a parent (`loop.last`). A reference inside a value kept inline gets no Rust type in
+# its row struct (the reference is found by its holder's type and field), which the build names.
+
+[inputs.root]
+type   = "enum"
+one_of = "roots"
+label  = "Root"
+help   = "The aggregate to store, such as Workout."
+
+[inputs.tables]
+type  = "tables"
+of    = "root"
+label = "Tables"
+help  = "How Workout is stored. Rename a table or column, or choose how a value is kept; kinds follow the Rust."
+
+[notes]
+after = [
+  "Fill the three holes in {= root_ =}_rows.rs (the guide is beside the generator), then cargo test {= root_feature =}::adapters.",
+]
+
+[derive]
+Root        = "{= root|pascal =}"
+root_       = "{= root|snake =}"
+root_words  = "{= root|words =}"
+roots_words = "{= root|plural|words =}"
+Roots_words = "{= root|plural|sentence =}"
+dir         = "src/features/{= root_feature =}"
+repo        = "crate::features::{= root_feature =}::ports::{= root|snake =}_repo::{= root|pascal =}Repo"
+adapter     = "crate::features::{= root_feature =}::adapters::sqlite_{= root|snake =}_repo::Sqlite{= root|pascal =}Repo"
+
+# gap: the migration is named for the root, not its table: a path sees the tables input as its
+# changes (text), not the layout, so `root_table` is not there.
+[[edits]]
+create   = "migrations/{= timestamp =}_create_{= root_ =}_tables.sql"
+template = "migration.sql.dt"
+
+[[edits]]
+create   = "{= dir =}/ports/{= root_ =}_repo.rs"
+template = "repo.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/adapters/{= root_ =}_rows.rs"
+template = "rows.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/adapters/{= root_ =}_rows_test.rs"
+template = "rows_test.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/adapters/sqlite_{= root_ =}_repo.rs"
+template = "sqlite_repo.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/adapters/sqlite_{= root_ =}_repo_test.rs"
+template = "sqlite_repo_test.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/adapters/memory_{= root_ =}_repo.rs"
+template = "memory_repo.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/adapters/memory_{= root_ =}_repo_test.rs"
+template = "memory_repo_test.rs.dt"
+
+# AppState keeps the repository; state() builds its SQLite adapter over the pool (as `model` does).
+[[edits]]
+insert = "src/app.rs"
+at     = "end of imports"
+text   = "use {= repo =};"
+unless = { matches = "^use {= repo =};" }
+
+[[edits]]
+insert = "src/app.rs"
+at     = "end of imports"
+text   = "use {= adapter =};"
+unless = { matches = "^use {= adapter =};" }
+
+[[edits]]
+insert = "src/app.rs"
+at     = "end of class AppState"
+text   = "pub {= root_ =}_repo: Arc<dyn {= Root =}Repo>,"
+unless = { matches = "^\\s*pub {= root_ =}_repo: Arc<dyn {= Root =}Repo>," }
+
+[[edits]]
+insert = "src/app.rs"
+at     = "end of call AppState in state"
+text   = "{= root_ =}_repo: Arc::new(Sqlite{= Root =}Repo::new(pool.clone()))"
+unless = { matches = "^\\s*{= root_ =}_repo: Arc::new\\(Sqlite{= Root =}Repo::new" }
+
+# The three holes carry the judgement of the mapping; the guide says how to fill them, and the
+# round-trip tests judge the fill.
+[holes.to_rows]
+guide = "mapping"
+
+[holes.from_rows]
+guide = "mapping"
+
+[holes.full_sample]
+guide = "mapping"
