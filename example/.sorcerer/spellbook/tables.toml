@@ -2,6 +2,10 @@
 # `name:kind`, `name:kind?` when it may be empty, and `name:ref:<plural>` for a reference to
 # another of the person's rows. Templates read a column with `{= kinds[f.kind].rust =}`.
 #
+# The `user` kind is the person a row belongs to (a field `owner:user` is an `owner_id: UserId`).
+# `model`, `form`, `crud` and `add-field` make their own `user_id`, so their Kind menus leave it
+# out (`except = ["user"]`); `aggregate` offers it, and `ref` is left to be written by hand.
+#
 # label     what the form's Kind menu shows next to the key; the words before the colon are what
 #           a refusal names ("choose text, int, ... or reference")
 # rust      the Rust type (a `ref` field's type is `<Name>Id`, from its name, so its cell is empty)
@@ -17,6 +21,9 @@
 # bad       a text the parser refuses, for the tests of the messages ("" when nothing is
 #           refused: an optional text accepts anything)
 # refusal   the parser's message for `bad`
+# accepts   other Rust types that count as this kind when `spellbook model` reads a hand-written
+#           type (a space-separated list): an `i32` field is an int. `model.toml` names this
+#           column (`also = "accepts"`) and the `rust` column (`type`)
 # default   the SQL default add-field gives a required column, since SQLite needs one to add a
 #           NOT NULL column to a table with rows (`ref` has none: add-field refuses a reference)
 
@@ -33,6 +40,7 @@ distinct = "crate::shared::test::sample_text()"
 bad     = " "
 refusal = "Fill this in"
 default = "''"
+accepts = ""
 
 [kinds.int]
 label   = "int: a whole number"
@@ -47,6 +55,7 @@ distinct = "crate::shared::test::sample_number()"
 bad     = "x"
 refusal = "Enter a whole number"
 default = "0"
+accepts = "i32 u32 i16 u16 u8 u64 usize"
 
 [kinds.float]
 label   = "float: a number with a fraction"
@@ -61,6 +70,7 @@ distinct = "crate::shared::test::sample_number() as f64"
 bad     = "x"
 refusal = "Enter a number"
 default = "0.0"
+accepts = "f32"
 
 [kinds.bool]
 label   = "bool: yes or no"
@@ -75,6 +85,7 @@ distinct = ""
 bad     = "maybe"
 refusal = "Tick it or leave it"
 default = "0"
+accepts = ""
 
 [kinds.date]
 label   = "date: a day"
@@ -89,6 +100,7 @@ distinct = "crate::shared::test::sample_day()"
 bad     = "27/11/2026"
 refusal = "Enter a date like 2026-11-27"
 default = "'1970-01-01'"
+accepts = ""
 
 [kinds.datetime]
 label   = "datetime: a day and a time"
@@ -103,6 +115,7 @@ distinct = "crate::shared::test::sample_day().midnight().assume_utc()"
 bad     = "x"
 refusal = "Enter a date and time"
 default = "'1970-01-01T00:00:00Z'"
+accepts = ""
 
 [kinds.ref]
 label   = "reference: points to a row in another table"
@@ -117,3 +130,19 @@ distinct = ""
 bad     = "x"
 refusal = "Choose one"
 default = ""
+accepts = ""
+
+[kinds.user]
+label   = "user: the person it belongs to"
+rust    = "crate::features::accounts::domain::user::UserId"
+sqlite  = "TEXT"
+input   = "select"
+parse   = "form::id"
+show    = "form::shown"
+suffix  = "_id"
+sample  = "crate::features::accounts::domain::user::UserId::new()"
+distinct = ""
+bad     = "x"
+refusal = "Choose one"
+default = ""
+accepts = ""

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+The domain model (needs spellbook 0.11.0; CI installs it from sorcerer revision fa58538 until it
+is released):
+
+- `.sorcerer/spellbook/model.toml` says where aggregates live (`src/features/*/domain/*.rs`, one
+  per file, accounts left out), the id, reference and owner names, `from_parts` as the way a type
+  is rebuilt, and where a repository lives. `spellbook model` reads aggregates with it.
+- `tables.toml` has an `accepts` column (an `i32` or `u32` counts as an int, an `f32` as a float)
+  and a `user` kind: the person a row belongs to, a `UserId`. `crud`, `model`, `form` and
+  `add-field` make their own `user_id`, so their Kind menus leave `user` out.
+
 The fields form in full words (needs spellbook 0.10.0; CI installs it from sorcerer revision
 c9121c0 until it is released):
 

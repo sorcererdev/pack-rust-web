@@ -35,6 +35,18 @@ generate() {
   step cargo fmt
 }
 
+# `spellbook model` reads a hand-written aggregate: scripts/fixtures/todo_list.rs is a TodoList that
+# owns its items and refers to a tag, and the screen it reads back is
+# scripts/expected/todo_list.model.txt. The fixture is in the app only while this runs.
+check_model_fixture() {
+  local fixture=src/features/todos/domain/todo_list.rs
+  mkdir -p "$(dirname "$fixture")"
+  cp "$pack/scripts/fixtures/todo_list.rs" "$fixture"
+  step spellbook model | grep -F "todos · TodoList"
+  spellbook model TodoList | diff - "$pack/scripts/expected/todo_list.model.txt"
+  rm -r src/features/todos
+}
+
 # The app is built outside the pack's checkout: inside it, spellbook would find the pack's own
 # .sorcerer/ above and refuse `init --pack`. example/ is replaced once the checks pass.
 work="$(mktemp -d)"
@@ -113,5 +125,6 @@ step in_time 900 cargo clippy --quiet --all-targets -- -D warnings
 step spellbook check
 step spellbook sync --check
 step cargo fmt --check
+check_model_fixture
 replace_example
 echo "example/ regenerated and green"

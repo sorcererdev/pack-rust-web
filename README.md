@@ -193,6 +193,37 @@ A unique field is unique to each person: two people may share a value. Its sampl
 so the generated tests can store many sample rows. Any other third part stops the build with a
 `compile_error!` naming the item, and so do `unique` on a `ref` and on a `bool`.
 
+## Domain model
+
+`spellbook model` reads the domain code you write and shows what it understood, so you can check
+the code says what you meant. The pack tells spellbook where to look in
+`.sorcerer/spellbook/model.toml`:
+
+- **Where aggregates live.** One file per aggregate in `src/features/<feature>/domain/`, such as
+  `src/features/todo_lists/domain/todo_list.rs`. The file holds one root (`TodoList`, the public
+  struct with a field `id: TodoListId`), the types it owns (`Item`, held as `Vec<Item>`), and its
+  references to other roots, written as the other root's id (`tag: TagId`). The accounts feature,
+  `mod.rs` files and `*_test.rs` files are left out.
+- **Who owns it.** A root with a field `UserId` belongs to one person. Without one it is shared.
+- **Which fields are plain values.** The kinds in `tables.toml` (a `String` is text, an `i32` is an
+  int, a `time::Date` is a date). The `accepts` column lists the other Rust types a kind counts for.
+- **How a type is rebuilt.** Each type has a `from_parts` that builds it from its parts, which the
+  generated tests use to check it.
+
+```sh
+spellbook model                # every aggregate:  todos · TodoList   src/features/todos/domain/todo_list.rs
+spellbook model TodoList       # what spellbook read: fields, owner, references, owned types, methods
+spellbook model src/features/todos/domain/todo_list.rs   # the same, by file; says why when a file is not an aggregate
+```
+
+`--json` prints the same as data. In Neovim the code action "what I read in TodoList" shows the
+screen over the file. `scripts/regenerate.sh` checks a hand-written aggregate against its expected
+screen (`scripts/fixtures/todo_list.rs`, `scripts/expected/todo_list.model.txt`).
+
+The `user` kind (`owner:user`) is the person a row belongs to: a field of the `UserId` the app
+pack's accounts feature writes. `crud`, `model`, `form` and `add-field` make their own `user_id` and
+do not offer it. `aggregate` does.
+
 ## The generators
 
 `spellbook show <generator> --form` prints a generator's form as an editor draws it: each input's
