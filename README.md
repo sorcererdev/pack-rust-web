@@ -161,6 +161,27 @@ optional. `scripts/hand_written.patch` is the hand-written part of these four st
 invariants, the home page's tagline, the project page (its handler builds the task form) and the
 hours trend.
 
+**5. A domain model by hand: an aggregate.** Where a record is more than a row (a todo list that
+owns its items), start from the skeleton and write the rest in Rust:
+
+```sh
+spellbook new aggregate --set root=todo_list --set fields="title:text,owner:user,due_on:date?"
+```
+
+`aggregate` writes `src/features/todo_lists/domain/todo_list.rs` (the feature is made when it is
+not there) and its test: the id, the struct with private fields, a getter for each, `from_parts`,
+`new`, an empty `impl` for the methods that change it, and a `sample()` for tests. `cargo test` is
+green on arrival. It writes no repository, migration or page. Add an owned part (a `Vec<Item>`
+and the `Item` type, with its getters and `from_parts`) and a reference to another root (a `tag:
+TagId`) by hand: the starter does not offer `ref`, since a reference needs the other root. Then:
+
+```sh
+spellbook model TodoList
+```
+
+shows what spellbook read: the fields, the owner, what the list owns and refers to, and its
+methods. `scripts/fixtures/todo_list.rs` is such a finished `TodoList`.
+
 ### Fields
 
 `fields` is one line: items separated by commas, each `name:kind`, with `?` after it when it may
@@ -211,7 +232,7 @@ the code says what you meant. The pack tells spellbook where to look in
   generated tests use to check it.
 
 ```sh
-spellbook model                # every aggregate:  todos · TodoList   src/features/todos/domain/todo_list.rs
+spellbook model                # every aggregate, one per line:  todos · TodoList   src/features/todos/domain/todo_list.rs
 spellbook model TodoList       # what spellbook read: fields, owner, references, owned types, methods
 spellbook model src/features/todos/domain/todo_list.rs   # the same, by file; says why when a file is not an aggregate
 ```
@@ -246,13 +267,14 @@ label, its control, its default and its help.
 | `add-field` | more fields on a crud's model, at its markers, and the migration that adds the columns |
 | `add-unique` | one field of a crud's model made unique: the index's migration, the field in `UNIQUE`, two tests |
 | `embed-form` | a model's add form on another page: the row in the page, filled in, coming back to the page |
+| `aggregate` | the start of a domain model: a root type with its id, private fields, getters, `from_parts`, `new` and a `sample()`, to finish in Rust; `spellbook model` reads it back |
 | `chart` | a line chart as inline SVG (`shared/chart.rs`) and the component that draws one |
 | `nav-link` | one link in the nav, for a page or a chart that has an address of its own |
 | `use-port`, `add-port`, `use-clock`, `question-mark` | the fixes the rules offer. `use-port` and `use-clock` look for the argument on the line of the call, so another handler that passes the same port does not hide a call that lacks it |
 
 ## Developing the pack
 
-`scripts/regenerate.sh` rebuilds `example/` from the generators (walkthrough steps 0 to 4, each
+`scripts/regenerate.sh` rebuilds `example/` from the generators (walkthrough steps 0 to 5, each
 generator followed by `cargo fmt`, as a person works),
 fills its holes from `scripts/hand_written.patch`, and runs `cargo test`, `cargo clippy -- -D
 warnings`, `spellbook check`, `spellbook sync --check` and `cargo fmt --check`. CI runs it and

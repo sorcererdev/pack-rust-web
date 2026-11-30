@@ -11,6 +11,11 @@ is released):
 - `tables.toml` has an `accepts` column (an `i32` or `u32` counts as an int, an `f32` as a float)
   and a `user` kind: the person a row belongs to, a `UserId`. `crud`, `model`, `form` and
   `add-field` make their own `user_id`, so their Kind menus leave `user` out.
+- New generator `aggregate`: `spellbook new aggregate --set root=todo_list --set
+  fields="title:text,owner:user,due_on:date?"` writes the root's file and its test (id, private
+  fields, getters, `from_parts`, `new`, an empty `impl`, a `sample()`), for you to finish in Rust:
+  owned parts and references are written by hand, so its Kind menu leaves `ref` out. Then
+  `spellbook model TodoList` reads it back. The example app has one (walkthrough step 5).
 
 The fields form in full words (needs spellbook 0.10.0; CI installs it from sorcerer revision
 c9121c0 until it is released):

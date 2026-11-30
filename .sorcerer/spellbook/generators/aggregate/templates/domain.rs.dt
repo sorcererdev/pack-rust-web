@@ -1,0 +1,79 @@
+//! {= root|sentence =}: the root of one aggregate, written to be finished by hand.
+//!
+//! The owned parts of a {= root|words =} (a `Vec<Item>` field and the `Item` type) and its
+//! references to other roots (a `tag: TagId` field) are written here by hand. Run `spellbook model
+//! {= Root =}` to see what spellbook reads from this file.
+
+crate::id_newtype!({= Root =}Id);
+
+/// One {= root|words =}. Its fields are private: the getters read them, and the methods that
+/// change it go in the empty `impl` below.
+#[derive(Debug, Clone, PartialEq)]
+pub struct {= Root =} {
+    id: {= Root =}Id,
+    {= for f in fields =}
+    {= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].rust =}{= if f.optional =}>{= end =},
+    {= end =}
+}
+
+impl {= Root =} {
+    /// The {= root|words =}'s id.
+    pub fn id(&self) -> {= Root =}Id {
+        self.id
+    }
+    {= for f in fields =}
+
+    /// The {= root|words =}'s {= f.name|words =}.
+    pub fn {= f.name =}(&self) -> {= if f.optional =}Option<{= end =}{= if f.kind == "text" =}&str{= else =}{= kinds[f.kind].rust =}{= end =}{= if f.optional =}>{= end =} {
+        self.{= f.name =}{= if f.kind == "text" and f.optional =}.as_deref(){= elif f.kind == "text" =}.as_str(){= end =}
+    }
+    {= end =}
+
+    /// The one place a {= root|words =} is put together from its parts: a new one, and one read
+    /// back from storage.
+    pub(crate) fn from_parts(
+        id: {= Root =}Id,
+        {= for f in fields =}
+        {= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].rust =}{= if f.optional =}>{= end =},
+        {= end =}
+    ) -> {= Root =} {
+        {= Root =} {
+            id,
+            {= for f in fields =}
+            {= f.name =},
+            {= end =}
+        }
+    }
+
+    /// A new {= root|words =} with an id of its own.
+    pub fn new(
+        {= for f in fields =}
+        {= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].rust =}{= if f.optional =}>{= end =},
+        {= end =}
+    ) -> {= Root =} {
+        {= Root =}::from_parts(
+            {= Root =}Id::new(),
+            {= for f in fields =}
+            {= f.name =},
+            {= end =}
+        )
+    }
+}
+
+// The methods that change a {= root|words =} go here, one per thing a person can do to it.
+impl {= Root =} {}
+
+/// A {= root|words =} every rule accepts: the one the tests start from. Each field takes its
+/// kind's sample, and an optional field is left empty.
+#[cfg(test)]
+pub fn sample() -> {= Root =} {
+    {= Root =}::new(
+        {= for f in fields =}
+        {= if f.optional =}None{= else =}{= kinds[f.kind].sample =}{= end =},
+        {= end =}
+    )
+}
+
+#[cfg(test)]
+#[path = "{= root|snake =}_test.rs"]
+mod tests;

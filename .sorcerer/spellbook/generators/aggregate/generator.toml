@@ -1,0 +1,66 @@
+name        = "Aggregate"
+summary     = "The start of a domain model: one root type with its fields, its id, getters and a sample, for you to finish in Rust"
+description = "From a root's name and its own fields (name:kind, ? when it may be empty; kinds are text, int, float, bool, date, datetime and user), domain/ROOT.rs: the id (ROOTId), the struct with private fields, a getter for each, from_parts (builds it from stored values), new (a fresh id), an empty impl for the methods that change it, and a `sample` for tests, with its test. A `user` field is the person it belongs to (a UserId). It writes no repository, migration or page. Owned parts (a Vec<Item>) and references to other roots (tag: TagId) you write in Rust afterwards; then `spellbook model ROOT` shows what spellbook understood. A feature that is not there yet is made first."
+language    = "rust"
+examples    = ["spellbook new aggregate --set root=todo_list --set fields=\"title:text,owner:user,due_on:date?\""]
+
+[inputs.root]
+type  = "ident"
+label = "Root"
+help  = "The thing this feature is about, one word, such as TodoList."
+
+[inputs.feature]
+type      = "enum"
+one_of    = "features"
+label     = "Feature"
+help      = "The feature it belongs to, such as todo_lists; a new name makes the feature."
+allow_new = true
+default   = "{= root|plural =}"
+
+[inputs.fields]
+type    = "list"
+item    = "{name}:{kind}"
+keys_of = { kind = "kinds" }
+label   = "Fields"
+help    = "The root's own fields, one per row. Owned parts and references to other roots you write in Rust afterwards."
+
+[inputs.fields.parts.name]
+label = "Name"
+help  = "What the field is called, such as title or due_on."
+
+[inputs.fields.parts.kind]
+label  = "Kind"
+help   = "What the field holds."
+except = ["ref"]
+
+[inputs.fields.flags.optional]
+label = "Optional"
+help  = "The field may be left empty."
+
+[notes]
+after = [
+  "Add owned types and references in Rust, then run spellbook model {= root|pascal =}.",
+]
+
+[query.features]
+glob  = "src/features/*/adapters"
+value = "parent folder"
+
+[derive]
+Root = "{= root|pascal =}"
+dir  = "src/features/{= feature|snake =}/domain"
+
+[[edits]]
+create   = "{= dir =}/{= root|snake =}.rs"
+template = "domain.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/{= root|snake =}_test.rs"
+template = "domain_test.rs.dt"
+
+# A feature that is not there yet is made first, so the domain folder is there to write into.
+[[uses]]
+generator = "feature"
+with      = { feature = "{= feature =}" }
+unless    = { exists = "src/features/{= feature|snake =}" }
+first     = true
