@@ -49,6 +49,31 @@ check_model_fixture() {
   rm -r src/features/todos
 }
 
+# The same fixture's tables, proposed by the rules of model.toml's [tables]: the screen is
+# scripts/expected/todo_list.tables.txt. A reference to a tag needs Tag written and stored, so
+# a stub root and an empty repository file stand in for them while this runs.
+check_tables_fixture() {
+  mkdir -p src/features/todos/domain src/features/tags/domain src/features/tags/ports
+  cp "$pack/scripts/fixtures/todo_list.rs" src/features/todos/domain/todo_list.rs
+  cat >src/features/tags/domain/tag.rs <<'RUST'
+pub struct TagId(u64);
+pub struct Tag {
+    id: TagId,
+}
+impl Tag {
+    pub fn id(&self) -> TagId {
+        self.id
+    }
+    pub(crate) fn from_parts(id: TagId) -> Tag {
+        Tag { id }
+    }
+}
+RUST
+  touch src/features/tags/ports/tag_repo.rs
+  spellbook tables todos::TodoList | diff - "$pack/scripts/expected/todo_list.tables.txt"
+  rm -r src/features/todos src/features/tags
+}
+
 # The starter's skeleton, read back by `spellbook model`: the owner and the values it was given,
 # and no problems (scripts/expected/todo_list.skeleton.json). A reference is not a kind the starter
 # offers: it stops with the menu's sentence, and writes nothing.
@@ -146,5 +171,6 @@ step spellbook sync --check
 step cargo fmt --check
 check_aggregate_starter
 check_model_fixture
+check_tables_fixture
 replace_example
 echo "example/ regenerated and green"

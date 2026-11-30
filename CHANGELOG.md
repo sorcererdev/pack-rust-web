@@ -2,9 +2,14 @@
 
 ## Unreleased
 
-The domain model (needs spellbook 0.11.0; CI installs it from sorcerer revision 7d254df until it
+The domain model (needs spellbook 0.11.0; CI installs it from sorcerer revision 91eed20 until it
 is released):
 
+- `model.toml` has a `[tables]` section: the names of the tables and columns the persistence step
+  proposes (`sets`, `entry_id`, `position`, `weight_value`) and the rule choices (inline values,
+  the owner on the root, surrogate ids for parts, ordered lists), and its `kinds` line names the
+  kinds table's `suffix` column. `scripts/expected/todo_list.tables.txt` is the proposal for the
+  hand-written TodoList.
 - `.sorcerer/spellbook/model.toml` says where aggregates live (`src/features/*/domain/*.rs`, one
   per file, accounts left out), the id, reference and owner names, `from_parts` as the way a type
   is rebuilt, and where a repository lives. `spellbook model` reads aggregates with it.

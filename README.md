@@ -243,6 +243,17 @@ spellbook model src/features/todos/domain/todo_list.rs   # the same, by file; sa
 screen over the file. `scripts/regenerate.sh` checks a hand-written aggregate against its expected
 screen (`scripts/fixtures/todo_list.rs`, `scripts/expected/todo_list.model.txt`).
 
+**How an aggregate is stored.** `model.toml`'s `[tables]` section holds the conventions the
+persistence step lays tables out by: a type's table is its snake_case plural (`Set` is `sets`), a
+child links to its parent by `<parent>_id` and keeps its place in a `position` column counted from
+0, a field's column takes its kind's `suffix` (`exercise` is `exercise_id`), and a value kept inside
+its holder gets one column per part (`weight_value`, `weight_unit`). The pack also sets the rule
+choices: such a value is kept `inline` unless the person picks its own table, only the root carries
+the owner column, a part with no id of its own gets a `surrogate` id, and lists are ordered. A
+column's SQLite type is its kind's `sqlite` cell in `tables.toml`. The proposal for the hand-written
+`TodoList` is in `scripts/expected/todo_list.tables.txt`; `scripts/regenerate.sh` checks it with
+`spellbook tables todos::TodoList`.
+
 The `user` kind (`owner:user`) is the person a row belongs to: a field of the `UserId` the app
 pack's accounts feature writes. `crud`, `model`, `form` and `add-field` make their own `user_id` and
 do not offer it. `aggregate` does.

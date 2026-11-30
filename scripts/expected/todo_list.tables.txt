@@ -1,0 +1,2 @@
+todo_lists   id TEXT, owner_id TEXT → users, title TEXT, due_on TEXT NULL, tag_id TEXT → tags
+items        id TEXT, todo_list_id TEXT → todo_lists, position INTEGER, text TEXT, done INTEGER
