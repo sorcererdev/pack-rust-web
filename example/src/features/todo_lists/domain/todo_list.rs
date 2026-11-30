@@ -1,10 +1,15 @@
 //! Todo list: the root of one aggregate, written to be finished by hand.
 //!
-//! The owned parts of a todo list (a `Vec<Item>` field and the `Item` type) and its
-//! references to other roots (a `tag: TagId` field) are written here by hand. Run `spellbook model
-//! TodoList` to see what spellbook reads from this file.
+//! Its owned parts (a `Vec<Item>` field and the `Item` type) and its references to other roots
+//! (a `tag: TagId` field) are written here by hand. Run `spellbook model TodoList` to see what
+//! spellbook reads from this file.
 
 crate::id_newtype!(TodoListId);
+
+/// The fields whose value no two `TodoList`s may share (no two of one person's, when it has
+/// an owner), each given to the starter as `name:text:unique`. Nothing keeps this yet: the
+/// persistence step makes a unique index of each field listed here.
+pub const UNIQUE: &[&str] = &["title"];
 
 /// One todo list. Its fields are private: the getters read them, and the methods that
 /// change it go in the empty `impl` below.
@@ -37,8 +42,8 @@ impl TodoList {
         self.due_on
     }
 
-    /// The one place a todo list is put together from its parts: a new one, and one read
-    /// back from storage.
+    /// The one place it is put together from its parts: a new one, and one read back from
+    /// storage.
     pub(crate) fn from_parts(
         id: TodoListId,
         title: String,
@@ -63,11 +68,11 @@ impl TodoList {
     }
 }
 
-// The methods that change a todo list go here, one per thing a person can do to it.
+// The methods that change the todo list go here, one per thing a person can do to it.
 impl TodoList {}
 
-/// A todo list every rule accepts: the one the tests start from. Each field takes its
-/// kind's sample, and an optional field is left empty.
+/// The sample todo list, one every rule accepts: the one the tests start from. Each
+/// field takes its kind's sample, and an optional field is left empty.
 #[cfg(test)]
 pub fn sample() -> TodoList {
     TodoList::new(

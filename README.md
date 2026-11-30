@@ -165,11 +165,13 @@ hours trend.
 owns its items), start from the skeleton and write the rest in Rust:
 
 ```sh
-spellbook new aggregate --set root=todo_list --set fields="title:text,owner:user,due_on:date?"
+spellbook new aggregate --set root=todo_list --set fields="title:text:unique,owner:user,due_on:date?"
 ```
 
-`aggregate` writes `src/features/todo_lists/domain/todo_list.rs` (the feature is made when it is
-not there) and its test: the id, the struct with private fields, a getter for each, `from_parts`,
+`aggregate` writes `src/features/todo_lists/domain/todo_list.rs` (the feature follows the root,
+`todo_lists`, unless you give `--set feature=…`; it is made when it is not there) and its test:
+the id, the struct with private fields, a getter for each, the unique fields in `UNIQUE` (`title`
+here: nothing keeps it yet, the persistence step will make the unique index), `from_parts`,
 `new`, an empty `impl` for the methods that change it, and a `sample()` for tests. `cargo test` is
 green on arrival. It writes no repository, migration or page. Add an owned part (a `Vec<Item>`
 and the `Item` type, with its getters and `from_parts`) and a reference to another root (a `tag:
@@ -179,8 +181,8 @@ TagId`) by hand: the starter does not offer `ref`, since a reference needs the o
 spellbook model TodoList
 ```
 
-shows what spellbook read: the fields, the owner, what the list owns and refers to, and its
-methods. `scripts/fixtures/todo_list.rs` is such a finished `TodoList`.
+shows what spellbook read: the fields, the owner, what the list owns (with each owned type's own
+fields) and refers to, and its methods. `scripts/fixtures/todo_list.rs` is such a finished `TodoList`.
 
 ### Fields
 

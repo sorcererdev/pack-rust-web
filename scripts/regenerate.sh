@@ -117,9 +117,10 @@ generate nav-link --set path=/tasks/trend --set "label=Hours planned"
 generate crud --set feature=projects --set model=milestone \
   --set fields="project:ref:projects,title:text,due_on:date?" --set timestamp=20261127000150
 
-# Step 6: an aggregate, the start of a domain model. The starter writes the skeleton (its owner is
-# the person, its date optional); the owned parts and references are written by hand.
-generate aggregate --set root=todo_list --set fields="title:text,owner:user,due_on:date?"
+# Step 6: an aggregate, the start of a domain model. The starter writes the skeleton (its title is
+# unique, recorded for the persistence step; its owner is the person; its date optional); the owned
+# parts and references are written by hand.
+generate aggregate --set root=todo_list --set fields="title:text:unique,owner:user,due_on:date?"
 
 if [ "$mode" = "--raw" ]; then
   replace_example

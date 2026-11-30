@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-The domain model (needs spellbook 0.11.0; CI installs it from sorcerer revision 99fc0ae until it
+The domain model (needs spellbook 0.11.0; CI installs it from sorcerer revision 7d254df until it
 is released):
 
 - `.sorcerer/spellbook/model.toml` says where aggregates live (`src/features/*/domain/*.rs`, one
@@ -12,12 +12,15 @@ is released):
   and a `user` kind: the person a row belongs to, a `UserId`. `crud`, `model`, `form` and
   `add-field` make their own `user_id`, so their Kind menus leave `user` out.
 - New generator `aggregate`: `spellbook new aggregate --set root=todo_list --set
-  fields="title:text,owner:user,due_on:date?"` writes the root's file and its test (id, private
+  fields="title:text:unique,owner:user,due_on:date?"` writes the root's file and its test (id, private
   fields, getters, `from_parts`, `new`, an empty `impl`, a `sample()`), for you to finish in Rust:
   owned parts and references are written by hand, so its Kind menu leaves `ref` out. Then
   `spellbook model TodoList` reads it back. The example app has one (walkthrough step 5).
   With 7 fields or more, `from_parts` (and from 8, `new`) carries an
   `#[expect(clippy::too_many_arguments)]` with its reason, so clippy stays clean.
+  A field may be `:unique` (the form's Unique column): it is listed in the root's `UNIQUE`, which
+  nothing keeps yet; the persistence step makes the unique index. The feature defaults to the
+  root's plural on the command line too (it went into `accounts` when that was the only feature).
 - An owned type may have an id of its own (`Item { id: ItemId, … }`): spellbook reads it as owned,
   not as a second root. `accepts` lets `text` take a `&str` parameter.
 
