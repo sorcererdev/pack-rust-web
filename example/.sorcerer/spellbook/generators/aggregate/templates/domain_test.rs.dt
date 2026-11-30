@@ -1,0 +1,20 @@
+use super::*;
+
+#[test]
+fn each_sample_has_an_id_of_its_own() {
+    assert_ne!(sample().id(), sample().id());
+}
+
+#[test]
+fn rebuilding_the_sample_from_its_getters_gives_an_equal_one() {
+    let sample = sample();
+
+    let rebuilt = {= Root =}::from_parts(
+        sample.id(),
+        {= for f in fields =}
+        sample.{= f.name =}(){= if f.kind == "text" and f.optional =}.map(str::to_string){= elif f.kind == "text" =}.to_string(){= end =},
+        {= end =}
+    );
+
+    assert_eq!(rebuilt, sample);
+}

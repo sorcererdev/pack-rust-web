@@ -1,0 +1,33 @@
+# How `spellbook model` reads this pack's domain code: where an aggregate lives and which names
+# it uses. Each line is a convention of the code the pack writes, not a setting of spellbook.
+#
+# An aggregate is one root type with its owned parts, in one file of a feature's domain folder:
+# src/features/todo_lists/domain/todo_list.rs holds `TodoList`, which has a field of its own id
+# type (`TodoListId`), owns its parts (`Vec<Item>`) and refers to other roots by id (`TagId`).
+
+# Where aggregates live, one per file. `{feature}` is the feature's folder.
+roots   = "src/features/{feature}/domain/*.rs"
+
+# Files that are not aggregates. The accounts feature is the sign-in code the app pack writes
+# (users, emails and passwords), not a model of the app.
+exclude = ["src/features/accounts/**", "**/mod.rs", "**/*_test.rs"]
+
+# A root has a field of its own id type: `TodoList` has `id: TodoListId`.
+id = "{= name =}Id"
+
+# A reference is the id of a type written in another file: `TagId` refers to `Tag`.
+reference = "{= target =}Id"
+
+# A root with a field of this type belongs to one person.
+owner = "UserId"
+
+# The kinds table says which Rust types are plain values: its `rust` column, and the `accepts`
+# column for the other types that count (an `i32` is an int).
+kinds = { table = "kinds", type = "rust", also = "accepts" }
+
+# The function the generated code rebuilds a type with, from its parts.
+rebuild = "from_parts"
+
+# Where a root's repository lives. A reference to a root with no such file reads "not generated
+# yet" on the screen, which is true until the repository is written.
+stored = "src/features/{= feature =}/ports/{= name|snake =}_repo.rs"

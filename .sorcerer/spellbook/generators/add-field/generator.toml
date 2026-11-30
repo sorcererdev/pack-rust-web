@@ -35,6 +35,7 @@ help  = "What the field is called, such as title or due_on."
 [inputs.fields.parts.kind]
 label = "Kind"
 help  = "What the field holds."
+except = ["user"]
 
 [inputs.fields.flags.optional]
 label = "Optional"

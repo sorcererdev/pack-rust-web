@@ -1,0 +1,7 @@
+Root        TodoList                src/features/todos/domain/todo_list.rs
+  fields    title: String, due_on: Option<time::Date>
+  owner     owner → User
+  refers    tag → Tag   (not written yet)
+  owns      items: many Item (ordered)
+              fields text: String, done: bool
+  methods   add_item(text)   tick(item)

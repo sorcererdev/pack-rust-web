@@ -1,0 +1,191 @@
+{
+  "all_references": [],
+  "feature": "todo_lists",
+  "fields": [
+    {
+      "core": "TodoListId",
+      "kind": "",
+      "many": false,
+      "name": "id",
+      "optional": false,
+      "role": "id",
+      "stored": false,
+      "target": "",
+      "target_feature": "",
+      "type": "TodoListId",
+      "written": false
+    },
+    {
+      "core": "String",
+      "kind": "text",
+      "many": false,
+      "name": "title",
+      "optional": false,
+      "role": "value",
+      "stored": false,
+      "target": "",
+      "target_feature": "",
+      "type": "String",
+      "written": false
+    },
+    {
+      "core": "UserId",
+      "kind": "",
+      "many": false,
+      "name": "owner",
+      "optional": false,
+      "role": "owner",
+      "stored": false,
+      "target": "",
+      "target_feature": "",
+      "type": "crate::features::accounts::domain::user::UserId",
+      "written": false
+    },
+    {
+      "core": "Date",
+      "kind": "date",
+      "many": false,
+      "name": "due_on",
+      "optional": true,
+      "role": "value",
+      "stored": false,
+      "target": "",
+      "target_feature": "",
+      "type": "Option<time::Date>",
+      "written": false
+    }
+  ],
+  "file": "src/features/todo_lists/domain/todo_list.rs",
+  "id": "TodoListId",
+  "methods": [],
+  "name": "TodoList",
+  "owner": "owner",
+  "owns": [],
+  "problems": [],
+  "references": [],
+  "shared": false,
+  "types": [
+    {
+      "depth": "0",
+      "fields": [
+        {
+          "core": "TodoListId",
+          "kind": "",
+          "many": false,
+          "name": "id",
+          "optional": false,
+          "role": "id",
+          "stored": false,
+          "target": "",
+          "target_feature": "",
+          "type": "TodoListId",
+          "written": false
+        },
+        {
+          "core": "String",
+          "kind": "text",
+          "many": false,
+          "name": "title",
+          "optional": false,
+          "role": "value",
+          "stored": false,
+          "target": "",
+          "target_feature": "",
+          "type": "String",
+          "written": false
+        },
+        {
+          "core": "UserId",
+          "kind": "",
+          "many": false,
+          "name": "owner",
+          "optional": false,
+          "role": "owner",
+          "stored": false,
+          "target": "",
+          "target_feature": "",
+          "type": "crate::features::accounts::domain::user::UserId",
+          "written": false
+        },
+        {
+          "core": "Date",
+          "kind": "date",
+          "many": false,
+          "name": "due_on",
+          "optional": true,
+          "role": "value",
+          "stored": false,
+          "target": "",
+          "target_feature": "",
+          "type": "Option<time::Date>",
+          "written": false
+        }
+      ],
+      "form": "struct",
+      "many": false,
+      "name": "TodoList",
+      "optional": false,
+      "owns": [],
+      "parent": "",
+      "parent_field": "",
+      "references": [],
+      "values": [
+        {
+          "core": "String",
+          "kind": "text",
+          "many": false,
+          "name": "title",
+          "optional": false,
+          "role": "value",
+          "stored": false,
+          "target": "",
+          "target_feature": "",
+          "type": "String",
+          "written": false
+        },
+        {
+          "core": "Date",
+          "kind": "date",
+          "many": false,
+          "name": "due_on",
+          "optional": true,
+          "role": "value",
+          "stored": false,
+          "target": "",
+          "target_feature": "",
+          "type": "Option<time::Date>",
+          "written": false
+        }
+      ],
+      "variants": []
+    }
+  ],
+  "values": [
+    {
+      "core": "String",
+      "kind": "text",
+      "many": false,
+      "name": "title",
+      "optional": false,
+      "role": "value",
+      "stored": false,
+      "target": "",
+      "target_feature": "",
+      "type": "String",
+      "written": false
+    },
+    {
+      "core": "Date",
+      "kind": "date",
+      "many": false,
+      "name": "due_on",
+      "optional": true,
+      "role": "value",
+      "stored": false,
+      "target": "",
+      "target_feature": "",
+      "type": "Option<time::Date>",
+      "written": false
+    }
+  ]
+}

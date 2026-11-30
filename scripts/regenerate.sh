@@ -35,6 +35,32 @@ generate() {
   step cargo fmt
 }
 
+# `spellbook model` reads a hand-written aggregate: scripts/fixtures/todo_list.rs is a TodoList that
+# owns its items (each with an id of its own, which keeps it owned, not a second root) and refers to
+# a tag, and the screen it reads back is
+# scripts/expected/todo_list.model.txt. The fixture is in the app only while this runs.
+check_model_fixture() {
+  local fixture=src/features/todos/domain/todo_list.rs
+  mkdir -p "$(dirname "$fixture")"
+  cp "$pack/scripts/fixtures/todo_list.rs" "$fixture"
+  step spellbook model | grep -F "todos · TodoList"
+  # The starter's own TodoList (feature todo_lists) is in the app too, so the name needs its feature.
+  spellbook model todos::TodoList | diff - "$pack/scripts/expected/todo_list.model.txt"
+  rm -r src/features/todos
+}
+
+# The starter's skeleton, read back by `spellbook model`: the owner and the values it was given,
+# and no problems (scripts/expected/todo_list.skeleton.json). A reference is not a kind the starter
+# offers: it stops with the menu's sentence, and writes nothing.
+check_aggregate_starter() {
+  spellbook model TodoList --json | diff - "$pack/scripts/expected/todo_list.skeleton.json"
+  local stop
+  stop="$(spellbook new aggregate --set root=plan --set fields="tag:ref" 2>&1 || true)"
+  echo "$stop"
+  grep -qF '"ref" is not a kind: choose bool, date, datetime, float, int, text or user.' <<<"$stop"
+  [ ! -e src/features/plans ]
+}
+
 # The app is built outside the pack's checkout: inside it, spellbook would find the pack's own
 # .sorcerer/ above and refuse `init --pack`. example/ is replaced once the checks pass.
 work="$(mktemp -d)"
@@ -91,6 +117,11 @@ generate nav-link --set path=/tasks/trend --set "label=Hours planned"
 generate crud --set feature=projects --set model=milestone \
   --set fields="project:ref:projects,title:text,due_on:date?" --set timestamp=20261127000150
 
+# Step 6: an aggregate, the start of a domain model. The starter writes the skeleton (its title is
+# unique, recorded for the persistence step; its owner is the person; its date optional); the owned
+# parts and references are written by hand.
+generate aggregate --set root=todo_list --set fields="title:text:unique,owner:user,due_on:date?"
+
 if [ "$mode" = "--raw" ]; then
   replace_example
   echo "example/ generated with its holes open (--raw)"
@@ -113,5 +144,7 @@ step in_time 900 cargo clippy --quiet --all-targets -- -D warnings
 step spellbook check
 step spellbook sync --check
 step cargo fmt --check
+check_aggregate_starter
+check_model_fixture
 replace_example
 echo "example/ regenerated and green"

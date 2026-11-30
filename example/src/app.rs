@@ -56,6 +56,7 @@ pub fn build(state: AppState, sessions: SessionManagerLayer<SqliteStore>) -> Rou
         .merge(crate::features::accounts::adapters::routes::routes())
         .merge(crate::features::projects::adapters::routes::routes())
         .merge(crate::features::tasks::adapters::routes::routes())
+        .merge(crate::features::todo_lists::adapters::routes::routes())
         // spellbook:end routes
         .route("/", get(home::show))
         .nest_service("/static", ServeDir::new("static"))
