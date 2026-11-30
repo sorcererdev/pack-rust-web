@@ -1,10 +1,21 @@
 //! {= root|sentence =}: the root of one aggregate, written to be finished by hand.
 //!
-//! The owned parts of a {= root|words =} (a `Vec<Item>` field and the `Item` type) and its
-//! references to other roots (a `tag: TagId` field) are written here by hand. Run `spellbook model
-//! {= Root =}` to see what spellbook reads from this file.
+//! Its owned parts (a `Vec<Item>` field and the `Item` type) and its references to other roots
+//! (a `tag: TagId` field) are written here by hand. Run `spellbook model {= Root =}` to see what
+//! spellbook reads from this file.
 
 crate::id_newtype!({= Root =}Id);
+
+/// The fields whose value no two `{= Root =}`s may share (no two of one person's, when it has
+/// an owner), each given to the starter as `name:text:unique`. Nothing keeps this yet: the
+/// persistence step makes a unique index of each field listed here.
+pub const UNIQUE: &[&str] = &[
+    {= for f in fields =}
+    {= if f.unique =}
+    "{= f.name =}",
+    {= end =}
+    {= end =}
+];
 
 /// One {= root|words =}. Its fields are private: the getters read them, and the methods that
 /// change it go in the empty `impl` below.
@@ -29,8 +40,8 @@ impl {= Root =} {
     }
     {= end =}
 
-    /// The one place a {= root|words =} is put together from its parts: a new one, and one read
-    /// back from storage.
+    /// The one place it is put together from its parts: a new one, and one read back from
+    /// storage.
     {= for f in fields =}
     {= if loop.index == "7" =}
     #[expect(
@@ -76,11 +87,11 @@ impl {= Root =} {
     }
 }
 
-// The methods that change a {= root|words =} go here, one per thing a person can do to it.
+// The methods that change the {= root|words =} go here, one per thing a person can do to it.
 impl {= Root =} {}
 
-/// A {= root|words =} every rule accepts: the one the tests start from. Each field takes its
-/// kind's sample, and an optional field is left empty.
+/// The sample {= root|words =}, one every rule accepts: the one the tests start from. Each
+/// field takes its kind's sample, and an optional field is left empty.
 #[cfg(test)]
 pub fn sample() -> {= Root =} {
     {= Root =}::new(
