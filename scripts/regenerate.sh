@@ -36,7 +36,8 @@ generate() {
 }
 
 # `spellbook model` reads a hand-written aggregate: scripts/fixtures/todo_list.rs is a TodoList that
-# owns its items and refers to a tag, and the screen it reads back is
+# owns its items (each with an id of its own, which keeps it owned, not a second root) and refers to
+# a tag, and the screen it reads back is
 # scripts/expected/todo_list.model.txt. The fixture is in the app only while this runs.
 check_model_fixture() {
   local fixture=src/features/todos/domain/todo_list.rs

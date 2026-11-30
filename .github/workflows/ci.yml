@@ -22,7 +22,7 @@ jobs:
       - name: Install spellbook
         # Pinned to the sorcerer branch model-read (`spellbook model`, root inputs, `except`)
         # until it is released: then return to a released version.
-        run: cargo install --locked sorcerer-spellbook --git https://github.com/sorcererdev/sorcerer --rev fa58538
+        run: cargo install --locked sorcerer-spellbook --git https://github.com/sorcererdev/sorcerer --rev 99fc0ae
       - name: Regenerate and check example/
         run: scripts/regenerate.sh
       - name: The committed example/ is up to date

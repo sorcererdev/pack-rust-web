@@ -40,7 +40,7 @@ distinct = "crate::shared::test::sample_text()"
 bad     = " "
 refusal = "Fill this in"
 default = "''"
-accepts = ""
+accepts = "&str"
 
 [kinds.int]
 label   = "int: a whole number"

@@ -3,4 +3,4 @@ Root        TodoList                src/features/todos/domain/todo_list.rs
   owner     owner → User
   refers    tag → Tag   (not written yet)
   owns      items: many Item (ordered)
-  methods   add_item(text)   tick(position)
+  methods   add_item(text)   tick(item)

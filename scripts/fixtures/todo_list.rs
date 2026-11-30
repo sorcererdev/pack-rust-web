@@ -4,6 +4,7 @@ use crate::features::accounts::domain::user::UserId;
 use crate::features::tags::domain::tag::TagId;
 
 crate::id_newtype!(TodoListId);
+crate::id_newtype!(ItemId);
 
 /// A person's list of things to do. It owns its items and points at a tag by id.
 #[derive(Debug, Clone, PartialEq)]
@@ -16,9 +17,10 @@ pub struct TodoList {
     items: Vec<Item>,
 }
 
-/// One thing to do on a list.
+/// One thing to do on a list, with an id of its own so a person can tick it off by id.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Item {
+    id: ItemId,
     text: String,
     done: bool,
 }
@@ -71,13 +73,17 @@ impl TodoList {
         if text.trim().is_empty() {
             return Err(TodoListError::EmptyItem);
         }
-        self.items.push(Item { text, done: false });
+        self.items.push(Item {
+            id: ItemId::new(),
+            text,
+            done: false,
+        });
         Ok(())
     }
 
     /// Ticks an item off.
-    pub fn tick(&mut self, position: usize) -> Result<(), TodoListError> {
-        let found = self.items.get_mut(position);
+    pub fn tick(&mut self, item: ItemId) -> Result<(), TodoListError> {
+        let found = self.items.iter_mut().find(|found| found.id == item);
         found.map(|item| item.done = true).ok_or(TodoListError::NoSuchItem)
     }
 
@@ -88,6 +94,10 @@ impl TodoList {
 }
 
 impl Item {
+    pub fn id(&self) -> ItemId {
+        self.id
+    }
+
     pub fn text(&self) -> &str {
         &self.text
     }
@@ -96,8 +106,8 @@ impl Item {
         self.done
     }
 
-    pub(crate) fn from_parts(text: String, done: bool) -> Item {
-        Item { text, done }
+    pub(crate) fn from_parts(id: ItemId, text: String, done: bool) -> Item {
+        Item { id, text, done }
     }
 }
 
