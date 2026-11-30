@@ -24,20 +24,34 @@ default = "{= model|plural =}"
 
 [inputs.fields]
 type    = "list"
-item    = "{name}:{kind}:{extra?}"
+item    = "{name}:{kind}:{target?}"
 keys_of = { kind = "kinds" }
 label   = "Fields"
-help    = "One line of name:kind, with ? when it may be empty and name:ref:<plural> for a reference, such as title:text,due_on:date,project:ref:projects."
+help    = "The fields each model has, one per row."
+
+[inputs.fields.parts.name]
+label = "Name"
+help  = "What the field is called, such as title or due_on."
 
 [inputs.fields.parts.kind]
 label = "Kind"
-help  = "What the field holds: text, int, float, bool, date, datetime or ref."
+help  = "What the field holds."
 
-[inputs.fields.parts.extra]
-label      = "Extra"
-help       = "unique, or for a ref the table it points to"
-suggest    = ["unique", "query:features"]
-must_exist = { query = "features", made_by = "crud", when = { kind = "ref" } }
+[inputs.fields.parts.target]
+label        = "Points to"
+help         = "The table this field refers to, such as projects."
+applies_when = { kind = "ref" }
+suggest      = ["query:features"]
+must_exist   = { query = "features", made_by = "crud" }
+
+[inputs.fields.flags.unique]
+label        = "Unique"
+help         = "No two of your rows may have the same value here, such as a project's name."
+applies_when = { kind = ["text", "int", "float", "date", "datetime"] }
+
+[inputs.fields.flags.optional]
+label = "Optional"
+help  = "The field may be left empty."
 
 [query.features]
 glob  = "src/features/*/adapters"

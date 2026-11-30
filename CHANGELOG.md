@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+The fields form in full words (needs spellbook 0.10.0; CI installs it from sorcerer revision
+c9121c0 until it is released):
+
+- `fields` in `crud`, `model`, `form` and `add-field` is `{name}:{kind}:{target?}` with a `unique`
+  flag. The third part is now `target` (labelled "Points to", only for a `ref`, and `crud` and
+  `model` check that the table exists), and `unique` is a flag that applies to text, int, float, date
+  and datetime. Templates read `f.unique` and `f.target` (were `f.extra == "unique"` and `f.extra`).
+  The comma text is unchanged: `name:text:unique`, `project:ref:projects`, `notes:text?`.
+- The kinds in `tables.toml` have a `label` column (`text: words`, `reference: points to a row in
+  another table`), which the form's Kind menu shows.
+- A `unique` on a bool or a ref, and a ref without a table, are now refused by spellbook with a
+  sentence in plain words, so the compile_error! lines `model` wrote for them are gone.
+
 For the generator window (spellbook 0.9.0, which this pack now needs):
 
 - **Breaking for packs: every input needs a `label` or a `prompt`.** A pack of your own whose

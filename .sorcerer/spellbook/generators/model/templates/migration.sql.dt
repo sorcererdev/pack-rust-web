@@ -4,12 +4,10 @@ CREATE TABLE {= plural_ =} (
     id TEXT PRIMARY KEY NOT NULL,
     user_id TEXT NOT NULL REFERENCES users (id),
     {= for f in fields =}
-    {= if f.kind == "ref" and not f.extra =}
-    "{= f.name =}_id" TEXT,
-    {= elif f.kind == "ref" and f.optional =}
-    "{= f.name =}_id" TEXT REFERENCES {= f.extra =} (id) ON DELETE SET NULL,
+    {= if f.kind == "ref" and f.optional =}
+    "{= f.name =}_id" TEXT REFERENCES {= f.target =} (id) ON DELETE SET NULL,
     {= elif f.kind == "ref" =}
-    "{= f.name =}_id" TEXT NOT NULL REFERENCES {= f.extra =} (id) ON DELETE CASCADE,
+    "{= f.name =}_id" TEXT NOT NULL REFERENCES {= f.target =} (id) ON DELETE CASCADE,
     {= elif f.optional =}
     "{= f.name =}" {= kinds[f.kind].sqlite =},
     {= else =}
@@ -21,7 +19,7 @@ CREATE TABLE {= plural_ =} (
 );
 CREATE INDEX {= plural_ =}_by_user ON {= plural_ =} (user_id);
 {= for f in fields =}
-{= if f.extra == "unique" and f.kind != "ref" =}
+{= if f.unique =}
 -- A person gives each {= model|words =} its own {= f.name|words =}; two people may share one.
 CREATE UNIQUE INDEX {= plural_ =}_{= f.name =}_per_person ON {= plural_ =} (user_id, "{= f.name =}");
 {= end =}

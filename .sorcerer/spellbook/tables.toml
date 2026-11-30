@@ -2,6 +2,8 @@
 # `name:kind`, `name:kind?` when it may be empty, and `name:ref:<plural>` for a reference to
 # another of the person's rows. Templates read a column with `{= kinds[f.kind].rust =}`.
 #
+# label     what the form's Kind menu shows next to the key; the words before the colon are what
+#           a refusal names ("choose text, int, ... or reference")
 # rust      the Rust type (a `ref` field's type is `<Name>Id`, from its name, so its cell is empty)
 # sqlite    the column's SQLite type
 # input     what the form shows: an <input type>, "decimal" (a number with a fraction), or
@@ -19,6 +21,7 @@
 #           NOT NULL column to a table with rows (`ref` has none: add-field refuses a reference)
 
 [kinds.text]
+label   = "text: words"
 rust    = "String"
 sqlite  = "TEXT"
 input   = "text"
@@ -32,6 +35,7 @@ refusal = "Fill this in"
 default = "''"
 
 [kinds.int]
+label   = "int: a whole number"
 rust    = "i64"
 sqlite  = "INTEGER"
 input   = "number"
@@ -45,6 +49,7 @@ refusal = "Enter a whole number"
 default = "0"
 
 [kinds.float]
+label   = "float: a number with a fraction"
 rust    = "f64"
 sqlite  = "REAL"
 input   = "decimal"
@@ -58,6 +63,7 @@ refusal = "Enter a number"
 default = "0.0"
 
 [kinds.bool]
+label   = "bool: yes or no"
 rust    = "bool"
 sqlite  = "INTEGER"
 input   = "checkbox"
@@ -71,6 +77,7 @@ refusal = "Tick it or leave it"
 default = "0"
 
 [kinds.date]
+label   = "date: a day"
 rust    = "time::Date"
 sqlite  = "TEXT"
 input   = "date"
@@ -84,6 +91,7 @@ refusal = "Enter a date like 2026-11-27"
 default = "'1970-01-01'"
 
 [kinds.datetime]
+label   = "datetime: a day and a time"
 rust    = "time::OffsetDateTime"
 sqlite  = "TEXT"
 input   = "datetime-local"
@@ -97,6 +105,7 @@ refusal = "Enter a date and time"
 default = "'1970-01-01T00:00:00Z'"
 
 [kinds.ref]
+label   = "reference: points to a row in another table"
 rust    = ""
 sqlite  = "TEXT"
 input   = "select"
