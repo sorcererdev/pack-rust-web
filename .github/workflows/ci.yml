@@ -20,9 +20,9 @@ jobs:
         with:
           workspaces: ". -> target"
       - name: Install spellbook
-        # 0.9.0 is the first release with labels, help, `allow_new`, templated defaults and
-        # `must_exist`, which the generators use.
-        run: cargo install --locked sorcerer-spellbook --version 0.9.0
+        # Pinned to the sorcerer branch form-ux (flags, applies_when and the label column of
+        # the fields form) until 0.10.0 is released: then return to `--version 0.10.0`.
+        run: cargo install --locked sorcerer-spellbook --git https://github.com/sorcererdev/sorcerer --rev c9121c0
       - name: Regenerate and check example/
         run: scripts/regenerate.sh
       - name: The committed example/ is up to date

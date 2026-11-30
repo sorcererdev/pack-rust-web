@@ -6,8 +6,8 @@ use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =}Input;
 use crate::features::{= feature_ =}::domain::{= model_ =}::UNIQUE;
 use crate::features::{= feature_ =}::ports::{= model_ =}_repo::{= Model =}Repo;
 {= for f in fields =}
-{= if f.kind == "ref" and f.extra =}
-use crate::features::{= f.extra =}::ports::{= f.name =}_repo::{= f.name|pascal =}Repo;
+{= if f.kind == "ref" and f.target =}
+use crate::features::{= f.target =}::ports::{= f.name =}_repo::{= f.name|pascal =}Repo;
 {= end =}
 {= end =}
 use crate::shared::clock::Clock;

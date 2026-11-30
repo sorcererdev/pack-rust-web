@@ -9,8 +9,8 @@ use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =};
 use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =}Id;
 use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =}Input;
 {= for f in fields =}
-{= if f.kind == "ref" and f.extra =}
-use crate::features::{= f.extra =}::domain::{= f.name =}::{= f.name|pascal =}Id;
+{= if f.kind == "ref" and f.target =}
+use crate::features::{= f.target =}::domain::{= f.name =}::{= f.name|pascal =}Id;
 {= end =}
 {= end =}
 use crate::shared::form::{self, FieldErrors};

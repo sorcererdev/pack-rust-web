@@ -23,19 +23,33 @@ help  = "The plural crud was given, which is the table's name, such as tasks."
 
 [inputs.fields]
 type    = "list"
-item    = "{name}:{kind}:{extra?}"
+item    = "{name}:{kind}:{target?}"
 keys_of = { kind = "kinds" }
 label   = "New fields"
-help    = "The fields to add as name:kind, with ? when it may be empty, such as notes:text?,done:bool."
+help    = "The fields to add to the model, one per row."
+
+[inputs.fields.parts.name]
+label = "Name"
+help  = "What the field is called, such as title or due_on."
 
 [inputs.fields.parts.kind]
 label = "Kind"
-help  = "What the field holds: text, int, float, bool, date, datetime or ref."
+help  = "What the field holds."
 
-[inputs.fields.parts.extra]
-label   = "Extra"
-help    = "unique, for a field no two of a person's rows may share"
-suggest = ["unique"]
+[inputs.fields.parts.target]
+label        = "Points to"
+help         = "The table this field refers to, such as projects."
+applies_when = { kind = "ref" }
+suggest      = ["query:features"]
+
+[inputs.fields.flags.unique]
+label        = "Unique"
+help         = "add-field cannot make a field unique: add the field, then run add-unique for it."
+applies_when = { kind = ["text", "int", "float", "date", "datetime"] }
+
+[inputs.fields.flags.optional]
+label = "Optional"
+help  = "The field may be left empty."
 
 [query.features]
 glob  = "src/features/*/adapters"
@@ -76,8 +90,8 @@ at     = "end of class {= Model =}"
 text   = """
 {= for f in fields =}
 {= if f.kind == "ref" =}
-pub {= f.name =}_id: compile_error!("add-field does not add a reference: {= f.name =}:ref needs the choices of a select and an ownership check in the form, the routes and the use cases. Add it by hand, or make the model again with crud. A reference added to a table with rows must also be optional: {= f.name =}:ref:{= f.extra =}?"),
-{= elif f.extra =}
+pub {= f.name =}_id: compile_error!("add-field does not add a reference: {= f.name =}:ref needs the choices of a select and an ownership check in the form, the routes and the use cases. Add it by hand, or make the model again with crud. A reference added to a table with rows must also be optional: {= f.name =}:ref:{= f.target =}?"),
+{= elif f.target =}
 pub {= f.name =}: compile_error!("add-field takes name:kind, with ? when it may be empty: write {= f.name =}:{= f.kind =}, then make it unique with spellbook new add-unique --set field={= f.name =}"),
 {= else =}
 pub {= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].rust =}{= if f.optional =}>{= end =},

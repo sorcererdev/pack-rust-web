@@ -164,8 +164,9 @@ hours trend.
 ### Fields
 
 `fields` is one line: items separated by commas, each `name:kind`, with `?` after it when it may
-be empty. A third part is the table a `ref` refers to, or `unique` for any other kind
-(`name:text:unique`, `code:int:unique?`). Names are snake_case and not a Rust keyword (`type`, `match`, `where`: the build stops
+be empty. A third part is the table a `ref` refers to, or `unique` for a text, int, float,
+date or datetime (`name:text:unique`, `code:int:unique?`). In the generator window the same value is a table with one row per field (Name, Kind, Points to, Unique, Optional): the
+table and the comma text are two views of one value, and `spellbook new` takes either. Names are snake_case and not a Rust keyword (`type`, `match`, `where`: the build stops
 on them); SQL words (`group`, `order`) are fine, since the columns are quoted.
 
 | kind | Rust | SQLite | form |

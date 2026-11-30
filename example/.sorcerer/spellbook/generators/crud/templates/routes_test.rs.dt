@@ -133,12 +133,12 @@ async fn the_{= model_ =}_form_with_a_bad_{= f.name =}_comes_back_with_its_messa
 {= end =}
 {= end =}
 {= for f in fields =}
-{= if f.kind == "ref" and f.extra =}
+{= if f.kind == "ref" and f.target =}
 
 #[tokio::test]
 async fn the_{= model_ =}_form_naming_another_persons_{= f.name =}_is_refused() {
     let ana = TestApp::new().await.signed_up_as("ana@example.test").await;
-    let theirs = crate::features::{= f.extra =}::adapters::sqlite_{= f.name =}_repo::sample(&ana.pool, &ana.user_id())
+    let theirs = crate::features::{= f.target =}::adapters::sqlite_{= f.name =}_repo::sample(&ana.pool, &ana.user_id())
         .await
         .unwrap();
     let (ben, form) = with_a_good_{= model_ =}_form(ana.signed_up_as("ben@example.test").await).await;

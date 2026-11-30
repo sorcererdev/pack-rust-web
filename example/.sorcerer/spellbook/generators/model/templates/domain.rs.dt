@@ -4,26 +4,11 @@ use time::OffsetDateTime;
 
 use crate::features::accounts::domain::user::UserId;
 {= for f in fields =}
-{= if f.kind == "ref" and f.extra =}
-use crate::features::{= f.extra =}::domain::{= f.name =}::{= f.name|pascal =}Id;
+{= if f.kind == "ref" and f.target =}
+use crate::features::{= f.target =}::domain::{= f.name =}::{= f.name|pascal =}Id;
 {= end =}
 {= end =}
 use crate::shared::form::FieldErrors;
-{= for f in fields =}
-{= if f.kind == "ref" and not f.extra =}
-
-compile_error!("`{= f.name =}:ref` needs the table it refers to: write {= f.name =}:ref:<plural>, such as {= f.name =}:ref:{= f.name =}s");
-{= elif f.kind == "ref" and f.extra == "unique" =}
-
-compile_error!("`{= f.name =}:ref:unique`: a ref's third part is the table it refers to, and a reference cannot be unique here. Write {= f.name =}:ref:<plural>, and make it unique by hand");
-{= elif f.kind == "bool" and f.extra == "unique" =}
-
-compile_error!("`{= f.name =}:bool:unique`: a yes or no has two values, so a person could keep at most two rows; leave out `unique`");
-{= elif f.kind != "ref" and f.extra and f.extra != "unique" =}
-
-compile_error!("`{= f.name =}:{= f.kind =}:{= f.extra =}`: after the kind only `unique` may follow ({= f.name =}:{= f.kind =}:unique); a table follows only a ref");
-{= end =}
-{= end =}
 
 crate::id_newtype!({= Model =}Id);
 
@@ -35,7 +20,7 @@ crate::id_newtype!({= Model =}Id);
 /// the same name, while two people may each have one.
 pub const UNIQUE: &[&str] = &[
     {= for f in fields =}
-    {= if f.extra == "unique" and f.kind != "ref" =}
+    {= if f.unique =}
     "{= f.name =}",
     {= end =}
     {= end =}
@@ -176,7 +161,7 @@ fn invariants(input: &{= Model =}Input) -> FieldErrors {
 pub fn sample_input() -> {= Model =}Input {
     {= Model =}Input {
         {= for f in fields =}
-        {= f.name =}{= kinds[f.kind].suffix =}: {= if f.optional =}Some({= end =}{= if f.kind == "ref" =}{= f.name|pascal =}Id::new(){= elif f.extra == "unique" and f.kind != "bool" =}{= kinds[f.kind].distinct =}{= else =}{= kinds[f.kind].sample =}{= end =}{= if f.optional =}){= end =},
+        {= f.name =}{= kinds[f.kind].suffix =}: {= if f.optional =}Some({= end =}{= if f.kind == "ref" =}{= f.name|pascal =}Id::new(){= elif f.unique =}{= kinds[f.kind].distinct =}{= else =}{= kinds[f.kind].sample =}{= end =}{= if f.optional =}){= end =},
         {= end =}
         // sample input fields
     }
