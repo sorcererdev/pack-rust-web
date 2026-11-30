@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-The domain model (needs spellbook 0.11.0; CI installs it from sorcerer revision fa58538 until it
+The domain model (needs spellbook 0.11.0; CI installs it from sorcerer revision 99fc0ae until it
 is released):
 
 - `.sorcerer/spellbook/model.toml` says where aggregates live (`src/features/*/domain/*.rs`, one
@@ -16,6 +16,10 @@ is released):
   fields, getters, `from_parts`, `new`, an empty `impl`, a `sample()`), for you to finish in Rust:
   owned parts and references are written by hand, so its Kind menu leaves `ref` out. Then
   `spellbook model TodoList` reads it back. The example app has one (walkthrough step 5).
+  With 7 fields or more, `from_parts` (and from 8, `new`) carries an
+  `#[expect(clippy::too_many_arguments)]` with its reason, so clippy stays clean.
+- An owned type may have an id of its own (`Item { id: ItemId, … }`): spellbook reads it as owned,
+  not as a second root. `accepts` lets `text` take a `&str` parameter.
 
 The fields form in full words (needs spellbook 0.10.0; CI installs it from sorcerer revision
 c9121c0 until it is released):

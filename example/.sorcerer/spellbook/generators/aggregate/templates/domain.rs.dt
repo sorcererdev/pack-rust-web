@@ -31,6 +31,14 @@ impl {= Root =} {
 
     /// The one place a {= root|words =} is put together from its parts: a new one, and one read
     /// back from storage.
+    {= for f in fields =}
+    {= if loop.index == "7" =}
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "from_parts takes every field, as the struct holds them"
+    )]
+    {= end =}
+    {= end =}
     pub(crate) fn from_parts(
         id: {= Root =}Id,
         {= for f in fields =}
@@ -46,6 +54,14 @@ impl {= Root =} {
     }
 
     /// A new {= root|words =} with an id of its own.
+    {= for f in fields =}
+    {= if loop.index == "8" =}
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "new takes every field but the id, as the struct holds them"
+    )]
+    {= end =}
+    {= end =}
     pub fn new(
         {= for f in fields =}
         {= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].rust =}{= if f.optional =}>{= end =},
