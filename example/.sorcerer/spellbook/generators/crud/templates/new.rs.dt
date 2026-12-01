@@ -1,0 +1,15 @@
+//! The page that adds a {= model|words =}: the blank form, or the form a person sent with its
+//! problems beside the fields.
+
+use askama::Template;
+use askama_web::WebTemplate;
+
+use crate::features::{= feature_ =}::adapters::components::{= model_ =}_form::{= Model =}FormView;
+use crate::shared::layout::Layout;
+
+#[derive(Template, WebTemplate)]
+#[template(path = "features/{= feature_ =}/adapters/pages/{= model_ =}_new.html")]
+pub struct {= Model =}NewPage {
+    pub layout: Layout,
+    pub form: {= Model =}FormView,
+}

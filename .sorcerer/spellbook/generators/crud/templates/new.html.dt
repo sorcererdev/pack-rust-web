@@ -1,0 +1,9 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}New {= model|words =}{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">New {= model|words =}</h1>
+  <!-- spellbook:allow templates-escape — the {= model|words =} form is a component -->
+  {{ form|safe }}
+</al-card>
+{% endblock %}

@@ -1,0 +1,29 @@
+{# The {= model|words =} form's fields, each with its messages, and its buttons: the inside of both of the form's form elements (in {= model_ =}_form.html), which include it. #}
+{% import "shared/components/field.html" as field %}
+{% if !form.return_to.is_empty() %}
+<input type="hidden" name="return_to" value="{{ form.return_to }}">
+{% endif %}
+<al-stack gap="md">
+  {= for f in fields =}
+  {= if f.kind == "ref" =}
+  {% call field::select("{= f.name =}_id", "{= f.name|sentence =}", form.{= f.name =}_id, options.{= f.name =}, errors) %}{% endcall %}
+  {= elif f.kind == "bool" =}
+  {% call field::checkbox("{= f.name =}", "{= f.name|sentence =}", form.{= f.name =}, errors) %}{% endcall %}
+  {= elif f.kind == "text" and f.name == "notes" or f.kind == "text" and f.name == "description" =}
+  {% call field::textarea("{= f.name =}", "{= f.name|sentence =}", form.{= f.name =}, errors) %}{% endcall %}
+  {= else =}
+  {% call field::control("{= f.name =}", "{= f.name|sentence =}", "{= kinds[f.kind].input =}", form.{= f.name =}, errors) %}{% endcall %}
+  {= end =}
+  {= end =}
+  <!-- fields end -->
+  <al-stack direction="row" gap="sm">
+    {% if sends == Sends::Put %}
+    <al-button variant="primary"><button type="submit">Save</button></al-button>
+    {% else %}
+    <al-button variant="primary"><button type="submit">Add</button></al-button>
+    {% endif %}
+    {% if !cancel.is_empty() %}
+    <al-button variant="ghost"><a href="{{ cancel }}">Cancel</a></al-button>
+    {% endif %}
+  </al-stack>
+</al-stack>

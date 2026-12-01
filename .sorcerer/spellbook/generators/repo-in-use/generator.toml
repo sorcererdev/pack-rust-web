@@ -1,0 +1,26 @@
+name        = "Repo in use"
+summary     = "RepoError::InUse and refused_delete in shared/repo.rs, when the app has none: a delete a foreign key refuses"
+description = "Adds to src/shared/repo.rs the variant `RepoError::InUse(String)` (a row other rows still point at) and `refused_delete(error)`, which a repository's delete maps its error through, with their test in repo_test.rs. Each edit is skipped when the app has it already, so `model` and `persistence` both use this and an app made by an older pack gains it on the first run."
+language    = "rust"
+examples    = ["spellbook new repo-in-use"]
+
+# A delete a foreign key refuses is `RepoError::InUse`. An app made by an older pack has no such
+# variant or `refused_delete` in shared/repo.rs, so the first run adds them (and their test);
+# later runs, and an app that has them, leave the file as it is.
+[[edits]]
+insert   = "src/shared/repo.rs"
+at       = "after last line matching ^    Storage\\(String\\),$"
+template = "repo_in_use_variant.rs.dt"
+unless   = { matches = "^\\s*InUse\\(String\\),$" }
+
+[[edits]]
+insert   = "src/shared/repo.rs"
+at       = ["after function conflicting_columns", "end of file"]
+template = "repo_refused_delete.rs.dt"
+unless   = { matches = "^pub fn refused_delete\\(" }
+
+[[edits]]
+insert   = "src/shared/repo_test.rs"
+at       = "end of file"
+template = "repo_in_use_test.rs.dt"
+unless   = { matches = "^async fn a_delete_a_foreign_key_refuses_is_in_use\\(" }

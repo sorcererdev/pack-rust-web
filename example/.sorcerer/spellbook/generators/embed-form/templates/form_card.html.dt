@@ -1,0 +1,5 @@
+<al-card>
+  <h2 slot="header">Add a {= model|words =}</h2>
+  <!-- spellbook:allow templates-escape — the {= model|words =} form is a component -->
+  {{ {= model_ =}_form|safe }}
+</al-card>

@@ -3,6 +3,10 @@
 {% block content %}
 <al-card>
   <h1 slot="header">Projects</h1>
+  <al-button variant="primary" slot="action"><a href="/projects/new">New project</a></al-button>
+  {% if listing.rows.is_empty() %}
+  <p>No projects yet.</p>
+  {% else %}
   <al-table striped>
     <table>
       <thead>
@@ -13,14 +17,19 @@
           <th></th>
         </tr>
       </thead>
-      <tbody id="projects">
-        {% include "features/projects/adapters/components/project_form.html" %}
+      <tbody>
         {% for project in listing.rows %}
-        {% include "features/projects/adapters/components/project_row.html" %}
+        <tr id="project-{{ project.id }}">
+          <td>{{ crate::shared::cell::text(project.name) }}</td>
+          <td>{{ crate::shared::cell::text(project.notes) }}</td>
+          <!-- cells end -->
+          <td><a href="/projects/{{ project.id }}">View</a></td>
+        </tr>
         {% endfor %}
       </tbody>
     </table>
   </al-table>
+  {% endif %}
   {% include "shared/components/pagination.html" %}
 </al-card>
 {% endblock %}

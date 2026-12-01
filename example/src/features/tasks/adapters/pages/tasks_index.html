@@ -3,6 +3,10 @@
 {% block content %}
 <al-card>
   <h1 slot="header">Tasks</h1>
+  <al-button variant="primary" slot="action"><a href="/tasks/new">New task</a></al-button>
+  {% if listing.rows.is_empty() %}
+  <p>No tasks yet.</p>
+  {% else %}
   <al-table striped>
     <table>
       <thead>
@@ -17,14 +21,23 @@
           <th></th>
         </tr>
       </thead>
-      <tbody id="tasks">
-        {% include "features/tasks/adapters/components/task_form.html" %}
+      <tbody>
         {% for task in listing.rows %}
-        {% include "features/tasks/adapters/components/task_row.html" %}
+        <tr id="task-{{ task.id }}">
+          <td>{{ options.project.label_of(task.project_id) }}</td>
+          <td>{{ crate::shared::cell::text(task.title) }}</td>
+          <td>{{ crate::shared::cell::text(task.due_on) }}</td>
+          <td>{{ crate::shared::cell::text(task.hours) }}</td>
+          <td>{{ crate::shared::cell::text(task.notes) }}</td>
+          <td>{{ crate::shared::cell::text(task.done) }}</td>
+          <!-- cells end -->
+          <td><a href="/tasks/{{ task.id }}">View</a></td>
+        </tr>
         {% endfor %}
       </tbody>
     </table>
   </al-table>
+  {% endif %}
   {% include "shared/components/pagination.html" %}
 </al-card>
 {% endblock %}

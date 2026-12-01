@@ -195,26 +195,32 @@ severity = "hint"
 message  = "add-field and add-unique insert at this file's marker comments, and one is gone: put it back where its list ends (.sorcerer/notes/conventions.md lists them)"
 why      = "Without its marker, `spellbook new add-field` stops on this file: a new field reaches every list of fields only through them."
 
-# The same for the templates crud writes: the form row's cells, the row's cells, the index page's
-# headings. One rule for each kind of file, so a page written by hand that includes a row is not
-# held to it.
+# The same for the templates crud writes: the form's controls, the list's headings and cells,
+# the detail page's lines. Each rule looks for what crud wrote there, so a page written by hand
+# is not held to it.
 [rules.markers-kept-in-form-templates]
-files    = "src/features/{feature}/adapters/components/*_form.html"
-match    = { kind = "document", regex = "id=\"\\{\\{ row_id \\}\\}\"", not = { regex = "<!-- fields end -->" } }
+files    = "src/features/{feature}/adapters/components/*_fields.html"
+match    = { kind = "document", regex = "\\{% call field::", not = { regex = "<!-- fields end -->" } }
 severity = "hint"
 message  = "add-field inserts before this template's `<!-- fields end -->` comment, and it is gone: put it back where the fields end"
 
-[rules.markers-kept-in-row-templates]
-files    = "src/features/{feature}/adapters/components/*_row.html"
-match    = { kind = "document", regex = "hx-delete=", not = { regex = "<!-- cells end -->" } }
+[rules.markers-kept-in-index-headings]
+files    = "src/features/{feature}/adapters/pages/*_index.html"
+match    = { kind = "document", regex = "listing\\.rows", not = { regex = "<!-- headers end -->" } }
+severity = "hint"
+message  = "add-field inserts before this template's `<!-- headers end -->` comment, and it is gone: put it back where the headings end"
+
+[rules.markers-kept-in-index-cells]
+files    = "src/features/{feature}/adapters/pages/*_index.html"
+match    = { kind = "document", regex = "listing\\.rows", not = { regex = "<!-- cells end -->" } }
 severity = "hint"
 message  = "add-field inserts before this template's `<!-- cells end -->` comment, and it is gone: put it back where the cells end"
 
-[rules.markers-kept-in-index-templates]
-files    = "src/features/{feature}/adapters/pages/*_index.html"
-match    = { kind = "document", regex = "_row.html\" %\\}", not = { regex = "<!-- headers end -->" } }
+[rules.markers-kept-in-show-templates]
+files    = "src/features/{feature}/adapters/pages/*_show.html"
+match    = { kind = "document", regex = "hx-delete=", not = { regex = "<!-- details end -->" } }
 severity = "hint"
-message  = "add-field inserts before this template's `<!-- headers end -->` comment, and it is gone: put it back where the headings end"
+message  = "add-field inserts before this template's `<!-- details end -->` comment, and it is gone: put it back where the lines of the page end"
 
 # ---- Files ----
 
@@ -277,3 +283,10 @@ files    = "src/**/*.html"
 match    = { kind = "start_tag", regex = "hx-(post|put|delete)=", not = { regex = "hx-target=" } }
 severity = "hint"
 message  = "Say where the response goes (hx-target) on the element itself"
+
+# Links and forms navigate as the browser does: htmx never takes over every link of a page.
+[rules.no-hx-boost]
+files    = "src/**/*.html"
+match    = { kind = "text", regex = "hx-boost" }
+severity = "warn"
+message  = "No hx-boost: a link or a form loads its page as the browser does"

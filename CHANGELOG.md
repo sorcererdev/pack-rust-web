@@ -2,6 +2,50 @@
 
 ## Unreleased
 
+**Breaking for apps made with the old `crud`: crud is plain pages now.** An app generated
+before this keeps its inline-row crud and still builds; running the new `crud` for another model
+in the same feature, or `add-field` and `embed-form` on an old crud's files, expects the new
+files (`<model>_fields.html`, `<model>_show.html`, `<Model>FormView`) and stops on a missing
+marker or fails to build. Make the model again with the new crud, or move it over by hand.
+
+- **`crud` writes a list, a new page, a record's page and an edit page**, no inline forms:
+  `GET /<plural>` (each row links to its page; a "New <model>" link above the table; no form in
+  the list), `GET /<plural>/new`, `POST /<plural>` (`303` to the list, or the new page again,
+  `422`, values kept), `GET /<plural>/{id}` (the fields, Edit, Delete, back to the list),
+  `GET /<plural>/{id}/edit` (Cancel back to the record's page), `PUT /<plural>/{id}` and
+  `DELETE /<plural>/{id}`. The edit form (`hx-put`) and the Delete button (`hx-delete`, with
+  `hx-confirm`) are the only htmx in crud's output: on success they answer `200` with
+  `HX-Redirect` (to the record's page after an update, to the list after a delete), which htmx 4
+  follows as a full page load; a problem answers the whole page, whose `<main>` replaces the
+  page's own (`hx-target="main" hx-select="main"`). Another person's id, or a missing one, is
+  `404` on every route that takes one; every write passes the cross-origin guard. The row
+  component (`<model>_row.rs/.html`) and the htmx fragments are gone; the index page lost its add
+  form and its htmx.
+- A delete that other rows still point at (a table with no `ON DELETE CASCADE`) is refused:
+  `delete_<model>` gives `InUse`, and the record's page comes back with the reason, `409`.
+  `model`'s repository maps its delete through `refused_delete`.
+- New generator `repo-in-use`: `RepoError::InUse` and `refused_delete` in `shared/repo.rs` when
+  the app lacks them, taken out of `persistence`, which now uses it, as `model` does.
+- `htmx::navigate_to(path)` (`200` and `HX-Redirect`): crud adds it to `shared/htmx.rs` when the
+  app lacks it.
+- `form` writes `<Model>FormView` (`to_add(action, cancel, options)`, `to_edit(action, form,
+  options)`, `prefilled`, `returning_to`, `with_errors`) in place of `<Model>FormRow`
+  (`after_adding` and `with_references_only` are gone), drawn by `<model>_form.html` (a plain post
+  to add, an htmx `PUT` to edit) around `<model>_fields.html`, the controls stacked in the form.
+  The `field.html` macros `control`, `textarea`, `checkbox` and `select` no longer take a
+  `form_id`.
+- `embed-form` draws the hosted form in a card of its own and writes `<model>_form(options,
+  [fixed,] here)` (was `<model>_form_row`); the form posts, answers `303` back to the page, and a
+  form with problems comes back as the model's new page, keeping `return_to`. The walkthrough's
+  step 3 puts it on crud's own project page: `endpoint` and `page` no longer make one.
+- `add-field` inserts into the form's controls (`<model>_fields.html`), a column of the list
+  (`<plural>_index.html`, `<!-- headers end -->` and `<!-- cells end -->`) and a line of the
+  record's page (`<!-- details end -->`).
+- `TestApp::form_from_another_site` (a forged request) and `test::a_row_naming` (a row that keeps
+  another from being deleted) for route tests.
+- `component` is described as a piece of a page, not an htmx fragment. New rule `no-hx-boost`;
+  the marker rules follow the new templates.
+
 - **`plural` no longer follows the model** in `crud` and `model`: the form leaves it empty and you
   type it (`--set plural=…` on the command line). A guessed plural typed over while you wrote the
   model was more trouble than it saved.
@@ -33,7 +77,7 @@ Storing an aggregate (needs spellbook 0.10.0):
 - `RepoError::InUse` and `refused_delete`: a persistence delete refused by a foreign key, a root
   another aggregate still points at. `persistence` adds them (and their test) to the app's
   `shared/repo.rs` when it lacks them, so an app made by an earlier pack builds; the `app`
-  template is unchanged. The memory repository cannot see other aggregates and says so.
+  template is unchanged (now through `repo-in-use`). The memory repository cannot see other aggregates and says so.
 - `markers-kept` finds `model`'s domain files by `fn checked(input: `, which only `model` writes,
   not by `fn from_parts(`: an aggregate's domain file (from `aggregate` or by hand) is no longer
   flagged, so a new project's `spellbook check` is clean.

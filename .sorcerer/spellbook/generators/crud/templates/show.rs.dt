@@ -1,0 +1,20 @@
+//! The page of one {= model|words =}: its fields, the link that edits it, and the button that
+//! deletes it.
+
+use askama::Template;
+use askama_web::WebTemplate;
+
+use crate::features::{= feature_ =}::adapters::components::{= model_ =}_form::{= Model =}FormOptions;
+use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =};
+use crate::shared::layout::Layout;
+
+#[derive(Template, WebTemplate)]
+#[template(path = "features/{= feature_ =}/adapters/pages/{= model_ =}_show.html")]
+pub struct {= Model =}ShowPage {
+    pub layout: Layout,
+    pub {= model_ =}: {= Model =},
+    /// The form's choices, which name the rows a reference points at.
+    pub options: {= Model =}FormOptions,
+    /// Why the last try to delete it was refused, shown above the fields; none on a plain visit.
+    pub problem: Option<&'static str>,
+}

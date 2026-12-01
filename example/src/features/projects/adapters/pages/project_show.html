@@ -3,20 +3,27 @@
 {% block content %}
 <al-card>
   <h1 slot="header">Project</h1>
+  <al-button variant="outline" slot="action"><a href="/projects/{{ project.id }}/edit">Edit</a></al-button>
+  {% if let Some(problem) = problem %}
+  <al-alert variant="destructive" role="alert">{{ problem }}</al-alert>
+  {% endif %}
   <dl>
     <dt>Name</dt>
     <dd>{{ crate::shared::cell::text(project.name) }}</dd>
     <dt>Notes</dt>
     <dd>{{ crate::shared::cell::text(project.notes) }}</dd>
+    <!-- details end -->
   </dl>
-  <p><a href="/projects">All projects</a> · <a href="/tasks">Tasks</a></p>
-  <al-table>
-    <table>
-      <tbody>
-        <!-- spellbook:allow templates-escape — the task form row is a component -->
-        {{ task_form|safe }}
-      </tbody>
-    </table>
-  </al-table>
+  <al-stack direction="row" gap="sm">
+    <form hx-delete="/projects/{{ project.id }}" hx-confirm="Delete this project?" hx-target="main" hx-select="main" hx-swap="outerHTML">
+      <al-button variant="destructive"><button type="submit">Delete</button></al-button>
+    </form>
+    <a href="/projects">All projects</a>
+  </al-stack>
+</al-card>
+<al-card>
+  <h2 slot="header">Add a task</h2>
+  <!-- spellbook:allow templates-escape — the task form is a component -->
+  {{ task_form|safe }}
 </al-card>
 {% endblock %}

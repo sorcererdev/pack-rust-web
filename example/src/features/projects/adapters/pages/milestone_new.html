@@ -1,0 +1,9 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}New milestone{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">New milestone</h1>
+  <!-- spellbook:allow templates-escape — the milestone form is a component -->
+  {{ form|safe }}
+</al-card>
+{% endblock %}

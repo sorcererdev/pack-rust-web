@@ -1,6 +1,6 @@
 name        = "CRUD"
-summary     = "A whole resource from a list of fields: the model, its form, six use cases, five routes, the index page, the row, and their tests"
-description = "Uses `model` (domain type, port, SQLite adapter, migration, AppState) and `form`, then writes list_PLURAL (newest first, a page at a time: ?page=N), create_MODEL, update_MODEL, delete_MODEL, find_MODEL (the row an edit starts from) and MODEL_form_choices (each reference's <select>, the person's own rows) with their tests; the routes reach data only through them; in adapters/routes.rs GET /PLURAL (the index page), POST /PLURAL, GET /PLURAL/{id}/edit, PUT /PLURAL/{id} and DELETE /PLURAL/{id}, each for the signed-in person only, with their tests in routes_test.rs; the index page (PLURAL_index) and the row component (MODEL_row). A reference (project:ref:projects) is a <select> of the person's own projects, and create and update refuse an id that is not one of them (\"Choose one of yours\", 422). A unique field (name:text:unique) is a unique index per person, and create and update turn a second one into \"Already taken\" on the field (422). POST /PLURAL follows the form's return_to when it is a path on this site (a form hosted on another page, see `embed-form`); any other is ignored. The one hole is the model's `invariants`. Run `spellbook new feature` first; a second model in the same feature adds its routes to the same routes.rs."
+summary     = "A whole resource from a list of fields: the model, its form, six use cases, seven routes, the list, new, detail and edit pages, and their tests"
+description = "Uses `model` (domain type, port, SQLite adapter, migration, AppState) and `form`, then writes list_PLURAL (newest first, a page at a time: ?page=N), create_MODEL, update_MODEL, delete_MODEL (a row other rows still point at is InUse), find_MODEL and MODEL_form_choices (each reference's <select>, the person's own rows) with their tests; the routes reach data only through them. In adapters/routes.rs, each for the signed-in person only: GET /PLURAL (the list, each row linking to its page, and a New link), GET /PLURAL/new (the form), POST /PLURAL (303 to the list, or the new page again with its messages, 422), GET /PLURAL/{id} (the detail page: the fields, an Edit link, a Delete button), GET /PLURAL/{id}/edit (the form filled in), PUT /PLURAL/{id} (sent by htmx: 200 and HX-Redirect to the detail page, or the edit page again, 422) and DELETE /PLURAL/{id} (sent by htmx: 200 and HX-Redirect to the list, or the detail page with the reason, 409); another person's id or a missing one is 404; tests for each in routes_test.rs. The pages are PLURAL_index, MODEL_new, MODEL_show and MODEL_edit; shared/htmx.rs gains navigate_to when it lacks it. A reference (project:ref:projects) is a <select> of the person's own projects, and create and update refuse an id that is not one of them (\"Choose one of yours\", 422). A unique field (name:text:unique) is a unique index per person, and create and update turn a second one into \"Already taken\" on the field (422). POST /PLURAL follows the form's return_to when it is a path on this site (a form hosted on another page, see `embed-form`); any other is ignored. The one hole is the model's `invariants`. A second model in the same feature adds its routes to the same routes.rs."
 language    = "rust"
 examples    = ["spellbook new crud --set feature=projects --set model=project --set plural=projects --set fields=\"name:text:unique,notes:text?\""]
 
@@ -128,7 +128,7 @@ template = "delete.rs.dt"
 create   = "{= dir =}/usecases/delete_{= model_ =}_test.rs"
 template = "delete_test.rs.dt"
 
-# The index page and the row.
+# The pages: the list, the new page, the detail page and the edit page.
 [[edits]]
 create   = "{= dir =}/adapters/pages/{= plural_ =}_index.rs"
 template = "index.rs.dt"
@@ -138,12 +138,41 @@ create   = "{= dir =}/adapters/pages/{= plural_ =}_index.html"
 template = "index.html.dt"
 
 [[edits]]
-create   = "{= dir =}/adapters/components/{= model_ =}_row.rs"
-template = "row.rs.dt"
+create   = "{= dir =}/adapters/pages/{= model_ =}_new.rs"
+template = "new.rs.dt"
 
 [[edits]]
-create   = "{= dir =}/adapters/components/{= model_ =}_row.html"
-template = "row.html.dt"
+create   = "{= dir =}/adapters/pages/{= model_ =}_new.html"
+template = "new.html.dt"
+
+[[edits]]
+create   = "{= dir =}/adapters/pages/{= model_ =}_show.rs"
+template = "show.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/adapters/pages/{= model_ =}_show.html"
+template = "show.html.dt"
+
+[[edits]]
+create   = "{= dir =}/adapters/pages/{= model_ =}_edit.rs"
+template = "edit.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/adapters/pages/{= model_ =}_edit.html"
+template = "edit.html.dt"
+
+# What a PUT or DELETE that htmx sent answers on success: an app made by an older pack lacks it.
+[[edits]]
+insert   = "src/shared/htmx.rs"
+at       = ["before first line matching ^#\\[cfg\\(test\\)\\]", "end of file"]
+template = "htmx_navigate.rs.dt"
+unless   = { matches = "^pub fn navigate_to\\(" }
+
+[[edits]]
+insert   = "src/shared/htmx_test.rs"
+at       = "end of file"
+template = "htmx_navigate_test.rs.dt"
+unless   = { matches = "^fn navigating_is_a_200_with_hx_redirect\\(" }
 
 # The link to the index page, in the nav (the `nav` region of shared/layout/nav.html lists each
 # file of links/; its label is the page's title).
@@ -158,7 +187,8 @@ insert = "{= routes =}"
 at     = "after marker // routes"
 text   = """
     .route("/{= plural_ =}", get(show_{= plural_ =}).post(add_{= model_ =}))
-    .route("/{= plural_ =}/{id}", put(save_{= model_ =}).delete(remove_{= model_ =}))
+    .route("/{= plural_ =}/new", get(new_{= model_ =}))
+    .route("/{= plural_ =}/{id}", get(show_{= model_ =}).put(save_{= model_ =}).delete(remove_{= model_ =}))
     .route("/{= plural_ =}/{id}/edit", get(edit_{= model_ =}))"""
 unless = { matches = "\\bget\\(show_{= plural_ =}\\)" }
 
@@ -169,12 +199,6 @@ template = "handlers.rs.dt"
 unless   = { matches = "^async fn show_{= plural_ =}\\(" }
 
 # The imports the handlers use, each once.
-[[edits]]
-insert = "{= routes =}"
-at     = "end of imports"
-text   = "use askama::Template;"
-unless = { matches = "^use askama::Template;" }
-
 [[edits]]
 insert = "{= routes =}"
 at     = "end of imports"
@@ -220,14 +244,14 @@ unless = { matches = "^use axum::response::.*\\bResponse\\b" }
 [[edits]]
 insert = "{= routes =}"
 at     = "end of imports"
-text   = "use axum::routing::get;"
-unless = { matches = "^use axum::routing::.*\\bget\\b" }
+text   = "use axum::response::Redirect;"
+unless = { matches = "^use axum::response::.*\\bRedirect\\b" }
 
 [[edits]]
 insert = "{= routes =}"
 at     = "end of imports"
-text   = "use axum::routing::put;"
-unless = { matches = "^use axum::routing::.*\\bput\\b" }
+text   = "use axum::routing::get;"
+unless = { matches = "^use axum::routing::.*\\bget\\b" }
 
 [[edits]]
 insert = "{= routes =}"
@@ -250,14 +274,32 @@ unless = { matches = "^use .*::{= Model =}FormOptions;" }
 [[edits]]
 insert = "{= routes =}"
 at     = "end of imports"
-text   = "use {= adapters =}::components::{= model_ =}_form::{= Model =}FormRow;"
-unless = { matches = "^use .*::{= Model =}FormRow;" }
+text   = "use {= adapters =}::components::{= model_ =}_form::{= Model =}FormView;"
+unless = { matches = "^use .*::{= Model =}FormView;" }
 
 [[edits]]
 insert = "{= routes =}"
 at     = "end of imports"
-text   = "use {= adapters =}::components::{= model_ =}_row::{= Model =}Row;"
-unless = { matches = "^use .*::{= Model =}Row;" }
+text   = "use {= adapters =}::pages::{= model_ =}_edit::{= Model =}EditPage;"
+unless = { matches = "^use .*::{= Model =}EditPage;" }
+
+[[edits]]
+insert = "{= routes =}"
+at     = "end of imports"
+text   = "use {= adapters =}::pages::{= model_ =}_new::{= Model =}NewPage;"
+unless = { matches = "^use .*::{= Model =}NewPage;" }
+
+[[edits]]
+insert = "{= routes =}"
+at     = "end of imports"
+text   = "use {= adapters =}::pages::{= model_ =}_show::{= Model =}ShowPage;"
+unless = { matches = "^use .*::{= Model =}ShowPage;" }
+
+[[edits]]
+insert = "{= routes =}"
+at     = "end of imports"
+text   = "use {= domain =}::{= Model =};"
+unless = { matches = "^use {= domain =}::{= Model =};" }
 
 [[edits]]
 insert = "{= routes =}"
@@ -358,20 +400,8 @@ unless = { matches = "^use crate::shared::htmx(;|::\\{self)" }
 [[edits]]
 insert = "{= routes =}"
 at     = "end of imports"
-text   = "use crate::shared::htmx::HxRequest;"
-unless = { matches = "^use .*\\bHxRequest\\b" }
-
-[[edits]]
-insert = "{= routes =}"
-at     = "end of imports"
 text   = "use crate::shared::layout::Layout;"
 unless = { matches = "^use .*\\bLayout\\b" }
-
-[[edits]]
-insert = "{= routes =}"
-at     = "end of imports"
-text   = "use crate::shared::paging::PageNumber;"
-unless = { matches = "^use .*\\bPageNumber\\b" }
 
 [[edits]]
 insert = "{= routes =}"

@@ -46,8 +46,8 @@ id   = "migrations-append"
 text = "A migration that has been committed is never edited (must); add a new one."
 
 [[rule]]
-id   = "htmx-components"
-text = "An htmx response is a component (a <tr>/<div> fragment), a full request gets a page or a 303 (must); components never extend the layout."
+id   = "pages-first"
+text = "Pages and links are plain HTML: a form posts and gets a 303 or its page again; htmx only sends what a form cannot (crud's hx-put and hx-delete), answered with 200 + HX-Redirect or the whole page (must). Never hx-boost; components never extend the layout."
 
 [[rule]]
 id   = "escape"

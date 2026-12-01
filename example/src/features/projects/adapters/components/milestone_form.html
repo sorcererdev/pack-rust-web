@@ -1,29 +1,10 @@
-{# The milestone form as a table row: each field in its cell, and the form element the fields belong to in the last one. A component: it never extends the layout. #}
-{% import "shared/components/field.html" as field %}
-<tr id="{{ row_id }}">
-  <td>
-    {% call field::select(form_id, "project_id", "Project", form.project_id, options.project, errors) %}{% endcall %}
-  </td>
-  <td>
-    {% call field::control(form_id, "title", "Title", "text", form.title, errors) %}{% endcall %}
-  </td>
-  <td>
-    {% call field::control(form_id, "due_on", "Due on", "date", form.due_on, errors) %}{% endcall %}
-  </td>
-  <!-- fields end -->
-  <td>
-    {% if method == "put" %}
-    <form id="{{ form_id }}" hx-put="{{ action }}" hx-target="closest tr" hx-swap="outerHTML">
-      <al-button variant="primary"><button type="submit">Save</button></al-button>
-      <a href="">Cancel</a>
-    </form>
-    {% else %}
-    <form id="{{ form_id }}" method="post" action="{{ action }}" hx-post="{{ action }}" hx-target="closest tr" hx-swap="outerHTML">
-      {% if !form.return_to.is_empty() %}
-      <input type="hidden" name="return_to" value="{{ form.return_to }}">
-      {% endif %}
-      <al-button variant="primary"><button type="submit">Add</button></al-button>
-    </form>
-    {% endif %}
-  </td>
-</tr>
+{# The milestone form: Add posts it as a plain form; Save sends it as a PUT by htmx, whose answer either sends the browser on (HX-Redirect) or is the edit page again, whose main element replaces this page's. The fields and buttons are milestone_fields.html. A component: it never extends the layout. #}
+{% if sends == Sends::Put %}
+<form hx-put="{{ action }}" hx-target="main" hx-select="main" hx-swap="outerHTML">
+  {% include "features/projects/adapters/components/milestone_fields.html" %}
+</form>
+{% else %}
+<form method="post" action="{{ action }}">
+  {% include "features/projects/adapters/components/milestone_fields.html" %}
+</form>
+{% endif %}

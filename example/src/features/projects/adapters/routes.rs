@@ -5,17 +5,22 @@ use crate::app::AppState;
 use crate::features::accounts::adapters::current_user::CurrentUser;
 use crate::features::projects::adapters::components::milestone_form::MilestoneForm;
 use crate::features::projects::adapters::components::milestone_form::MilestoneFormOptions;
-use crate::features::projects::adapters::components::milestone_form::MilestoneFormRow;
-use crate::features::projects::adapters::components::milestone_row::MilestoneRow;
+use crate::features::projects::adapters::components::milestone_form::MilestoneFormView;
 use crate::features::projects::adapters::components::project_form::ProjectForm;
 use crate::features::projects::adapters::components::project_form::ProjectFormOptions;
-use crate::features::projects::adapters::components::project_form::ProjectFormRow;
-use crate::features::projects::adapters::components::project_row::ProjectRow;
+use crate::features::projects::adapters::components::project_form::ProjectFormView;
+use crate::features::projects::adapters::pages::milestone_edit::MilestoneEditPage;
+use crate::features::projects::adapters::pages::milestone_new::MilestoneNewPage;
+use crate::features::projects::adapters::pages::milestone_show::MilestoneShowPage;
 use crate::features::projects::adapters::pages::milestones_index::MilestonesIndexPage;
+use crate::features::projects::adapters::pages::project_edit::ProjectEditPage;
+use crate::features::projects::adapters::pages::project_new::ProjectNewPage;
 use crate::features::projects::adapters::pages::project_show::{self, ProjectShowPage};
 use crate::features::projects::adapters::pages::projects_index::ProjectsIndexPage;
+use crate::features::projects::domain::milestone::Milestone;
 use crate::features::projects::domain::milestone::MilestoneId;
 use crate::features::projects::domain::milestone::MilestoneInput;
+use crate::features::projects::domain::project::Project;
 use crate::features::projects::domain::project::ProjectId;
 use crate::features::projects::domain::project::ProjectInput;
 use crate::features::projects::usecases::create_milestone::CreateMilestoneError;
@@ -44,11 +49,8 @@ use crate::features::tasks::adapters::components::task_form::TaskFormOptions;
 use crate::features::tasks::usecases::task_form_choices::task_form_choices;
 use crate::shared::error::AppError;
 use crate::shared::htmx;
-use crate::shared::htmx::HxRequest;
 use crate::shared::layout::Layout;
-use crate::shared::paging::PageNumber;
 use crate::shared::paging::PageQuery;
-use askama::Template;
 use axum::Router;
 use axum::extract::Form;
 use axum::extract::Path;
@@ -56,9 +58,9 @@ use axum::extract::Query;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
+use axum::response::Redirect;
 use axum::response::Response;
 use axum::routing::get;
-use axum::routing::put;
 
 // The tests sit here, not at the end: `spellbook new endpoint` adds each handler at the end.
 #[cfg(test)]
@@ -72,19 +74,25 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         // routes
         .route("/milestones", get(show_milestones).post(add_milestone))
+        .route("/milestones/new", get(new_milestone))
         .route(
             "/milestones/{id}",
-            put(save_milestone).delete(remove_milestone),
+            get(show_milestone)
+                .put(save_milestone)
+                .delete(remove_milestone),
         )
         .route("/milestones/{id}/edit", get(edit_milestone))
-        .route("/projects/{id}", get(show_project))
         .route("/projects", get(show_projects).post(add_project))
-        .route("/projects/{id}", put(save_project).delete(remove_project))
+        .route("/projects/new", get(new_project))
+        .route(
+            "/projects/{id}",
+            get(show_project).put(save_project).delete(remove_project),
+        )
         .route("/projects/{id}/edit", get(edit_project))
 }
 
 /// `GET /projects`: the person's projects, newest first, a page at a time
-/// (`?page=2`), under the form that adds one.
+/// (`?page=2`), each row linking to its own page.
 async fn show_projects(
     State(state): State<AppState>,
     user: CurrentUser,
@@ -92,24 +100,40 @@ async fn show_projects(
     Query(query): Query<PageQuery>,
 ) -> Result<Response, AppError> {
     let listing = list_projects(state.project_repo.as_ref(), &user.id, query.page_number()).await?;
-    let options = ProjectFormOptions::from(project_form_choices(&user.id).await?);
-    let new_row = ProjectFormRow::to_add("/projects", options);
-    Ok(ProjectsIndexPage::new(layout, listing, new_row).into_response())
+    let options = project_form_options(&state, &user).await?;
+    let page = ProjectsIndexPage {
+        layout,
+        listing,
+        options,
+    };
+    Ok(page.into_response())
 }
 
-/// `POST /projects`: htmx gets a blank form and the new row, in place of the form; a plain
-/// form goes back to the list. A form that does not read, or breaks a rule, comes back with its
-/// messages, `422`. A form hosted on another page of this site (its `return_to`, checked by
-/// `htmx::local_path`) goes back to that page instead, and its next blank form keeps the
-/// references just sent; any other `return_to` is ignored.
+/// `GET /projects/new`: the blank form that adds a project; Cancel goes back to
+/// the list.
+async fn new_project(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    layout: Layout,
+) -> Result<Response, AppError> {
+    let options = project_form_options(&state, &user).await?;
+    let form = ProjectFormView::to_add("/projects", "/projects", options);
+    Ok(ProjectNewPage { layout, form }.into_response())
+}
+
+/// `POST /projects`: adds the project and goes back to the list (`303`). A form
+/// hosted on another page of this site (its `return_to`, checked by `htmx::local_path`) goes
+/// back to that page instead; any other `return_to` is ignored. A form that does not read, or
+/// breaks a rule, comes back as the new page with its values and messages, `422`.
 async fn add_project(
     State(state): State<AppState>,
     user: CurrentUser,
     layout: Layout,
-    hx: HxRequest,
     Form(form): Form<ProjectForm>,
 ) -> Result<Response, AppError> {
-    let options = ProjectFormOptions::from(project_form_choices(&user.id).await?);
+    let back_to = htmx::local_path(&form.return_to)
+        .unwrap_or("/projects")
+        .to_string();
     let created = match ProjectInput::try_from(form.clone()) {
         Ok(input) => {
             create_project(
@@ -122,64 +146,87 @@ async fn add_project(
         }
         Err(errors) => Err(CreateProjectError::Invalid(errors)),
     };
-    let back_to = htmx::local_path(&form.return_to)
-        .unwrap_or("/projects")
-        .to_string();
-    let new_row = ProjectFormRow::to_add("/projects", options.clone()).after_adding(&form);
-    match (created, hx) {
-        (Ok(project), HxRequest::Htmx) => {
-            let row = ProjectRow { project, options };
-            htmx::fragments([new_row.render(), row.render()])
-        }
-        (Ok(_), HxRequest::FullPage) => Ok(htmx::redirect(hx, &back_to)),
-        (Err(CreateProjectError::Invalid(errors)), HxRequest::Htmx) => {
-            let new_row = ProjectFormRow {
-                form,
-                errors,
-                ..new_row
-            };
-            Ok((StatusCode::UNPROCESSABLE_ENTITY, new_row).into_response())
-        }
-        (Err(CreateProjectError::Invalid(errors)), HxRequest::FullPage) => {
-            let listing =
-                list_projects(state.project_repo.as_ref(), &user.id, PageNumber::first()).await?;
-            let new_row = ProjectFormRow {
-                form,
-                errors,
-                ..new_row
-            };
-            let page = ProjectsIndexPage::new(layout, listing, new_row);
+    match created {
+        Ok(_) => Ok(Redirect::to(&back_to).into_response()),
+        Err(CreateProjectError::Invalid(errors)) => {
+            let options = project_form_options(&state, &user).await?;
+            let form = ProjectFormView::to_add("/projects", &back_to, options)
+                .prefilled(form)
+                .with_errors(errors);
+            let page = ProjectNewPage { layout, form };
             Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
         }
-        (Err(error), _) => Err(error.into()),
+        Err(error) => Err(error.into()),
     }
 }
 
-/// `GET /projects/{id}/edit`: the row as a form, filled in; `404` when it is not one of the
+/// `GET /projects/{id}`: the project's page; `404` when it is not one of the
 /// person's.
-async fn edit_project(
+async fn show_project(
     State(state): State<AppState>,
     user: CurrentUser,
+    layout: Layout,
     Path(id): Path<ProjectId>,
 ) -> Result<Response, AppError> {
     let project = find_project(state.project_repo.as_ref(), &user.id, id)
         .await?
         .ok_or(AppError::NotFound)?;
-    let options = ProjectFormOptions::from(project_form_choices(&user.id).await?);
-    let form = ProjectForm::from(&project);
-    let row = ProjectFormRow::to_edit(id, form, &format!("/projects/{id}"), options);
-    Ok(row.into_response())
+    let page = project_show_page(&state, &user, layout, project, None).await?;
+    Ok(page.into_response())
 }
 
-/// `PUT /projects/{id}`: the changed row, or the form again with its messages, `422`; `404`
-/// when it is not one of the person's.
+/// The page of `project`, with `problem` above its fields when a delete was refused, and the
+/// form that adds a task to it and comes back here. The one place the page is put together, so
+/// a form added to it (`spellbook new embed-form`) is filled in here.
+async fn project_show_page(
+    state: &AppState,
+    user: &CurrentUser,
+    layout: Layout,
+    project: Project,
+    problem: Option<&'static str>,
+) -> Result<ProjectShowPage, AppError> {
+    let options = project_form_options(state, user).await?;
+    let task_options =
+        TaskFormOptions::from(task_form_choices(state.project_repo.as_ref(), &user.id).await?);
+    let here = format!("/projects/{}", project.id);
+    let task_form = project_show::task_form(task_options, project.id, &here);
+    Ok(ProjectShowPage {
+        layout,
+        project,
+        options,
+        problem,
+        task_form,
+    })
+}
+
+/// `GET /projects/{id}/edit`: the form filled in; Cancel goes back to the
+/// project's page. `404` when it is not one of the person's.
+async fn edit_project(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    layout: Layout,
+    Path(id): Path<ProjectId>,
+) -> Result<Response, AppError> {
+    let project = find_project(state.project_repo.as_ref(), &user.id, id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    let options = project_form_options(&state, &user).await?;
+    let here = format!("/projects/{id}");
+    let form = ProjectFormView::to_edit(&here, ProjectForm::from(&project), options);
+    Ok(ProjectEditPage { layout, form }.into_response())
+}
+
+/// `PUT /projects/{id}`, sent by htmx from the edit page: saves the changes and answers
+/// `200` with `HX-Redirect` to the project's page, which htmx loads as a whole page. A
+/// form that does not read, or breaks a rule, comes back as the edit page with its values and
+/// messages, `422`; `404` when it is not one of the person's.
 async fn save_project(
     State(state): State<AppState>,
     user: CurrentUser,
+    layout: Layout,
     Path(id): Path<ProjectId>,
     Form(form): Form<ProjectForm>,
 ) -> Result<Response, AppError> {
-    let options = ProjectFormOptions::from(project_form_choices(&user.id).await?);
     let updated = match ProjectInput::try_from(form.clone()) {
         Ok(input) => {
             update_project(
@@ -193,30 +240,58 @@ async fn save_project(
         }
         Err(errors) => Err(UpdateProjectError::Invalid(errors)),
     };
+    let here = format!("/projects/{id}");
     match updated {
-        Ok(project) => Ok(ProjectRow { project, options }.into_response()),
+        Ok(_) => Ok(htmx::navigate_to(&here)),
         Err(UpdateProjectError::Invalid(errors)) => {
-            let action = format!("/projects/{id}");
-            let row = ProjectFormRow {
-                errors,
-                ..ProjectFormRow::to_edit(id, form, &action, options)
-            };
-            Ok((StatusCode::UNPROCESSABLE_ENTITY, row).into_response())
+            let options = project_form_options(&state, &user).await?;
+            let form = ProjectFormView::to_edit(&here, form, options).with_errors(errors);
+            let page = ProjectEditPage { layout, form };
+            Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
         }
         Err(error) => Err(error.into()),
     }
 }
 
-/// `DELETE /projects/{id}`: `200` and nothing, which htmx's `delete` swap takes as the sign
-/// to remove the row (it would swap nothing for a `204`); `404` when it is not one of the
-/// person's.
+/// `DELETE /projects/{id}`, sent by htmx from the project's page: removes it and
+/// answers `200` with `HX-Redirect` to the list. One that other rows still point at stays, and
+/// its page comes back with the reason, `409`; `404` when it is not one of the person's.
 async fn remove_project(
     State(state): State<AppState>,
     user: CurrentUser,
+    layout: Layout,
     Path(id): Path<ProjectId>,
 ) -> Result<Response, AppError> {
-    delete_project(state.project_repo.as_ref(), &user.id, id).await?;
-    Ok(StatusCode::OK.into_response())
+    match delete_project(state.project_repo.as_ref(), &user.id, id).await {
+        Ok(()) => Ok(htmx::navigate_to("/projects")),
+        Err(DeleteProjectError::InUse) => {
+            let project = find_project(state.project_repo.as_ref(), &user.id, id)
+                .await?
+                .ok_or(AppError::NotFound)?;
+            let problem = Some(project_in_use_text());
+            let page = project_show_page(&state, &user, layout, project, problem).await?;
+            Ok((StatusCode::CONFLICT, page).into_response())
+        }
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// Why a project was not deleted.
+fn project_in_use_text() -> &'static str {
+    "Other rows still point at this project, so it was not deleted. Remove them first."
+}
+
+/// The choices of the form's `<select>`s: the person's own rows, one list per reference.
+#[allow(
+    unused_variables,
+    reason = "a model without references reads no repository"
+)]
+async fn project_form_options(
+    state: &AppState,
+    user: &CurrentUser,
+) -> Result<ProjectFormOptions, AppError> {
+    let choices = project_form_choices(&user.id).await?;
+    Ok(ProjectFormOptions::from(choices))
 }
 
 /// The use case's choices are the form's options: the same lists, field by field.
@@ -258,34 +333,16 @@ impl From<DeleteProjectError> for AppError {
     fn from(error: DeleteProjectError) -> AppError {
         match error {
             DeleteProjectError::NotFound => AppError::NotFound,
+            DeleteProjectError::InUse => {
+                AppError::Internal("an in-use delete has its own page".to_string())
+            }
             DeleteProjectError::Repo(error) => error.into(),
         }
     }
 }
 
-/// `GET /projects/{id}`: the project, with the form that adds a task to it and comes back here.
-async fn show_project(
-    State(state): State<AppState>,
-    user: CurrentUser,
-    layout: Layout,
-    Path(id): Path<ProjectId>,
-) -> Result<Response, AppError> {
-    let project = find_project(state.project_repo.as_ref(), &user.id, id)
-        .await?
-        .ok_or(AppError::NotFound)?;
-    let options =
-        TaskFormOptions::from(task_form_choices(state.project_repo.as_ref(), &user.id).await?);
-    let task_form = project_show::task_form_row(options, id, &format!("/projects/{id}"));
-    let page = ProjectShowPage {
-        layout,
-        project,
-        task_form,
-    };
-    Ok(page.into_response())
-}
-
 /// `GET /milestones`: the person's milestones, newest first, a page at a time
-/// (`?page=2`), under the form that adds one.
+/// (`?page=2`), each row linking to its own page.
 async fn show_milestones(
     State(state): State<AppState>,
     user: CurrentUser,
@@ -294,28 +351,40 @@ async fn show_milestones(
 ) -> Result<Response, AppError> {
     let listing =
         list_milestones(state.milestone_repo.as_ref(), &user.id, query.page_number()).await?;
-    let options = MilestoneFormOptions::from(
-        milestone_form_choices(state.project_repo.as_ref(), &user.id).await?,
-    );
-    let new_row = MilestoneFormRow::to_add("/milestones", options);
-    Ok(MilestonesIndexPage::new(layout, listing, new_row).into_response())
+    let options = milestone_form_options(&state, &user).await?;
+    let page = MilestonesIndexPage {
+        layout,
+        listing,
+        options,
+    };
+    Ok(page.into_response())
 }
 
-/// `POST /milestones`: htmx gets a blank form and the new row, in place of the form; a plain
-/// form goes back to the list. A form that does not read, or breaks a rule, comes back with its
-/// messages, `422`. A form hosted on another page of this site (its `return_to`, checked by
-/// `htmx::local_path`) goes back to that page instead, and its next blank form keeps the
-/// references just sent; any other `return_to` is ignored.
+/// `GET /milestones/new`: the blank form that adds a milestone; Cancel goes back to
+/// the list.
+async fn new_milestone(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    layout: Layout,
+) -> Result<Response, AppError> {
+    let options = milestone_form_options(&state, &user).await?;
+    let form = MilestoneFormView::to_add("/milestones", "/milestones", options);
+    Ok(MilestoneNewPage { layout, form }.into_response())
+}
+
+/// `POST /milestones`: adds the milestone and goes back to the list (`303`). A form
+/// hosted on another page of this site (its `return_to`, checked by `htmx::local_path`) goes
+/// back to that page instead; any other `return_to` is ignored. A form that does not read, or
+/// breaks a rule, comes back as the new page with its values and messages, `422`.
 async fn add_milestone(
     State(state): State<AppState>,
     user: CurrentUser,
     layout: Layout,
-    hx: HxRequest,
     Form(form): Form<MilestoneForm>,
 ) -> Result<Response, AppError> {
-    let options = MilestoneFormOptions::from(
-        milestone_form_choices(state.project_repo.as_ref(), &user.id).await?,
-    );
+    let back_to = htmx::local_path(&form.return_to)
+        .unwrap_or("/milestones")
+        .to_string();
     let created = match MilestoneInput::try_from(form.clone()) {
         Ok(input) => {
             create_milestone(
@@ -329,69 +398,82 @@ async fn add_milestone(
         }
         Err(errors) => Err(CreateMilestoneError::Invalid(errors)),
     };
-    let back_to = htmx::local_path(&form.return_to)
-        .unwrap_or("/milestones")
-        .to_string();
-    let new_row = MilestoneFormRow::to_add("/milestones", options.clone()).after_adding(&form);
-    match (created, hx) {
-        (Ok(milestone), HxRequest::Htmx) => {
-            let row = MilestoneRow { milestone, options };
-            htmx::fragments([new_row.render(), row.render()])
-        }
-        (Ok(_), HxRequest::FullPage) => Ok(htmx::redirect(hx, &back_to)),
-        (Err(CreateMilestoneError::Invalid(errors)), HxRequest::Htmx) => {
-            let new_row = MilestoneFormRow {
-                form,
-                errors,
-                ..new_row
-            };
-            Ok((StatusCode::UNPROCESSABLE_ENTITY, new_row).into_response())
-        }
-        (Err(CreateMilestoneError::Invalid(errors)), HxRequest::FullPage) => {
-            let listing =
-                list_milestones(state.milestone_repo.as_ref(), &user.id, PageNumber::first())
-                    .await?;
-            let new_row = MilestoneFormRow {
-                form,
-                errors,
-                ..new_row
-            };
-            let page = MilestonesIndexPage::new(layout, listing, new_row);
+    match created {
+        Ok(_) => Ok(Redirect::to(&back_to).into_response()),
+        Err(CreateMilestoneError::Invalid(errors)) => {
+            let options = milestone_form_options(&state, &user).await?;
+            let form = MilestoneFormView::to_add("/milestones", &back_to, options)
+                .prefilled(form)
+                .with_errors(errors);
+            let page = MilestoneNewPage { layout, form };
             Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
         }
-        (Err(error), _) => Err(error.into()),
+        Err(error) => Err(error.into()),
     }
 }
 
-/// `GET /milestones/{id}/edit`: the row as a form, filled in; `404` when it is not one of the
+/// `GET /milestones/{id}`: the milestone's page; `404` when it is not one of the
 /// person's.
-async fn edit_milestone(
+async fn show_milestone(
     State(state): State<AppState>,
     user: CurrentUser,
+    layout: Layout,
     Path(id): Path<MilestoneId>,
 ) -> Result<Response, AppError> {
     let milestone = find_milestone(state.milestone_repo.as_ref(), &user.id, id)
         .await?
         .ok_or(AppError::NotFound)?;
-    let options = MilestoneFormOptions::from(
-        milestone_form_choices(state.project_repo.as_ref(), &user.id).await?,
-    );
-    let form = MilestoneForm::from(&milestone);
-    let row = MilestoneFormRow::to_edit(id, form, &format!("/milestones/{id}"), options);
-    Ok(row.into_response())
+    let page = milestone_show_page(&state, &user, layout, milestone, None).await?;
+    Ok(page.into_response())
 }
 
-/// `PUT /milestones/{id}`: the changed row, or the form again with its messages, `422`; `404`
-/// when it is not one of the person's.
+/// The page of `milestone`, with `problem` above its fields when a delete was refused. The
+/// one place the page is put together, so a form added to it (`spellbook new embed-form`) is
+/// filled in here.
+async fn milestone_show_page(
+    state: &AppState,
+    user: &CurrentUser,
+    layout: Layout,
+    milestone: Milestone,
+    problem: Option<&'static str>,
+) -> Result<MilestoneShowPage, AppError> {
+    let options = milestone_form_options(state, user).await?;
+    Ok(MilestoneShowPage {
+        layout,
+        milestone,
+        options,
+        problem,
+    })
+}
+
+/// `GET /milestones/{id}/edit`: the form filled in; Cancel goes back to the
+/// milestone's page. `404` when it is not one of the person's.
+async fn edit_milestone(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    layout: Layout,
+    Path(id): Path<MilestoneId>,
+) -> Result<Response, AppError> {
+    let milestone = find_milestone(state.milestone_repo.as_ref(), &user.id, id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    let options = milestone_form_options(&state, &user).await?;
+    let here = format!("/milestones/{id}");
+    let form = MilestoneFormView::to_edit(&here, MilestoneForm::from(&milestone), options);
+    Ok(MilestoneEditPage { layout, form }.into_response())
+}
+
+/// `PUT /milestones/{id}`, sent by htmx from the edit page: saves the changes and answers
+/// `200` with `HX-Redirect` to the milestone's page, which htmx loads as a whole page. A
+/// form that does not read, or breaks a rule, comes back as the edit page with its values and
+/// messages, `422`; `404` when it is not one of the person's.
 async fn save_milestone(
     State(state): State<AppState>,
     user: CurrentUser,
+    layout: Layout,
     Path(id): Path<MilestoneId>,
     Form(form): Form<MilestoneForm>,
 ) -> Result<Response, AppError> {
-    let options = MilestoneFormOptions::from(
-        milestone_form_choices(state.project_repo.as_ref(), &user.id).await?,
-    );
     let updated = match MilestoneInput::try_from(form.clone()) {
         Ok(input) => {
             update_milestone(
@@ -406,30 +488,58 @@ async fn save_milestone(
         }
         Err(errors) => Err(UpdateMilestoneError::Invalid(errors)),
     };
+    let here = format!("/milestones/{id}");
     match updated {
-        Ok(milestone) => Ok(MilestoneRow { milestone, options }.into_response()),
+        Ok(_) => Ok(htmx::navigate_to(&here)),
         Err(UpdateMilestoneError::Invalid(errors)) => {
-            let action = format!("/milestones/{id}");
-            let row = MilestoneFormRow {
-                errors,
-                ..MilestoneFormRow::to_edit(id, form, &action, options)
-            };
-            Ok((StatusCode::UNPROCESSABLE_ENTITY, row).into_response())
+            let options = milestone_form_options(&state, &user).await?;
+            let form = MilestoneFormView::to_edit(&here, form, options).with_errors(errors);
+            let page = MilestoneEditPage { layout, form };
+            Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
         }
         Err(error) => Err(error.into()),
     }
 }
 
-/// `DELETE /milestones/{id}`: `200` and nothing, which htmx's `delete` swap takes as the sign
-/// to remove the row (it would swap nothing for a `204`); `404` when it is not one of the
-/// person's.
+/// `DELETE /milestones/{id}`, sent by htmx from the milestone's page: removes it and
+/// answers `200` with `HX-Redirect` to the list. One that other rows still point at stays, and
+/// its page comes back with the reason, `409`; `404` when it is not one of the person's.
 async fn remove_milestone(
     State(state): State<AppState>,
     user: CurrentUser,
+    layout: Layout,
     Path(id): Path<MilestoneId>,
 ) -> Result<Response, AppError> {
-    delete_milestone(state.milestone_repo.as_ref(), &user.id, id).await?;
-    Ok(StatusCode::OK.into_response())
+    match delete_milestone(state.milestone_repo.as_ref(), &user.id, id).await {
+        Ok(()) => Ok(htmx::navigate_to("/milestones")),
+        Err(DeleteMilestoneError::InUse) => {
+            let milestone = find_milestone(state.milestone_repo.as_ref(), &user.id, id)
+                .await?
+                .ok_or(AppError::NotFound)?;
+            let problem = Some(milestone_in_use_text());
+            let page = milestone_show_page(&state, &user, layout, milestone, problem).await?;
+            Ok((StatusCode::CONFLICT, page).into_response())
+        }
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// Why a milestone was not deleted.
+fn milestone_in_use_text() -> &'static str {
+    "Other rows still point at this milestone, so it was not deleted. Remove them first."
+}
+
+/// The choices of the form's `<select>`s: the person's own rows, one list per reference.
+#[allow(
+    unused_variables,
+    reason = "a model without references reads no repository"
+)]
+async fn milestone_form_options(
+    state: &AppState,
+    user: &CurrentUser,
+) -> Result<MilestoneFormOptions, AppError> {
+    let choices = milestone_form_choices(state.project_repo.as_ref(), &user.id).await?;
+    Ok(MilestoneFormOptions::from(choices))
 }
 
 /// The use case's choices are the form's options: the same lists, field by field.
@@ -471,6 +581,9 @@ impl From<DeleteMilestoneError> for AppError {
     fn from(error: DeleteMilestoneError) -> AppError {
         match error {
             DeleteMilestoneError::NotFound => AppError::NotFound,
+            DeleteMilestoneError::InUse => {
+                AppError::Internal("an in-use delete has its own page".to_string())
+            }
             DeleteMilestoneError::Repo(error) => error.into(),
         }
     }

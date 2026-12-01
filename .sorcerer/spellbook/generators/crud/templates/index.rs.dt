@@ -1,59 +1,19 @@
-//! The {= plural|words =} page: the person's {= plural|words =}, a page at a time, under the form
-//! that adds one.
+//! The {= plural|words =} page: the person's {= plural|words =}, a page at a time, each row
+//! linking to its own page, and a link to the page that adds one.
 
 use askama::Template;
 use askama_web::WebTemplate;
 
-use crate::features::{= feature_ =}::adapters::components::{= model_ =}_form::{= Model =}Form;
 use crate::features::{= feature_ =}::adapters::components::{= model_ =}_form::{= Model =}FormOptions;
-use crate::features::{= feature_ =}::adapters::components::{= model_ =}_form::{= Model =}FormRow;
 use crate::features::{= feature_ =}::domain::{= model_ =}::{= Model =};
-use crate::shared::form::FieldErrors;
 use crate::shared::layout::Layout;
 use crate::shared::paging::Listing;
 
-/// The page's fields after `listing` are the add form's, by the names its template uses: the
-/// page includes that template (and the row's, once per row) rather than rendering it apart.
 #[derive(Template, WebTemplate)]
 #[template(path = "features/{= feature_ =}/adapters/pages/{= plural_ =}_index.html")]
 pub struct {= Plural =}IndexPage {
     pub layout: Layout,
     pub listing: Listing<{= Model =}>,
-    pub form: {= Model =}Form,
-    pub errors: FieldErrors,
-    pub action: String,
-    pub method: &'static str,
+    /// The form's choices, which name the rows a reference points at.
     pub options: {= Model =}FormOptions,
-    pub row_id: String,
-    pub form_id: String,
-}
-
-impl {= Plural =}IndexPage {
-    /// The page for `listing`, with `new_row` as its add form.
-    pub fn new(
-        layout: Layout,
-        listing: Listing<{= Model =}>,
-        new_row: {= Model =}FormRow,
-    ) -> {= Plural =}IndexPage {
-        let {= Model =}FormRow {
-            form,
-            errors,
-            action,
-            method,
-            options,
-            row_id,
-            form_id,
-        } = new_row;
-        {= Plural =}IndexPage {
-            layout,
-            listing,
-            form,
-            errors,
-            action,
-            method,
-            options,
-            row_id,
-            form_id,
-        }
-    }
 }

@@ -121,3 +121,9 @@ generator = "feature"
 with      = { feature = "{= feature =}" }
 unless    = { exists = "src/features/{= feature|snake =}" }
 first     = true
+
+# A delete that other rows' foreign keys refuse is `RepoError::InUse` (`refused_delete`), which
+# an app made by an older pack lacks.
+[[uses]]
+generator = "repo-in-use"
+with      = {}

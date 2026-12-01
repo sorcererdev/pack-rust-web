@@ -1,0 +1,15 @@
+//! The page that edits a {= model|words =}: its form filled in, or the form a person sent with
+//! its problems beside the fields.
+
+use askama::Template;
+use askama_web::WebTemplate;
+
+use crate::features::{= feature_ =}::adapters::components::{= model_ =}_form::{= Model =}FormView;
+use crate::shared::layout::Layout;
+
+#[derive(Template, WebTemplate)]
+#[template(path = "features/{= feature_ =}/adapters/pages/{= model_ =}_edit.html")]
+pub struct {= Model =}EditPage {
+    pub layout: Layout,
+    pub form: {= Model =}FormView,
+}

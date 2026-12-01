@@ -38,9 +38,13 @@ sync`). Never edit between the markers.
 
 A handler takes what it needs as extractors (`State(state)`, `user: CurrentUser`, `layout: Layout`,
 `hx: HxRequest`, `Form(form)` last), calls one use case with `state.<port>.as_ref()` and `&user.id`,
-and answers: a page for a full request, a component (a fragment, such as one `<tr>`) for htmx, or a
-redirect (`htmx::redirect(hx, "/path")`, which is `303` or `HX-Redirect`). A form with problems comes
-back with them and `422`; any other use case error goes through `From<…Error> for AppError` in the
+and answers with a page or a redirect. Pages and links are plain HTML and the browser navigates: a
+form posts (`<form method="post">`) and the handler answers `303` to the next page
+(`Redirect::to`). htmx is for what a form cannot send: crud's edit form (`hx-put`) and Delete
+button (`hx-delete`), whose handlers answer `200` with `HX-Redirect` (`htmx::navigate_to`; a `303`
+would be followed by `fetch` and swapped into the form). A problem answers the whole page again
+(`hx-target="main" hx-select="main" hx-swap="outerHTML"` on the form puts its `<main>` in place
+of the page's). Never `hx-boost`. A form with problems comes back with them and `422`; any other use case error goes through `From<…Error> for AppError` in the
 same `routes.rs`, the one place a status is chosen. Every handler takes `CurrentUser` unless the
 route is public (sign-up, log-in).
 
@@ -54,8 +58,8 @@ route is public (sign-up, log-in).
 - Sessions live in SQLite; the cookie is `HttpOnly`, `SameSite=Lax`, `Secure` in a release build.
   Log-in gives the session a new id.
 - No CSRF tokens: `shared::csrf` refuses a POST, PUT or DELETE whose `Sec-Fetch-Site` is not
-  `same-origin` (or whose `Origin` is not this host, or that has neither header). So a GET must
-  never change anything.
+  `same-origin` (or whose `Origin` is not this host, or that has neither header), whether a plain
+  form or htmx sent it. So a GET must never change anything.
 - Passwords are hashed with Argon2id; a log-in with an unknown email takes as long as a wrong
   password.
 
@@ -83,8 +87,8 @@ its hole.
 ## Templates
 
 A page extends `shared/layout/base.html` and takes `layout: Layout`; a component never extends
-the layout. Write `hx-target` and `hx-swap` on the element itself. Forms that change something
-post. askama escapes everything; `|safe` only renders another component.
+the layout. Forms that change something post; where htmx sends one (`hx-put`, `hx-delete`), write
+`hx-target` and `hx-swap` on the element itself. askama escapes everything; `|safe` only renders another component.
 
 ## Models: crud, the fields and references
 
@@ -105,8 +109,14 @@ kinds are in `.sorcerer/spellbook/tables.toml`, the table in the README). What i
 - the use cases `list_<plural>`, `create_<model>`, `update_<model>`, `delete_<model>`,
   `find_<model>` (the row an edit starts from) and `<model>_form_choices` (each reference's
   choices); the routes reach data only through use cases;
-- five routes (`GET /<plural>?page=N`, `POST /<plural>`, `GET /<plural>/{id}/edit`,
-  `PUT /<plural>/{id}`, `DELETE /<plural>/{id}`), the index page and the row component;
+- seven routes and four pages: `GET /<plural>?page=N` (the list, `<plural>_index`, each row
+  linking to its page), `GET /<plural>/new` (`<model>_new`), `POST /<plural>` (`303` to the list,
+  or the new page again, `422`), `GET /<plural>/{id}` (`<model>_show`: the fields, Edit, Delete),
+  `GET /<plural>/{id}/edit` (`<model>_edit`), `PUT /<plural>/{id}` (htmx: `200` and `HX-Redirect`
+  to the record's page, or the edit page again, `422`) and `DELETE /<plural>/{id}` (htmx: `200` and
+  `HX-Redirect` to the list, or the record's page with the reason, `409`, when other rows still
+  point at it: `RepoError::InUse`, from `refused_delete`). Another person's id, or a missing one,
+  is `404` on each;
 - a link in the nav: `src/shared/layout/links/<plural>.html`, which the `nav` region of
   `shared/layout/nav.html` includes (a signed-in person sees one link per crud, sorted). A page
   or a chart with an address of its own gets its link from `spellbook new nav-link`; a page
@@ -138,14 +148,14 @@ new value at each call (the `distinct` column of `tables.toml`), so sample rows 
 share the value.
 
 **A form on another page.** Every form carries `return_to` (not a model field; a hidden input
-when set). `<Model>FormRow::prefilled(form)` fills it in and `returning_to(path)` sets where to
+when set). `<Model>FormView::prefilled(form)` fills it in and `returning_to(path)` sets where to
 go after an add. crud's `add_<model>` follows `return_to` only when `shared::htmx::local_path`
-passes it (one leading `/`; no `//`, `\`, scheme, control character or encoded slash): a plain
-post redirects there, and over htmx the next blank form keeps the references just sent
-(`after_adding`). Any other `return_to` is ignored and the form goes back to `/<plural>`.
+passes it (one leading `/`; no `//`, `\`, scheme, control character or encoded slash): the post
+answers `303` there, and a form with problems comes back as the new page, keeping `return_to`.
+Any other `return_to` is ignored and the form goes back to `/<plural>`.
 `spellbook new embed-form` puts a model's add form on a page of any feature: the page's struct
-gains `<model>_form`, its template draws it in a table, and `pages/<page>.rs` gains
-`<model>_form_row(options, [fixed,] here)`. The handler that renders the page builds the row (it
+gains `<model>_form`, its template draws it in a card of its own, and `pages/<page>.rs` gains
+`<model>_form(options, [fixed,] here)`. Whatever puts the page together builds the form (it
 knows the options and its own path); no second handler is written.
 
 **Times.** A `datetime` field comes from `<input type="datetime-local">`, which sends no time
@@ -167,9 +177,9 @@ struct's fields need no marker: add-field inserts at the end of the struct.
 | `adapters/sqlite_<model>_repo.rs` | `-- columns` (`COLUMNS`), `// fields` (the stored row into the model), `-- insert columns`, `-- insert values`, `// insert binds`, `-- update columns`, `// update binds`, `// sample fields`; the end of `Stored<Model>` |
 | `adapters/components/<model>_form.rs` | `// shown`, `// pairs`, `// problems`, `// parsed`; the end of `<Model>Form` (after `return_to`) |
 | `adapters/components/<model>_form_test.rs` | `// bad fields`, `// fallible` (the good form is `sample_input()`'s) |
-| `adapters/components/<model>_form.html` | `<!-- fields end -->` |
-| `adapters/components/<model>_row.html` | `<!-- cells end -->` |
-| `adapters/pages/<plural>_index.html` | `<!-- headers end -->` |
+| `adapters/components/<model>_fields.html` | `<!-- fields end -->` (the form's controls, which the new and edit pages share) |
+| `adapters/pages/<plural>_index.html` | `<!-- headers end -->`, `<!-- cells end -->` |
+| `adapters/pages/<model>_show.html` | `<!-- details end -->` |
 
 The SQL markers sit inside the multi-line raw strings of the statements, so an inserted column
 lands on a line of its own. add-field writes `migrations/<timestamp>_add_fields_to_<plural>.sql`;

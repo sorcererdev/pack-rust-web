@@ -10,7 +10,7 @@ use crate::features::projects::domain::project::ProjectId;
 use crate::features::tasks::domain::task::Task;
 use crate::features::tasks::domain::task::TaskId;
 use crate::features::tasks::ports::task_repo::TaskRepo;
-use crate::shared::repo::RepoError;
+use crate::shared::repo::{RepoError, refused_delete};
 
 pub struct SqliteTaskRepo {
     pool: SqlitePool,
@@ -173,7 +173,8 @@ impl TaskRepo for SqliteTaskRepo {
             .bind(user)
             .bind(id)
             .execute(&self.pool)
-            .await?;
+            .await
+            .map_err(refused_delete)?;
         Ok(done.rows_affected() == 1)
     }
 }

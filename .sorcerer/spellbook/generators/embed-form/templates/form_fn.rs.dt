@@ -1,0 +1,30 @@
+{= if fixed =}
+
+/// The form that adds {= plural|words =} on this page, posting to `/{= plural|snake =}`: its
+/// {= fixed|words =} is `{= fixed|snake =}`, filled in already, and after each add the person
+/// comes back to `here`, this page's own path. It has no Cancel link.
+///
+/// Example: on the page at `/projects/7`, `{= model_ =}_form(options, id, "/projects/7")`.
+pub fn {= model_ =}_form(
+    options: {= Model =}FormOptions,
+    {= fixed|snake =}: impl std::fmt::Display,
+    here: &str,
+) -> {= Model =}FormView {
+    let form = {= Model =}Form {
+        {= fixed|snake =}_id: {= fixed|snake =}.to_string(),
+        ..{= Model =}Form::default()
+    };
+    {= Model =}FormView::to_add("/{= plural|snake =}", "", options)
+        .prefilled(form)
+        .returning_to(here)
+}
+{= else =}
+
+/// The form that adds {= plural|words =} on this page, posting to `/{= plural|snake =}`: after
+/// each add the person comes back to `here`, this page's own path. It has no Cancel link.
+///
+/// Example: on the page at `/projects/7`, `{= model_ =}_form(options, "/projects/7")`.
+pub fn {= model_ =}_form(options: {= Model =}FormOptions, here: &str) -> {= Model =}FormView {
+    {= Model =}FormView::to_add("/{= plural|snake =}", "", options).returning_to(here)
+}
+{= end =}

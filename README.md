@@ -64,10 +64,9 @@ spellbook new crud --set feature=projects --set model=project --set plural=proje
 given (`projects`): the form leaves it empty, since only you know the right plural.
 
 That lands the domain type and its rules, the repository port and its SQLite adapter, the
-migration, the use cases (list a page at a time, create, update, delete, find one to edit, the form's
-choices), five routes, the
-index page with its add form, the row that edits itself in place over htmx, and the tests of all
-of it, and a link to `/projects` in the nav (a file of `src/shared/layout/links/`, which the
+migration, the use cases (list a page at a time, create, update, delete, find one, the form's
+choices), seven routes, four pages (the list, the new page, a project's own page and its edit
+page), and the tests of all of it, and a link to `/projects` in the nav (a file of `src/shared/layout/links/`, which the
 nav's `nav` region includes). `name:text:unique` makes the name unique to its person: a unique
 index on `(user_id, "name")` in the migration, `UNIQUE` in the domain file, and a second project
 by the same name gets "Already taken" on the field (422), while another person may use it. The
@@ -75,6 +74,25 @@ one hole is the model's `invariants`: the rules on **one input** beyond "filled 
 range, two fields that must agree). A rule that needs other rows is not one of them: a unique
 field is `:unique`, or `spellbook new add-unique` for a model you have already made. Then `cargo
 test`, and `/projects` adds, edits and deletes rows.
+
+The pages are plain HTML, one page per job, and the browser does the navigating:
+
+| page or action | route | answer |
+|---|---|---|
+| the list | `GET /projects` | the person's projects, a page at a time, each row linking to its page; a "New project" link above the table. No form in the list |
+| the new page | `GET /projects/new` | the blank form; Cancel goes back to the list |
+| create | `POST /projects` | a plain form post: `303` to the list; a form with problems comes back as the new page, `422`, values kept, each message beside its field |
+| a project's page | `GET /projects/{id}` | its fields, an Edit link, a Delete button, a link back to the list |
+| the edit page | `GET /projects/{id}/edit` | the form filled in; Cancel goes back to the project's page |
+| update | `PUT /projects/{id}` | sent by htmx (`hx-put` on the edit form): `200` with `HX-Redirect: /projects/{id}`, which htmx follows as a full page load; a form with problems comes back as the edit page, `422`, whose `<main>` replaces the page's own (`hx-select="main"`) |
+| delete | `DELETE /projects/{id}` | sent by htmx (`hx-delete` on the Delete form, with `hx-confirm`): `200` with `HX-Redirect: /projects`; a project other rows still point at stays, and its page comes back with the reason, `409` |
+
+Another person's id, or one that is not there, is `404` on every route that takes one. Every
+request that changes something passes the cross-origin guard (`shared::csrf`), whether a plain
+form or htmx sent it. htmx is used for the two methods a form cannot send, and nowhere else: no
+`hx-boost`, no inline add or edit rows. A `PUT` or `DELETE` answers `HX-Redirect` with a `200`, not
+a `303`, because `fetch` follows a `303` itself and htmx would swap the page it lands on into the
+form; `htmx::navigate_to(path)` writes that answer.
 
 The tests of a model start from one `sample_input()` in its domain file (a `#[cfg(test)]`
 function: every field's sample value, such as `82.5` for a float). The domain test, the
@@ -94,22 +112,14 @@ A reference is a `<select>` of the person's own projects, and the use cases refu
 the table a reference names exists: `owner:ref:people` stops with "`people` does not exist yet: run
 `spellbook new crud` for it first".
 
-```sh
-spellbook new endpoint --set feature=projects --set method=get --set "path=/projects/{id}" \
-                       --set parameters=some --set handler=show_project
-spellbook new page     --set feature=projects --set page=project_show --set title=Project
-```
-
-The granular generators write what crud does not: here a route and its page, with their holes
-for you to fill. The page needs one project, which crud already wrote as `find_project` (the row
-an edit starts from): the handler calls it and no use case is added for it. A page that shows more
-than the row, say the project with its tasks, gets a query of its own, `spellbook new usecase`
-(`get_project`, say), which you then give the tasks' port with `spellbook new use-port`. The
-route's test says what it asks for in `parameters`: `none` (the default) is a path such as
-`/tasks/trend`, whose test asserts a 200 and a page of HTML; `some` is a path with `{name}`
-parts, whose test asks for `test::fill_path("/projects/{id}")`: each part becomes a fresh id that
-no row has, so the test passes on a 404 and fails on a 400 or a 5xx. Add a test that stores a row
-and asks for its own id (the patch does).
+A page of your own comes from the granular generators: `spellbook new endpoint` (a route and
+its handler, with a hole), `spellbook new page`, and a query of its own with `spellbook new usecase`
+(`get_project`, say, given the tasks' port with `spellbook new use-port`) when it shows more than
+one row. Step 4 does that for the hours trend. The route's test says what it asks for in
+`parameters`: `none` (the default) is a path such as `/tasks/trend`, whose test asserts a 200 and
+a page of HTML; `some` is a path with `{name}` parts, whose test asks for
+`test::fill_path("/projects/{id}")`: each part becomes a fresh id that no row has, so the test
+passes on a 404 and fails on a 400 or a 5xx. Add a test that stores a row and asks for its own id.
 
 **Pasting several steps at once.** `{= timestamp =}` is the time in seconds, and a migration is
 named for it, so `crud` and `add-field` run in the same second write two migrations with the same
@@ -126,16 +136,20 @@ spellbook new embed-form --set feature=projects --set page=project_show --set mo
                          --set plural=tasks --set fixed=project --set model_feature=tasks
 ```
 
-The project page gets crud's own add-task form: `ProjectShowPage.task_form`, drawn in a table,
-and `task_form_row(options, project, here)` in `pages/project_show.rs`, which fills in the project
-and sets `return_to` to `here`. The form still posts to `/tasks`: a plain post comes back to
-`here`, and over htmx the next blank form keeps the project just sent. A `return_to` that is not a
-path on this site (`//evil.example`, `https://…`) is ignored, by `htmx::local_path`. Write the
-handler line yourself, since only the handler knows its options and its own path:
+crud's project page gets crud's own add-task form: `ProjectShowPage.task_form`, drawn in a card
+of its own under the project, and `task_form(options, project, here)` in `pages/project_show.rs`,
+which fills in the project and sets `return_to` to `here`. The form is a plain post to `/tasks`:
+it answers `303` back to `here`, and a form with problems comes back as the new task page, which
+keeps `return_to` (its Cancel goes back to `here` too). A `return_to` that is not a path on this
+site (`//evil.example`, `https://…`) is ignored, by `htmx::local_path`. Fill the form in where the
+page is put together, `project_show_page` in `routes.rs`, since only it knows the options and the
+page's own path:
 
 ```rust
-let options = TaskFormOptions::from(task_form_choices(/* the repos */, &user.id).await?);
-let task_form = project_show::task_form_row(options, id, &format!("/projects/{id}"));
+let task_options =
+    TaskFormOptions::from(task_form_choices(state.project_repo.as_ref(), &user.id).await?);
+let here = format!("/projects/{}", project.id);
+let task_form = project_show::task_form(task_options, project.id, &here);
 ```
 
 A model in the host's own feature needs no `model_feature`; leave out `fixed` when the page
@@ -154,12 +168,12 @@ spellbook new nav-link  --set path=/tasks/trend --set "label=Hours planned"
 ```
 
 `add-field` inserts the new fields everywhere crud listed the fields (at the markers its files
-carry) and writes the migration that adds the columns. `chart` draws a line as inline SVG on the
+carry: the form's controls, which the new and edit pages share, a column of the list and a line of
+the record's page) and writes the migration that adds the columns. `chart` draws a line as inline SVG on the
 server. `nav-link` adds a link to the nav for a page that is not a crud's index (crud writes its
 own); `page` and `chart` print the command, since a generator cannot make one of its files
 optional. `scripts/hand_written.patch` is the hand-written part of these four steps: the
-invariants, the home page's tagline, the project page (its handler builds the task form) and the
-hours trend.
+invariants, the home page's tagline, the task form on the project page and the hours trend.
 
 **5. A domain model by hand: an aggregate.** Where a record is more than a row (a todo list that
 owns its items), start from the skeleton and write the rest in Rust:
@@ -351,18 +365,19 @@ label, its control, its default and its help.
 | `adapter` | the port in SQLite with its test; the port in `AppState`. Pass the same `method` and `returns` as the port, or rename the method in the three files |
 | `usecase` | `pub async fn` with its port, the user and its input, and a red test |
 | `endpoint` | the route line (after the router's `// routes` comment), the handler (takes `CurrentUser` and `HxRequest`: delete what it does not use) and a red test: a GET with no `{name}` part must answer 200 with HTML, any other answers anything but 400 or a 5xx |
-| `page`, `component` | an askama struct and template; a page extends the layout, a component never does |
+| `page`, `component` | an askama struct and template; a page extends the layout, a component (a piece several pages draw) never does |
 | `migration` | one SQL file |
 | `model` | from `fields`: the domain type, the repository port, its SQLite adapter, the migration, their tests; the repository in `AppState` |
-| `form` | the model's form: what the browser sends, its parse with every field's message, the form as a table row |
-| `crud` | `model` and `form`, then six use cases, five routes, the index page, the row, and their tests |
+| `form` | the model's form: what the browser sends, its parse with every field's message, the form a page draws (a plain post to add, an htmx `PUT` to edit) |
+| `crud` | `model` and `form`, then six use cases, seven routes, the list, new, record and edit pages, and their tests |
 | `add-field` | more fields on a crud's model, at its markers, and the migration that adds the columns |
 | `add-unique` | one field of a crud's model made unique: the index's migration, the field in `UNIQUE`, two tests |
-| `embed-form` | a model's add form on another page: the row in the page, filled in, coming back to the page |
+| `embed-form` | a model's add form on another page: the form in a card of the page, filled in, coming back to the page |
 | `aggregate` | the start of a domain model: a root type with its id, private fields, getters, `from_parts`, `new` and a `sample()`, to finish in Rust; `spellbook model` reads it back |
 | `persistence` | how an aggregate is stored, from its approved tables: the migration, the repository port, the rows file with its three holes (and the guide for them), the SQLite and in-memory repositories, their tests; the repository in `AppState`; the aggregate's record |
 | `chart` | a line chart as inline SVG (`shared/chart.rs`) and the component that draws one |
 | `nav-link` | one link in the nav, for a page or a chart that has an address of its own |
+| `repo-in-use` | `RepoError::InUse` and `refused_delete` in `shared/repo.rs` when the app lacks them; `model` and `persistence` use it |
 | `use-port`, `add-port`, `use-clock`, `question-mark` | the fixes the rules offer. `use-port` and `use-clock` look for the argument on the line of the call, so another handler that passes the same port does not hide a call that lacks it |
 
 ## Developing the pack

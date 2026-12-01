@@ -1,0 +1,30 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}{= model|sentence =}{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">{= model|sentence =}</h1>
+  <al-button variant="outline" slot="action"><a href="/{= plural_ =}/{{ {= model_ =}.id }}/edit">Edit</a></al-button>
+  {% if let Some(problem) = problem %}
+  <al-alert variant="destructive" role="alert">{{ problem }}</al-alert>
+  {% endif %}
+  <dl>
+    {= for f in fields =}
+    <dt>{= f.name|sentence =}</dt>
+    {= if f.kind == "ref" and f.optional =}
+    <dd>{% if let Some(id) = {= model_ =}.{= f.name =}_id %}{{ options.{= f.name =}.label_of(id) }}{% endif %}</dd>
+    {= elif f.kind == "ref" =}
+    <dd>{{ options.{= f.name =}.label_of({= model_ =}.{= f.name =}_id) }}</dd>
+    {= else =}
+    <dd>{{ crate::shared::cell::text({= model_ =}.{= f.name =}) }}</dd>
+    {= end =}
+    {= end =}
+    <!-- details end -->
+  </dl>
+  <al-stack direction="row" gap="sm">
+    <form hx-delete="/{= plural_ =}/{{ {= model_ =}.id }}" hx-confirm="Delete this {= model|words =}?" hx-target="main" hx-select="main" hx-swap="outerHTML">
+      <al-button variant="destructive"><button type="submit">Delete</button></al-button>
+    </form>
+    <a href="/{= plural_ =}">All {= plural|words =}</a>
+  </al-stack>
+</al-card>
+{% endblock %}

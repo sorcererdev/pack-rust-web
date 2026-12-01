@@ -1,6 +1,6 @@
 name        = "Add field"
 summary     = "New fields on a model crud made: every file that lists the fields, and a migration that adds the columns"
-description = "Adds one or more fields (the same syntax as crud: notes:text?,done:bool) to a model `spellbook new crud` wrote, at the markers its files carry (// fields, -- columns, <!-- cells end --> and the others in .sorcerer/notes/conventions.md, and the end of each struct), and writes migrations/TIMESTAMP_add_fields_to_PLURAL.sql. A required field's column gets the kind's default (0, '', 1970-01-01) for the rows already there, since SQLite cannot add a NOT NULL column without one. A reference is refused (a compile_error! in the domain file says why: its choices and its ownership check are crud's work), and a third part such as `unique` stops the plan (`add-unique` makes a field unique). The generated tests take the new fields in their sample rows and forms; write tests for what the fields mean yourself. Running it twice adds the fields twice: the build then fails on the duplicate."
+description = "Adds one or more fields (the same syntax as crud: notes:text?,done:bool) to a model `spellbook new crud` wrote, at the markers its files carry (// fields, -- columns, <!-- cells end -->, <!-- details end --> and the others in .sorcerer/notes/conventions.md, and the end of each struct), and writes migrations/TIMESTAMP_add_fields_to_PLURAL.sql. A required field's column gets the kind's default (0, '', 1970-01-01) for the rows already there, since SQLite cannot add a NOT NULL column without one. A reference is refused (a compile_error! in the domain file says why: its choices and its ownership check are crud's work), and a third part such as `unique` stops the plan (`add-unique` makes a field unique). The generated tests take the new fields in their sample rows and forms; write tests for what the fields mean yourself. Running it twice adds the fields twice: the build then fails on the duplicate."
 language    = "rust"
 examples    = ["spellbook new add-field --set feature=tasks --set model=task --set plural=tasks --set fields=\"notes:text?,done:bool\""]
 
@@ -59,8 +59,8 @@ domain      = "src/features/{= feature|snake =}/domain/{= model|snake =}.rs"
 repo        = "src/features/{= feature|snake =}/adapters/sqlite_{= model|snake =}_repo.rs"
 form        = "src/features/{= feature|snake =}/adapters/components/{= model|snake =}_form.rs"
 form_test   = "src/features/{= feature|snake =}/adapters/components/{= model|snake =}_form_test.rs"
-form_html   = "src/features/{= feature|snake =}/adapters/components/{= model|snake =}_form.html"
-row_html    = "src/features/{= feature|snake =}/adapters/components/{= model|snake =}_row.html"
+form_html   = "src/features/{= feature|snake =}/adapters/components/{= model|snake =}_fields.html"
+show_html   = "src/features/{= feature|snake =}/adapters/pages/{= model|snake =}_show.html"
 index_html  = "src/features/{= feature|snake =}/adapters/pages/{= plural|snake =}_index.html"
 
 # gap: an insert whose loop writes nothing (no required text for `// checks`) still leaves an
@@ -299,27 +299,24 @@ text   = """
 {= end =}
 {= end =}"""
 
-# The templates: a cell of the form row, of the row, and a heading of the index page.
+# The templates: a control of the form (the new and edit pages both draw it), a cell and a
+# heading of the list, and a line of the detail page.
 [[edits]]
 insert = "{= form_html =}"
 at     = "before marker <!-- fields end -->"
 text   = """
 {= for f in fields =}
-{= if f.kind != "ref" =}
-<td>
-  {= if f.kind == "bool" =}
-  {% call field::checkbox(form_id, "{= f.name =}", "{= f.name|sentence =}", form.{= f.name =}, errors) %}{% endcall %}
-  {= elif f.kind == "text" and f.name == "notes" or f.kind == "text" and f.name == "description" =}
-  {% call field::textarea(form_id, "{= f.name =}", "{= f.name|sentence =}", form.{= f.name =}, errors) %}{% endcall %}
-  {= else =}
-  {% call field::control(form_id, "{= f.name =}", "{= f.name|sentence =}", "{= kinds[f.kind].input =}", form.{= f.name =}, errors) %}{% endcall %}
-  {= end =}
-</td>
+{= if f.kind == "bool" =}
+{% call field::checkbox("{= f.name =}", "{= f.name|sentence =}", form.{= f.name =}, errors) %}{% endcall %}
+{= elif f.kind == "text" and f.name == "notes" or f.kind == "text" and f.name == "description" =}
+{% call field::textarea("{= f.name =}", "{= f.name|sentence =}", form.{= f.name =}, errors) %}{% endcall %}
+{= elif f.kind != "ref" =}
+{% call field::control("{= f.name =}", "{= f.name|sentence =}", "{= kinds[f.kind].input =}", form.{= f.name =}, errors) %}{% endcall %}
 {= end =}
 {= end =}"""
 
 [[edits]]
-insert = "{= row_html =}"
+insert = "{= index_html =}"
 at     = "before marker <!-- cells end -->"
 text   = """
 {= for f in fields =}
@@ -335,5 +332,16 @@ text   = """
 {= for f in fields =}
 {= if f.kind != "ref" =}
 <th>{= f.name|sentence =}</th>
+{= end =}
+{= end =}"""
+
+[[edits]]
+insert = "{= show_html =}"
+at     = "before marker <!-- details end -->"
+text   = """
+{= for f in fields =}
+{= if f.kind != "ref" =}
+<dt>{= f.name|sentence =}</dt>
+<dd>{{ crate::shared::cell::text({= model_ =}.{= f.name =}) }}</dd>
 {= end =}
 {= end =}"""
