@@ -406,23 +406,25 @@ checks them with `spellbook tables todos::TodoList`, and each aggregate's record
 `scripts/expected/<feature>.<root>.record.toml`.
 
 **The sequence.** `.sorcerer/spellbook/sequences/aggregate.toml` lists the steps from a domain
-model to its service layer, for one root: 1. Domain model (`aggregate`, then your Rust),
-2. Persistence (`persistence`) and 3. Use cases (`usecases`). `spellbook steps aggregate --set
+model to its pages, for one root: 1. Domain model (`aggregate`, then your Rust),
+2. Persistence (`persistence`), 3. Use cases (`usecases`) and 4. Routes and pages
+(`aggregate-routes`). `spellbook steps aggregate --set
 root=TodoList` draws where the root stands:
 
 ```text
 Aggregate   todos · TodoList
 
-  ✔ 1  Domain model  todo_list.rs
-  ✔ 2  Persistence   todo_list_repo.rs · todo_list_rows.rs
-  ✔ 3  Use cases     find_todo_list.rs · list_todo_lists.rs
+  ✔ 1  Domain model      todo_list.rs
+  ✔ 2  Persistence       todo_list_repo.rs · todo_list_rows.rs
+  ✔ 3  Use cases         find_todo_list.rs · list_todo_lists.rs
+  ✔ 4  Routes and pages  todo_list_routes.rs
 ```
 
 A step is done when its files are there, its holes are filled (persistence's three, each
 `refuse_…` of the use cases) and its check has passed on those files; step 3 also needs every
 method written or left out: a method added to the domain later shows as `tick new` until the
 use cases step runs again (it offers only that one). The checks are `cargo test --lib
-features::<feature>::domain`, `::adapters` and `::usecases`. `spellbook steps aggregate --set
+features::<feature>::domain`, `::adapters`, `::usecases` and `::adapters::<root>_routes`. `spellbook steps aggregate --set
 root=TodoList --check` runs them and keeps the result in the aggregate's record; a later edit to a
 file a step covers shows `files changed since the check`. The editor's "run check" only runs after
 `spellbook trust`, which lists the commands it would run (they come from this pack's sequence
@@ -430,6 +432,42 @@ file); trust keeps a digest of them, so run it again after a command changes.
 `scripts/regenerate.sh` compares the screens in `scripts/expected/todo_list.*.steps.txt`: before
 persistence, at the end, and with `tick`'s use case taken away. This needs spellbook with
 sequences (CI installs the sorcerer revision that has them).
+
+**Walkthrough: from a model to pages.** First a shared root, then one a person owns. In
+Neovim, the checklist window (`spellbook steps` in the editor) runs each step's form from Enter
+and rechecks with `r`; the same steps from the command line:
+
+```sh
+# Exercise: shared (no owner field), so every person reads the same ones.
+spellbook new aggregate --set root=exercise --set fields="name:text:unique"   # 1. Domain model
+spellbook new persistence --set root=Exercise                                  # 2. Persistence
+spellbook new usecases --set root=Exercise --set writes=any-signed-in          # 3. Use cases
+spellbook new aggregate-routes --set root=Exercise                             # 4. Routes and pages
+spellbook steps aggregate --set root=Exercise --check                          # ✔ 1–4
+```
+
+Exercise has no parts and no methods: its use cases are create, find, list, delete and update
+(the starter wrote `edit`), and its pages need no layout. Asked `Who may change it`, `read-only`
+would give find and list only, and the list and detail pages only.
+
+```sh
+# Workout: written by hand in src/features/workouts/domain/workout.rs: an `owner: UserId`, its
+# `entries: Vec<Entry>` (each with `exercise: ExerciseId` and `sets: Vec<Set>`), `new`,
+# `add_entry(exercise)`, `log_set(entry, reps, weight)` and `enum WorkoutError`.
+spellbook steps aggregate --set root=Workout          # ◐ 1: check not run
+spellbook new persistence --set root=Workout          # 2: then fill the three holes of workout_rows.rs
+spellbook new usecases --set root=Workout             # 3: tick add_entry and log_set
+                                                      #    then fill refuse_add_entry and refuse_log_set
+spellbook new aggregate-routes --set root=Workout     # 4: then fill the layout hole of workout_show.html
+spellbook steps aggregate --set root=Workout --check  # ✔ 1–4
+```
+
+Workout is one person's: every use case and page reaches only the signed-in person's workouts,
+and `add_entry`'s exercise is checked only by its foreign key, as Exercise is shared (a reference
+to another person's root would be checked to be theirs). Add a method to `Workout` later and
+step 3 shows `<method> new`, step 4 waits; run the use cases step again (it offers only the new
+method), fill its `refuse_…` hole, and the checklist is done again. Its page gets no form for
+the new method yet: the routes step does not add one to files it already wrote.
 
 An aggregate's root table carries the owner column (`owner_id`, from the root's `owner: UserId`
 field). The `user-scoped-sql` rule takes `owner_id` as it takes a model's `user_id`; an owner field

@@ -1,5 +1,5 @@
 name    = "Aggregate"
-summary = "A domain model, how it is stored, then its use cases"
+summary = "From a domain model to pages: storage, use cases, routes"
 over    = "roots"
 input   = "root"
 
@@ -33,4 +33,14 @@ name      = "Use cases"
 generator = "usecases"
 done      = { exists = ["src/features/{= root_feature =}/usecases/find_{= root|snake =}.rs", "src/features/{= root_feature =}/usecases/list_{= root|plural|snake =}.rs"], holes = "none", picks = "methods" }
 check     = ["cargo", "test", "--lib", "features::{= root_feature =}::usecases"]
+timeout   = 900
+
+# Step 4: `aggregate-routes` writes the plain pages and the routes that call the use cases. It is
+# done when the aggregate's routes file is there and the detail page's layout hole is filled. The
+# check runs its route tests, `features::<feature>::adapters::<root>_routes::…`.
+[[steps]]
+name      = "Routes and pages"
+generator = "aggregate-routes"
+done      = { exists = ["src/features/{= root_feature =}/adapters/{= root|snake =}_routes.rs"], holes = "none" }
+check     = ["cargo", "test", "--lib", "features::{= root_feature =}::adapters::{= root|snake =}_routes"]
 timeout   = 900

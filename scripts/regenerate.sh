@@ -64,9 +64,9 @@ check_steps_before_persistence() {
   spellbook steps aggregate --set root=todos::TodoList | diff - "$pack/scripts/expected/todo_list.before_persistence.steps.txt"
 }
 
-# ... and at the end, with every hole filled and the three steps' checks run (`cargo test --lib`
-# over features::todos::domain, ::adapters and ::usecases, so this also proves those filters match
-# the generated test modules): all done. Then with `tick`'s use case taken away, as when a method
+# ... and at the end, with every hole filled and the four steps' checks run (`cargo test --lib`
+# over features::todos::domain, ::adapters, ::usecases and ::adapters::todo_list_routes, so this
+# also proves those filters match the generated test modules): all done. Then with `tick`'s use case taken away, as when a method
 # is added to the domain after the use cases step: step 3 names it as new. The checks write their
 # results into the records, which the example does not keep: the records are put back, and the
 # times on the screen are masked.
