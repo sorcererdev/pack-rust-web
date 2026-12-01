@@ -4,12 +4,12 @@
 //! another aggregate's rows point at the todo list.
 #![cfg(test)]
 
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use async_trait::async_trait;
 
 use crate::features::accounts::domain::user::UserId;
-use crate::features::todos::adapters::todo_list_rows::{TodoListRows, to_rows};
+use crate::features::todos::adapters::todo_list_rows::{TodoListRows, full_sample, to_rows};
 use crate::features::todos::domain::todo_list::TodoList;
 use crate::features::todos::domain::todo_list::TodoListId;
 use crate::features::todos::ports::todo_list_repo::TodoListRepo;
@@ -28,6 +28,26 @@ impl MemoryTodoListRepo {
         self.kept
             .lock()
             .map_err(|_| RepoError::Storage("a test panicked while holding the lock".to_string()))
+    }
+
+    /// Keeps a new `full_sample` of `owner`'s and gives it back: the todo list a
+    /// use case's test starts from. Its references are fresh ids with nothing kept behind them, so
+    /// a test that needs one to be the person's keeps that one itself.
+    ///
+    /// Example: `let stored = repo.keep_a_sample(owner);` then `repo.find(&owner, &stored.id())` finds it.
+    pub fn keep_a_sample(&self, owner: UserId) -> TodoList {
+        let sample = full_sample(
+            owner,
+            crate::features::tags::domain::tag::TagId::new(),
+            crate::features::tags::domain::tag::TagId::new(),
+            crate::features::tags::domain::tag::TagId::new(),
+        );
+        // A lock a panicking test left behind still holds every kept value, so a helper goes on.
+        self.kept
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(sample.clone());
+        sample
     }
 }
 

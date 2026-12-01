@@ -1,0 +1,97 @@
+{= for m in root.methods =}
+{= if m.edit =}
+//! A command: edits one of {= if root.shared =}the {= roots_words =}{= else =}the person's {= roots_words =}{= end =} through `{= Root =}::{= root.edit =}`, saved whole.
+
+use crate::features::accounts::domain::user::UserId;
+use crate::features::{= root.feature =}::domain::{= root_ =}::*;
+use crate::features::{= root.feature =}::ports::{= root_ =}_repo::{= Root =}Repo;
+use crate::shared::repo::RepoError;
+
+/// What the person gives `{= Root =}::{= m.name =}`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Update{= Root =}Input {
+{= for p in m.params =}
+{= if p.role != "owner" or p.name != root.owner =}
+    pub {= p.name =}: {= if p.role == "reference" and not p.target_part =}{= if p.optional =}Option<{= end =}crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}{= if p.optional =}>{= end =}{= else =}{= p.type =}{= end =},
+{= end =}
+{= end =}
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum Update{= Root =}Error {
+    /// There is no {= root_words =} with this id{= if not root.shared =}, or it is another person's{= end =}.
+    #[error("not found")]
+    NotFound,
+    /// A reference in the input names a row that is not the person's own, or no row at all. It
+    /// carries the input's field: `NotYours { field: "list" }`.
+    #[error("{field} is not one of yours")]
+    NotYours { field: &'static str },
+{= if m.error =}
+    /// The {= root_words =} refused; nothing was saved.
+    #[error("refused: {0:?}")]
+    Refused({= m.error =}),
+{= end =}
+    #[error(transparent)]
+    Repo(#[from] RepoError),
+}
+
+/// Calls `{= m.name =}` on the {= root_words =} with this id{= if not root.shared =}, when it is `user`'s{= end =}, and
+/// saves the whole {= root_words =}. Each reference in the input to a root that is one person's
+/// must be {= if root.shared =}the signed-in person's{= else =}`user`'s{= end =}, checked first (`NotYours`). Another person's
+/// {= root_words =} is `NotFound`, as a missing one is. A refusal saves nothing.
+pub async fn update_{= root_ =}(
+    {= root_ =}_repo: &dyn {= Root =}Repo,
+{= for p in m.params =}
+{= if p.role == "reference" and not p.target_part and not p.target_shared =}
+    {= p.name =}_repo: &dyn crate::features::{= p.target_feature =}::ports::{= p.target|snake =}_repo::{= p.target =}Repo,
+{= end =}
+{= end =}
+    {= if root.shared =}_user{= else =}user{= end =}: &UserId,
+    id: &{= Root =}Id,
+    input: Update{= Root =}Input,
+) -> Result<(), Update{= Root =}Error> {
+    let Update{= Root =}Input {
+{= for p in m.params =}
+{= if p.role != "owner" or p.name != root.owner =}
+        {= p.name =},
+{= end =}
+{= end =}
+    } = input;
+{= for p in m.params =}
+{= if p.role == "reference" and not p.target_part and not p.target_shared =}
+{= if not p.optional =}
+    if {= p.name =}_repo.find({= if root.shared =}_user{= else =}user{= end =}, &{= p.name =}).await?.is_none() {
+        return Err(Update{= Root =}Error::NotYours { field: "{= p.name =}" });
+    }
+{= else =}
+    if let Some(chosen) = &{= p.name =}
+        && {= p.name =}_repo.find({= if root.shared =}_user{= else =}user{= end =}, chosen).await?.is_none()
+    {
+        return Err(Update{= Root =}Error::NotYours { field: "{= p.name =}" });
+    }
+{= end =}
+{= end =}
+{= end =}
+    let {= if m.receiver == "changes" =}mut {= end =}{= root_ =} = {= root_ =}_repo
+        .find({= if not root.shared =}user, {= end =}id)
+        .await?
+        .ok_or(Update{= Root =}Error::NotFound)?;
+    {= if m.receiver == "consumes" =}let {= root_ =} = {= end =}{= root_ =}.{= m.name =}(
+{= for p in m.params =}
+{= if p.role == "owner" and p.name == root.owner =}
+        *user,
+{= else =}
+        {= p.name =},
+{= end =}
+{= end =}
+    ){= if m.error =}
+    .map_err(Update{= Root =}Error::Refused)?{= end =};
+    {= root_ =}_repo.save(&{= root_ =}).await?;
+    Ok(())
+}
+
+#[cfg(test)]
+#[path = "update_{= root_ =}_test.rs"]
+mod tests;
+{= end =}
+{= end =}

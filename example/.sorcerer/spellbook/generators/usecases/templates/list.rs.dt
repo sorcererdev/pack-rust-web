@@ -1,0 +1,18 @@
+//! A query: {= if root.shared =}every {= root_words =}{= else =}the person's {= roots_words =}{= end =}, newest first.
+
+use crate::features::accounts::domain::user::UserId;
+use crate::features::{= root.feature =}::domain::{= root_ =}::{= Root =};
+use crate::features::{= root.feature =}::ports::{= root_ =}_repo::{= Root =}Repo;
+use crate::shared::repo::RepoError;
+
+/// {= if root.shared =}Every {= root_words =}: a shared {= root_words =} is everyone's{= else =}`user`'s {= roots_words =}, and no one else's{= end =}. Newest first.
+pub async fn list_{= roots_ =}(
+    {= root_ =}_repo: &dyn {= Root =}Repo,
+    {= if root.shared =}_user{= else =}user{= end =}: &UserId,
+) -> Result<Vec<{= Root =}>, RepoError> {
+    {= root_ =}_repo.list({= if not root.shared =}user{= end =}).await
+}
+
+#[cfg(test)]
+#[path = "list_{= roots_ =}_test.rs"]
+mod tests;

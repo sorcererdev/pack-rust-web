@@ -68,9 +68,18 @@ impl TodoList {
     ) -> TodoList {
         TodoList::from_parts(TodoListId::new(), title, owner, due_on)
     }
+
+    /// Changes the values a person may edit: every field but the owner. This is the method the
+    /// edit page and `update_todo_list` call, and it is yours from now on: add the rule
+    /// checks here (make it return a `Result` and refuse what the todo list may not hold),
+    /// since nothing else stands between a person's input and the stored todo list.
+    pub fn edit(&mut self, title: String, due_on: Option<time::Date>) {
+        self.title = title;
+        self.due_on = due_on;
+    }
 }
 
-// The methods that change the todo list go here, one per thing a person can do to it.
+// The other methods that change the todo list go here, one per thing a person can do to it.
 impl TodoList {}
 
 /// The sample todo list, one every rule accepts: the one the tests start from. Each

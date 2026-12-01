@@ -1,0 +1,122 @@
+name        = "Use cases"
+summary     = "The service layer of a stored aggregate: create, find, list, delete and update, and one command per method you tick, each scoped to its owner, with their tests"
+description = "From an aggregate spellbook model reads and its repository (run persistence first), one file per use case under usecases/, each a command or a query that the routes call: create_ROOT (from the constructor, when the root has one), find_ROOT, list_ROOTS, delete_ROOT (InUse while other rows point at it), update_ROOT (when the root has an edit method) and METHOD_ROOT for each ticked method (find the person's own, call the method, save the whole aggregate; a refusal saves nothing). Every use case reaches only the signed-in person's own; each reference in the input to a root that is one person's must be theirs too, or the use case answers NotYours and saves nothing. A shared root (no owner) is asked who may change it: anyone signed in, or no one (read-only: find and list only). Each use case has its test against the in-memory repository; each method's refusals are one hole per method (refuse_METHOD), filled by hand or by a model with the guide beside this file. Methods you leave unticked are remembered and offered unticked next time; a rerun writes only the new ones."
+language    = "rust"
+examples    = ["spellbook new usecases --set root=Note", "spellbook new usecases --set root=Workout --set methods=add_entry", "spellbook new usecases --set root=Tag --set writes=read-only"]
+
+# gap: a hole cannot sit inside a loop, so the refusals of one method are one hole (`refuse_…`),
+# and the test beside it checks that each of the method's error variants was refused through the
+# helper it gives.
+
+[inputs.root]
+type   = "enum"
+one_of = "roots"
+label  = "Root"
+help   = "The stored aggregate whose use cases these are, such as Workout. Run persistence for it first."
+
+[inputs.writes]
+type       = "enum"
+choices    = ["any-signed-in", "read-only"]
+default    = "any-signed-in"
+label      = "Who may change it"
+help       = "A shared root is everyone's: anyone signed in may create, change and delete it, or no one may (read-only: find and list only)."
+asked_when = { root_shared = "true" }
+remember   = true
+
+[inputs.methods]
+type     = "picks"
+of       = "root"
+from     = "methods"
+unless   = "edit"
+made     = "src/features/{= root_feature =}/usecases/{= item|snake =}_{= root|snake =}.rs"
+remember = true
+label    = "Methods"
+help     = "The methods a person may call, one command each. The edit method is update's, not listed here."
+
+[notes]
+after = [
+  "Fill each refuse_… hole in the tests (the guide is beside the generator), then cargo test --lib features::{= root_feature =}::usecases.",
+]
+
+[derive]
+Root   = "{= root|pascal =}"
+root_  = "{= root|snake =}"
+roots_ = "{= root|plural|snake =}"
+root_words  = "{= root|words =}"
+roots_words = "{= root|plural|words =}"
+dir    = "src/features/{= root_feature =}/usecases"
+
+# What the tests give each value of an input: shared/sample.rs, written once per app.
+[[edits]]
+create    = "src/shared/sample.rs"
+template  = "sample.rs.dt"
+on_exists = "skip"
+
+[[edits]]
+create     = "{= dir =}/create_{= root_ =}.rs"
+template   = "create.rs.dt"
+on_exists  = "skip"
+when_input = { writes = ["any-signed-in", ""], root_has_constructor = ["true"] }
+
+[[edits]]
+create     = "{= dir =}/create_{= root_ =}_test.rs"
+template   = "create_test.rs.dt"
+on_exists  = "skip"
+when_input = { writes = ["any-signed-in", ""], root_has_constructor = ["true"] }
+
+[[edits]]
+create    = "{= dir =}/find_{= root_ =}.rs"
+template  = "find.rs.dt"
+on_exists = "skip"
+
+[[edits]]
+create    = "{= dir =}/find_{= root_ =}_test.rs"
+template  = "find_test.rs.dt"
+on_exists = "skip"
+
+[[edits]]
+create    = "{= dir =}/list_{= roots_ =}.rs"
+template  = "list.rs.dt"
+on_exists = "skip"
+
+[[edits]]
+create    = "{= dir =}/list_{= roots_ =}_test.rs"
+template  = "list_test.rs.dt"
+on_exists = "skip"
+
+[[edits]]
+create     = "{= dir =}/delete_{= root_ =}.rs"
+template   = "delete.rs.dt"
+on_exists  = "skip"
+when_input = { writes = ["any-signed-in", ""] }
+
+[[edits]]
+create     = "{= dir =}/delete_{= root_ =}_test.rs"
+template   = "delete_test.rs.dt"
+on_exists  = "skip"
+when_input = { writes = ["any-signed-in", ""] }
+
+[[edits]]
+create     = "{= dir =}/update_{= root_ =}.rs"
+template   = "update.rs.dt"
+on_exists  = "skip"
+when_input = { writes = ["any-signed-in", ""], root_has_edit = ["true"] }
+
+[[edits]]
+create     = "{= dir =}/update_{= root_ =}_test.rs"
+template   = "update_test.rs.dt"
+on_exists  = "skip"
+when_input = { writes = ["any-signed-in", ""], root_has_edit = ["true"] }
+
+[[edits]]
+create   = "src/features/{= root_feature =}/usecases/{= item|snake =}_{= root|snake =}.rs"
+template = "method.rs.dt"
+each     = "methods"
+
+[[edits]]
+create   = "src/features/{= root_feature =}/usecases/{= item|snake =}_{= root|snake =}_test.rs"
+template = "method_test.rs.dt"
+each     = "methods"
+
+[holes."refuse_{= item|snake =}"]
+guide = "refusals"

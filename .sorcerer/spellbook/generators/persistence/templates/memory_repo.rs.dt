@@ -4,14 +4,14 @@
 //! another aggregate's rows point at the {= root_words =}.
 #![cfg(test)]
 
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use async_trait::async_trait;
 
 {= if not root.shared =}
 use crate::features::accounts::domain::user::UserId;
 {= end =}
-use crate::features::{= root.feature =}::adapters::{= root_ =}_rows::{to_rows, {= Root =}Rows};
+use crate::features::{= root.feature =}::adapters::{= root_ =}_rows::{full_sample, to_rows, {= Root =}Rows};
 use crate::features::{= root.feature =}::domain::{= root_ =}::{= Root =};
 use crate::features::{= root.feature =}::domain::{= root_ =}::{= Root =}Id;
 use crate::features::{= root.feature =}::ports::{= root_ =}_repo::{= Root =}Repo;
@@ -30,6 +30,28 @@ impl Memory{= Root =}Repo {
         self.kept
             .lock()
             .map_err(|_| RepoError::Storage("a test panicked while holding the lock".to_string()))
+    }
+
+    /// Keeps a new `full_sample`{= if not root.shared =} of `owner`'s{= end =} and gives it back: the {= root_words =} a
+    /// use case's test starts from. Its references are fresh ids with nothing kept behind them, so
+    /// a test that needs one to be the person's keeps that one itself.
+    ///
+    /// Example: `let stored = repo.keep_a_sample({= if not root.shared =}owner{= end =});` then `repo.find({= if not root.shared =}&owner, {= end =}&stored.id())` finds it.
+    pub fn keep_a_sample(&self{= if not root.shared =}, owner: UserId{= end =}) -> {= Root =} {
+        let sample = full_sample(
+{= if not root.shared =}
+            owner,
+{= end =}
+{= for f in root.all_references =}
+            crate::features::{= f.target_feature =}::domain::{= f.target|snake =}::{= f.core =}::new(),
+{= end =}
+        );
+        // A lock a panicking test left behind still holds every kept value, so a helper goes on.
+        self.kept
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(sample.clone());
+        sample
     }
 }
 

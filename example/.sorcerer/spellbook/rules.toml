@@ -162,6 +162,9 @@ match   = { any = [
 ] }
 message = "This statement reads or changes rows without `user_id` (or an aggregate's `owner_id`): scope it to the user"
 why     = "A missing `WHERE user_id = ?` shows one person another's data. A table shared by everyone says so with an allow comment."
+# The files the steps wrote for a shared aggregate (its record says `shared = true`) are everyone's
+# by design. Their adapters still carry the allow comment, for a spellbook without this key.
+except_written_for = "shared"
 
 # ---- Markers: where add-field inserts ----
 

@@ -1,0 +1,16 @@
+use super::*;
+use crate::features::{= root.feature =}::adapters::memory_{= root_ =}_repo::Memory{= Root =}Repo;
+
+#[tokio::test]
+async fn list_{= roots_ =}_gives_{= if root.shared =}every_one{= else =}the_persons_own_only{= end =}() {
+    let repo = Memory{= Root =}Repo::default();
+    let person = UserId::new();
+    let stored = repo.keep_a_sample({= if not root.shared =}person{= end =});
+{= if not root.shared =}
+    repo.keep_a_sample(UserId::new());
+{= end =}
+
+    let listed = list_{= roots_ =}(&repo, &person).await.unwrap();
+
+    assert_eq!(listed, vec![stored]);
+}

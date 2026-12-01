@@ -1,0 +1,97 @@
+use super::*;
+use crate::features::{= root.feature =}::adapters::memory_{= root_ =}_repo::Memory{= Root =}Repo;
+
+/// The repositories `create_{= root_ =}` reads and writes, in memory: the {= roots_words =}, and
+/// for each reference in its input to a root that is one person's, that root's.
+#[derive(Default)]
+struct Repos {
+    {= roots_ =}: Memory{= Root =}Repo,
+{= for p in root.constructor.params =}
+{= if p.role == "reference" and not p.target_part and not p.target_shared =}
+    {= p.name =}: crate::features::{= p.target_feature =}::adapters::memory_{= p.target|snake =}_repo::Memory{= p.target =}Repo,
+{= end =}
+{= end =}
+}
+
+impl Repos {
+    async fn create(&self, person: UserId, input: Create{= Root =}Input) -> Result<{= Root =}Id, Create{= Root =}Error> {
+        create_{= root_ =}(
+            &self.{= roots_ =},
+{= for p in root.constructor.params =}
+{= if p.role == "reference" and not p.target_part and not p.target_shared =}
+            &self.{= p.name =},
+{= end =}
+{= end =}
+            &person,
+            input,
+        )
+        .await
+    }
+}
+
+#[tokio::test]
+async fn create_{= root_ =}_saves_it{= if not root.shared =}_for_its_owner{= end =}() {
+    let repos = Repos::default();
+    let person = UserId::new();
+    let input = Create{= Root =}Input {
+{= for p in root.constructor.params =}
+{= if p.role == "reference" and not p.target_part and not p.target_shared =}
+        {= p.name =}: {= if p.optional =}Some({= end =}repos.{= p.name =}.keep_a_sample(person).id(){= if p.optional =}){= end =},
+{= elif p.role == "reference" and p.target_part =}
+        {= p.name =}: {= if p.optional =}Some({= end =}{= p.core =}::new(){= if p.optional =}){= end =},
+{= elif p.role == "reference" =}
+        {= p.name =}: {= if p.optional =}Some({= end =}crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}::new(){= if p.optional =}){= end =},
+{= elif p.role == "owner" and p.name != root.owner =}
+        {= p.name =}: {= if p.optional =}Some({= end =}UserId::new(){= if p.optional =}){= end =},
+{= elif p.role != "owner" =}
+        {= p.name =}: crate::shared::sample::Sample::sample(),
+{= end =}
+{= end =}
+    };
+
+    let id = repos.create(person, input).await.unwrap();
+
+{= if root.shared =}
+    assert!(repos.{= roots_ =}.find(&id).await.unwrap().is_some());
+{= else =}
+    let stored = repos.{= roots_ =}.find(&person, &id).await.unwrap();
+    assert_eq!(stored.map(|{= root_ =}| {= root_ =}.{= root.owner =}()), Some(person));
+    assert_eq!(repos.{= roots_ =}.find(&UserId::new(), &id).await.unwrap(), None);
+{= end =}
+}
+{= for p in root.constructor.params =}
+{= if p.role == "reference" and not p.target_part and not p.target_shared =}
+
+/// Another person's {= p.target|words =} is refused like a missing one, and nothing is saved.
+#[tokio::test]
+async fn create_{= root_ =}_refuses_another_persons_{= p.name =}() {
+    let repos = Repos::default();
+    let (person, stranger) = (UserId::new(), UserId::new());
+    let input = Create{= Root =}Input {
+{= for q in root.constructor.params =}
+{= if q.name == p.name =}
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(stranger).id(){= if q.optional =}){= end =},
+{= elif q.role == "reference" and not q.target_part and not q.target_shared =}
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.optional =}){= end =},
+{= elif q.role == "reference" and q.target_part =}
+        {= q.name =}: {= if q.optional =}Some({= end =}{= q.core =}::new(){= if q.optional =}){= end =},
+{= elif q.role == "reference" =}
+        {= q.name =}: {= if q.optional =}Some({= end =}crate::features::{= q.target_feature =}::domain::{= q.target|snake =}::{= q.core =}::new(){= if q.optional =}){= end =},
+{= elif q.role == "owner" and q.name != root.owner =}
+        {= q.name =}: {= if q.optional =}Some({= end =}UserId::new(){= if q.optional =}){= end =},
+{= elif q.role != "owner" =}
+        {= q.name =}: crate::shared::sample::Sample::sample(),
+{= end =}
+{= end =}
+    };
+
+    let created = repos.create(person, input).await;
+
+    assert!(
+        matches!(created, Err(Create{= Root =}Error::NotYours { field: "{= p.name =}" })),
+        "{created:?}"
+    );
+    assert_eq!(repos.{= roots_ =}.list({= if not root.shared =}&person{= end =}).await.unwrap(), vec![]);
+}
+{= end =}
+{= end =}

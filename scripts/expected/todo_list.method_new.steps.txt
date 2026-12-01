@@ -1,0 +1,7 @@
+Aggregate   todos · TodoList
+
+  ✔ 1  Domain model  todo_list.rs · todo_list_test.rs
+  ✔ 2  Persistence   todo_list_repo.rs · todo_list_rows.rs
+  ◐ 3  Use cases     find_todo_list.rs · list_todo_lists.rs
+         tick new
+         files changed since the check

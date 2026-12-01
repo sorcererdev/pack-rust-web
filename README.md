@@ -188,7 +188,9 @@ the id, the struct with private fields, a getter for each, the unique fields in 
 here: nothing keeps it by itself; once step 6 has made the table, add the unique index with
 `spellbook new migration`, `CREATE UNIQUE INDEX todo_lists_title_per_owner ON todo_lists
 (owner_id, "title")`), `from_parts`,
-`new`, an empty `impl` for the methods that change it, and a `sample()` for tests. `cargo test` is
+`new` (the constructor), `edit` (`pub fn edit(&mut self, <every field but the owner>)`, yours from
+then on: add the rule checks there), an empty `impl` for the other methods that change it, and a
+`sample()` for tests. `cargo test` is
 green on arrival. It writes no repository, migration or page. Add an owned part (a `Vec<Item>`
 and the `Item` type, with its getters and `from_parts`) and a reference to another root (a `tag:
 TagId`) by hand: the starter does not offer `ref`, since a reference needs the other root. Then:
@@ -319,6 +321,13 @@ the code says what you meant. The pack tells spellbook where to look in
   int, a `time::Date` is a date). The `accepts` column lists the other Rust types a kind counts for.
 - **How a type is rebuilt.** Each type has a `from_parts` that builds it from its parts, which the
   generated tests use to check it.
+- **The constructor and the edit method.** `constructor = "new"` names the public associated
+  function that makes a new root (`TodoList::new(owner, title, due_on, tag)`); the use cases step
+  writes `create` from it, and a root without one gets no create. `edit = "edit"` names the
+  `&mut self` method that changes the values a person may edit (`edit(&mut self, title, due_on)`);
+  a root with one gets an update use case and an edit page, one without has no Edit link, and it
+  is not offered as a method of its own. spellbook has no default for either word: they are this
+  pack's. They need a spellbook that reads these two keys (after 0.10.0).
 
 ```sh
 spellbook model                # every aggregate, one per line:  todos · TodoList   src/features/todos/domain/todo_list.rs
@@ -326,9 +335,42 @@ spellbook model TodoList       # what spellbook read: fields, owner, references,
 spellbook model src/features/todos/domain/todo_list.rs   # the same, by file; says why when a file is not an aggregate
 ```
 
+**Use cases.** Once an aggregate is stored, `spellbook new usecases --set root=Note` writes its
+service layer: the functions the routes call, never a repository. One file each under
+`src/features/<feature>/usecases/`, each doc beginning `A command:` or `A query:`:
+
+- `create_<root>` from the constructor (none when the root has no `new`), `find_<root>`,
+  `list_<roots>`, `delete_<root>` (`InUse` while other rows point at it), `update_<root>` through
+  the edit method (none without one);
+- one `<method>_<root>` for each method you tick: find the person's own, call the method, save
+  the whole aggregate. A refusal (`Refused(<the method's error>)`) saves nothing.
+
+Every use case takes `user: &UserId` and reaches only that person's aggregates; another person's
+id is `NotFound`, as a missing one is. Each reference in the input to a root that is one person's
+(`Note.list` → `TodoList`) is looked up for the same person first: another person's, or a missing
+one, is `NotYours { field: "list" }` and nothing is saved. A reference to a shared root needs no
+check (the foreign key refuses a missing one); a part's id (`tick(item: ItemId)`) is the method's
+own business. A shared root is asked `Who may change it`: anyone signed in, or no one
+(`read-only`: find and list only). The answer and the methods you leave unticked are kept in the
+aggregate's record, so a rerun offers only new methods and shows the left-out ones unticked; files
+already there are skipped.
+
+The tests run against the in-memory repository (`keep_a_sample` keeps a full sample in it): each
+method use case does what the method does to the stored aggregate and saves just that; another
+person's aggregate and another person's reference are refused and change nothing. A method's
+refusals are its one hole, `refuse_<method>`: it only sets up, giving each stored aggregate with
+an input the method refuses; the test calls the use case on each and checks it refused and that
+the stored aggregate did not change (the guide is beside the generator). Values that do not matter come from `Sample::sample()`
+(`src/shared/sample.rs`); a value type of your own needs an `impl Sample` there. A method's error
+enum derives `Debug` and `PartialEq`. An aggregate stored with an older pack has no
+`keep_a_sample` in its `memory_<root>_repo.rs`: copy it in by hand from a newly generated one.
+
 `--json` prints the same as data. In Neovim the code action "what I read in TodoList" shows the
 screen over the file. `scripts/regenerate.sh` checks a hand-written aggregate against its expected
-screen (`scripts/fixtures/todo_list.rs`, `scripts/expected/todo_list.model.txt`).
+screen (`scripts/fixtures/todo_list.rs`, `scripts/expected/todo_list.model.txt`), and a note that
+points at a list its owner also has (`scripts/fixtures/note.rs`, `scripts/expected/note.model.txt`):
+an owned reference, with `new`, `edit` and `relink`, which can refuse. Both are stored and get
+their use cases; Tag gets read-only ones.
 
 **How an aggregate is stored.** `model.toml`'s `[tables]` section holds the conventions the
 persistence step lays tables out by: a type's table is its snake_case plural (`Set` is `sets`), a
@@ -342,25 +384,31 @@ hand-written `TodoList` are in `scripts/expected/todo_list.tables.txt`; `scripts
 checks them with `spellbook tables todos::TodoList`, and each aggregate's record against
 `scripts/expected/<feature>.<root>.record.toml`.
 
-**The sequence.** `.sorcerer/spellbook/sequences/aggregate.toml` lists the two steps of a domain
-model for one root: 1. Domain model (`aggregate`, then your Rust) and 2. Persistence
-(`persistence`). `spellbook steps aggregate --set root=TodoList` draws where the root stands:
+**The sequence.** `.sorcerer/spellbook/sequences/aggregate.toml` lists the steps from a domain
+model to its service layer, for one root: 1. Domain model (`aggregate`, then your Rust),
+2. Persistence (`persistence`) and 3. Use cases (`usecases`). `spellbook steps aggregate --set
+root=TodoList` draws where the root stands:
 
 ```text
 Aggregate   todos · TodoList
 
   ✔ 1  Domain model  todo_list.rs
   ✔ 2  Persistence   todo_list_repo.rs · todo_list_rows.rs
+  ✔ 3  Use cases     find_todo_list.rs · list_todo_lists.rs
 ```
 
-A step is done when its files are there (and, for persistence, its three holes are filled) and its
-check has passed on those files. The checks are `cargo test --lib features::<feature>::domain` and
-`features::<feature>::adapters`. `spellbook steps aggregate --set root=TodoList --check` runs them
-and keeps the result in the aggregate's record; a later edit to a file a step covers shows
-`files changed since the check`. The editor's "run check" only runs after `spellbook trust`, which
-lists the commands it would run (they come from this pack's sequence file); trust keeps a digest of them, so run it again after a command changes. `scripts/regenerate.sh`
-compares the screen before and after persistence with `scripts/expected/todo_list.*_persistence.steps.txt`.
-This needs spellbook with sequences (CI installs the sorcerer revision that has them).
+A step is done when its files are there, its holes are filled (persistence's three, each
+`refuse_…` of the use cases) and its check has passed on those files; step 3 also needs every
+method written or left out: a method added to the domain later shows as `tick new` until the
+use cases step runs again (it offers only that one). The checks are `cargo test --lib
+features::<feature>::domain`, `::adapters` and `::usecases`. `spellbook steps aggregate --set
+root=TodoList --check` runs them and keeps the result in the aggregate's record; a later edit to a
+file a step covers shows `files changed since the check`. The editor's "run check" only runs after
+`spellbook trust`, which lists the commands it would run (they come from this pack's sequence
+file); trust keeps a digest of them, so run it again after a command changes.
+`scripts/regenerate.sh` compares the screens in `scripts/expected/todo_list.*.steps.txt`: before
+persistence, at the end, and with `tick`'s use case taken away. This needs spellbook with
+sequences (CI installs the sorcerer revision that has them).
 
 An aggregate's root table carries the owner column (`owner_id`, from the root's `owner: UserId`
 field). The `user-scoped-sql` rule takes `owner_id` as it takes a model's `user_id`; an owner field
@@ -394,6 +442,7 @@ label, its control, its default and its help.
 | `add-unique` | one field of a crud's model made unique: the index's migration, the field in `UNIQUE`, two tests |
 | `embed-form` | a model's add form on another page: the form in a card of the page, filled in, coming back to the page |
 | `aggregate` | the start of a domain model: a root type with its id, private fields, getters, `from_parts`, `new` and a `sample()`, to finish in Rust; `spellbook model` reads it back |
+| `usecases` | an aggregate's service layer: create, find, list, delete, update (with an edit method) and one command per ticked method, each scoped to the person and checking owned references, with tests on the in-memory repository; one hole per method, its refusals |
 | `persistence` | how an aggregate is stored, from its approved tables: the migration, the repository port, the rows file with its three holes (and the guide for them), the SQLite and in-memory repositories, their tests; the repository in `AppState`; the aggregate's record |
 | `chart` | a line chart as inline SVG (`shared/chart.rs`) and the component that draws one |
 | `nav-link` | one link in the nav, for a page or a chart that has an address of its own |

@@ -1,5 +1,56 @@
 {
   "all_references": [],
+  "constructor": {
+    "error": "",
+    "error_variants": [],
+    "name": "new",
+    "params": [
+      {
+        "address": "TodoList.new(title)",
+        "core": "String",
+        "kind": "text",
+        "many": false,
+        "name": "title",
+        "optional": false,
+        "role": "value",
+        "target": "",
+        "target_feature": "",
+        "target_part": false,
+        "target_shared": false,
+        "type": "String"
+      },
+      {
+        "address": "TodoList.new(owner)",
+        "core": "UserId",
+        "kind": "",
+        "many": false,
+        "name": "owner",
+        "optional": false,
+        "role": "owner",
+        "target": "",
+        "target_feature": "",
+        "target_part": false,
+        "target_shared": false,
+        "type": "crate::features::accounts::domain::user::UserId"
+      },
+      {
+        "address": "TodoList.new(due_on)",
+        "core": "Date",
+        "kind": "date",
+        "many": false,
+        "name": "due_on",
+        "optional": true,
+        "role": "value",
+        "target": "",
+        "target_feature": "",
+        "target_part": false,
+        "target_shared": false,
+        "type": "Option<time::Date>"
+      }
+    ],
+    "returns": "TodoList"
+  },
+  "edit": "edit",
   "feature": "todo_lists",
   "fields": [
     {
@@ -13,6 +64,8 @@
       "stored": false,
       "target": "",
       "target_feature": "",
+      "target_part": false,
+      "target_shared": false,
       "type": "TodoListId",
       "written": false
     },
@@ -27,6 +80,8 @@
       "stored": false,
       "target": "",
       "target_feature": "",
+      "target_part": false,
+      "target_shared": false,
       "type": "String",
       "written": false
     },
@@ -41,6 +96,8 @@
       "stored": false,
       "target": "",
       "target_feature": "",
+      "target_part": false,
+      "target_shared": false,
       "type": "crate::features::accounts::domain::user::UserId",
       "written": false
     },
@@ -55,13 +112,54 @@
       "stored": false,
       "target": "",
       "target_feature": "",
+      "target_part": false,
+      "target_shared": false,
       "type": "Option<time::Date>",
       "written": false
     }
   ],
   "file": "src/features/todo_lists/domain/todo_list.rs",
   "id": "TodoListId",
-  "methods": [],
+  "methods": [
+    {
+      "edit": true,
+      "error": "",
+      "error_variants": [],
+      "name": "edit",
+      "params": [
+        {
+          "address": "TodoList.edit(title)",
+          "core": "String",
+          "kind": "text",
+          "many": false,
+          "name": "title",
+          "optional": false,
+          "role": "value",
+          "target": "",
+          "target_feature": "",
+          "target_part": false,
+          "target_shared": false,
+          "type": "String"
+        },
+        {
+          "address": "TodoList.edit(due_on)",
+          "core": "Date",
+          "kind": "date",
+          "many": false,
+          "name": "due_on",
+          "optional": true,
+          "role": "value",
+          "target": "",
+          "target_feature": "",
+          "target_part": false,
+          "target_shared": false,
+          "type": "Option<time::Date>"
+        }
+      ],
+      "receiver": "changes",
+      "returns": ""
+    }
+  ],
   "name": "TodoList",
   "owner": "owner",
   "owns": [],
@@ -83,6 +181,8 @@
           "stored": false,
           "target": "",
           "target_feature": "",
+          "target_part": false,
+          "target_shared": false,
           "type": "TodoListId",
           "written": false
         },
@@ -97,6 +197,8 @@
           "stored": false,
           "target": "",
           "target_feature": "",
+          "target_part": false,
+          "target_shared": false,
           "type": "String",
           "written": false
         },
@@ -111,6 +213,8 @@
           "stored": false,
           "target": "",
           "target_feature": "",
+          "target_part": false,
+          "target_shared": false,
           "type": "crate::features::accounts::domain::user::UserId",
           "written": false
         },
@@ -125,6 +229,8 @@
           "stored": false,
           "target": "",
           "target_feature": "",
+          "target_part": false,
+          "target_shared": false,
           "type": "Option<time::Date>",
           "written": false
         }
@@ -149,6 +255,8 @@
           "stored": false,
           "target": "",
           "target_feature": "",
+          "target_part": false,
+          "target_shared": false,
           "type": "String",
           "written": false
         },
@@ -163,6 +271,8 @@
           "stored": false,
           "target": "",
           "target_feature": "",
+          "target_part": false,
+          "target_shared": false,
           "type": "Option<time::Date>",
           "written": false
         }
@@ -182,6 +292,8 @@
       "stored": false,
       "target": "",
       "target_feature": "",
+      "target_part": false,
+      "target_shared": false,
       "type": "String",
       "written": false
     },
@@ -196,6 +308,8 @@
       "stored": false,
       "target": "",
       "target_feature": "",
+      "target_part": false,
+      "target_shared": false,
       "type": "Option<time::Date>",
       "written": false
     }

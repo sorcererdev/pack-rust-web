@@ -100,3 +100,23 @@ files = [
   "src/features/todos/adapters/memory_todo_list_repo.rs",
   "src/features/todos/adapters/memory_todo_list_repo_test.rs",
 ]
+
+[steps.usecases]
+at    = "2026-11-27T00:00:00+00:00"
+files = [
+  "src/features/todos/usecases/create_todo_list.rs",
+  "src/features/todos/usecases/create_todo_list_test.rs",
+  "src/features/todos/usecases/find_todo_list.rs",
+  "src/features/todos/usecases/find_todo_list_test.rs",
+  "src/features/todos/usecases/list_todo_lists.rs",
+  "src/features/todos/usecases/list_todo_lists_test.rs",
+  "src/features/todos/usecases/delete_todo_list.rs",
+  "src/features/todos/usecases/delete_todo_list_test.rs",
+  "src/features/todos/usecases/add_item_todo_list.rs",
+  "src/features/todos/usecases/add_item_todo_list_test.rs",
+  "src/features/todos/usecases/tick_todo_list.rs",
+  "src/features/todos/usecases/tick_todo_list_test.rs",
+]
+
+[choices.methods]
+left_out = []

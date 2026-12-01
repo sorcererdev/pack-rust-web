@@ -1,0 +1,34 @@
+use super::*;
+use crate::features::{= root.feature =}::adapters::memory_{= root_ =}_repo::Memory{= Root =}Repo;
+
+#[tokio::test]
+async fn find_{= root_ =}_gives_the_stored_one() {
+    let repo = Memory{= Root =}Repo::default();
+    let person = UserId::new();
+    let stored = repo.keep_a_sample({= if not root.shared =}person{= end =});
+
+    let found = find_{= root_ =}(&repo, &person, &stored.id()).await.unwrap();
+
+    assert_eq!(found, stored);
+}
+
+#[tokio::test]
+async fn find_{= root_ =}_of_a_missing_id_is_not_found() {
+    let repo = Memory{= Root =}Repo::default();
+
+    let found = find_{= root_ =}(&repo, &UserId::new(), &{= Root =}Id::new()).await;
+
+    assert!(matches!(found, Err(Find{= Root =}Error::NotFound)), "{found:?}");
+}
+{= if not root.shared =}
+
+#[tokio::test]
+async fn find_{= root_ =}_of_another_person_is_not_found() {
+    let repo = Memory{= Root =}Repo::default();
+    let stored = repo.keep_a_sample(UserId::new());
+
+    let found = find_{= root_ =}(&repo, &UserId::new(), &stored.id()).await;
+
+    assert!(matches!(found, Err(Find{= Root =}Error::NotFound)), "{found:?}");
+}
+{= end =}

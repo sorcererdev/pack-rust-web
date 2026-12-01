@@ -33,3 +33,19 @@ files = [
   "src/features/tags/adapters/memory_tag_repo.rs",
   "src/features/tags/adapters/memory_tag_repo_test.rs",
 ]
+
+[steps.usecases]
+at    = "2026-11-27T00:00:00+00:00"
+files = [
+  "src/shared/sample.rs",
+  "src/features/tags/usecases/find_tag.rs",
+  "src/features/tags/usecases/find_tag_test.rs",
+  "src/features/tags/usecases/list_tags.rs",
+  "src/features/tags/usecases/list_tags_test.rs",
+]
+
+[choices.methods]
+left_out = []
+
+[choices.writes]
+value = "read-only"

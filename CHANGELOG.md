@@ -2,11 +2,50 @@
 
 ## Unreleased
 
+- Review fixes for the use cases and the sequence:
+  - a method with no parameters builds clean (the use case takes its input apart);
+  - a refusal hole only sets up: it gives `(aggregate, input)` pairs and the test calls the use
+    case, so a fill cannot make a refusal without one;
+  - only the owner field is the signed-in person: another `UserId` parameter is an input;
+  - step 1 needs `<root>_test.rs` and runs only that root's tests, so it cannot pass on none;
+    step 2 runs only the root's rows and repository tests;
+  - `persistence` writes `a_row_naming` beside `stored_sample`, for the approved table and key;
+  - the Note fixture gains `clear()`, `tidy(shout, suffix)` and `NoteError::TooLong { max }`, and
+    both fixtures have tests beside them.
+
 - **The `aggregate` sequence** (`.sorcerer/spellbook/sequences/aggregate.toml`): step 1 Domain
   model (`aggregate`) and step 2 Persistence (`persistence`), each with a check that runs its
   generated tests (`cargo test --lib features::<feature>::domain` and `::adapters`).
   `spellbook steps aggregate --set root=<Root>` shows where a root stands. Needs a spellbook with
-  sequences (not in 0.10.0); the records now carry `shared`.
+  sequences (not in 0.10.0); the records now carry `shared`. Step 3, Use cases (`usecases`): done
+  when find and list are written, every method is written or left out (`<method> new` otherwise),
+  the `refuse_…` holes are filled and `cargo test --lib features::<feature>::usecases` passed.
+- **New generator `usecases`: an aggregate's service layer.** `create_<root>` (from `new`),
+  `find_<root>`, `list_<roots>`, `delete_<root>`, `update_<root>` (through `edit`) and one
+  `<method>_<root>` per ticked method (find the person's own, call it, save the whole aggregate),
+  each a command or a query taking `user: &UserId`. Every one is scoped to that person, and each
+  reference in the input to one person's root is checked to be theirs (`NotYours`); a refusal
+  saves nothing. A shared root is asked who may change it (`read-only`: find and list only). Left
+  out methods and the answer are remembered in the record. Tests run on the in-memory repository;
+  each method's refusals are one hole, `refuse_<method>`, with `guidance/refusals.md`. Writes
+  `src/shared/sample.rs` (`Sample`, a value of each plain type for the tests) once per app.
+- `persistence`'s in-memory repository gains `keep_a_sample` (a full sample, kept), which the use
+  case tests start from (and `a_row_naming`, beside `stored_sample`). **Apps stored with an older pack** lack them: copy them into each
+  `memory_<root>_repo.rs` by hand (as a newly generated one has it) before running `usecases`.
+- The `aggregate` starter's `edit` gets its `too_many_arguments` exception right when one of 7 or
+  more fields is the owner (seven fields: an `allow`, since `self` makes eight arguments only
+  without an owner).
+- `scripts/regenerate.sh` stores `Note` and writes the use cases of Tag (read-only), TodoList
+  (`tick` left out, then added) and Note. CI installs sorcerer `s4b` at `59b4431`.
+- The `user-scoped-sql` rule skips the files written for a shared aggregate
+  (`except_written_for = "shared"`, read from its record). Shared adapters keep their allow
+  comments for now.
+
+- **`model.toml` names the constructor and the edit method** (`constructor = "new"`, `edit =
+  "edit"`), which the use cases step will read. The `aggregate` starter writes `pub fn edit(&mut
+  self, <every field but the owner>)` beside `new`, with a test. Needs a spellbook that reads the
+  two keys (after 0.10.0); until it is released, CI installs the sorcerer revision that has them.
+  `scripts/regenerate.sh` also checks a hand-written `Note` (an owned reference to a todo list).
 
 **Breaking for apps made with the old `crud`: crud is plain pages now.** An app generated
 before this keeps its inline-row crud and still builds; running the new `crud` for another model

@@ -1,0 +1,195 @@
+{= for m in root.methods =}
+{= if m.edit =}
+use super::*;
+use crate::features::{= root.feature =}::adapters::memory_{= root_ =}_repo::Memory{= Root =}Repo;
+
+/// The repositories `update_{= root_ =}` reads and writes, in memory: the {= roots_words =}, and for
+/// each reference in its input to a root that is one person's, that root's.
+#[derive(Default)]
+struct Repos {
+    {= roots_ =}: Memory{= Root =}Repo,
+{= for p in m.params =}
+{= if p.role == "reference" and not p.target_part and not p.target_shared =}
+    {= p.name =}: crate::features::{= p.target_feature =}::adapters::memory_{= p.target|snake =}_repo::Memory{= p.target =}Repo,
+{= end =}
+{= end =}
+}
+
+impl Repos {
+    async fn {= m.name =}(&self, person: UserId, id: &{= Root =}Id, input: Update{= Root =}Input) -> Result<(), Update{= Root =}Error> {
+        update_{= root_ =}(
+            &self.{= roots_ =},
+{= for p in m.params =}
+{= if p.role == "reference" and not p.target_part and not p.target_shared =}
+            &self.{= p.name =},
+{= end =}
+{= end =}
+            &person,
+            id,
+            input,
+        )
+        .await
+    }
+}
+
+/// Checks that the {= root_words =} kept after the use case is `expected`, what the method made of
+/// `stored`. A method that adds a part gives it a fresh id, so the kept one may differ from
+/// `expected` by such ids alone: then it is enough that a change was kept.
+fn assert_saved(
+    kept: Option<{= Root =}>,
+    stored: &{= Root =},
+    expected: &{= Root =},
+) {
+    let kept = kept.expect("the {= root_words =} is gone");
+    let as_expected = &kept == expected || (expected != stored && &kept != stored);
+    assert!(as_expected, "kept {kept:?}, expected {expected:?}");
+}
+
+
+/// `update_{= root_ =}` does what `{= Root =}::{= m.name =}` does to the stored {= root_words =}, and saves just that:
+/// the changed {= root_words =} when the method accepts the input{= if m.error =}, nothing when it refuses it{= end =}.
+#[tokio::test]
+async fn update_{= root_ =}_does_what_the_{= root_ =}_does_and_saves_it() {
+    let repos = Repos::default();
+    let person = UserId::new();
+    let stored = repos.{= roots_ =}.keep_a_sample({= if not root.shared =}person{= end =});
+    let input = Update{= Root =}Input {
+{= for q in m.params =}
+{= if q.role == "reference" and not q.target_part and not q.target_shared =}
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.optional =}){= end =},
+{= elif q.role == "reference" and q.target_part =}
+        {= q.name =}: {= if q.optional =}Some({= end =}{= q.core =}::new(){= if q.optional =}){= end =},
+{= elif q.role == "reference" =}
+        {= q.name =}: {= if q.optional =}Some({= end =}crate::features::{= q.target_feature =}::domain::{= q.target|snake =}::{= q.core =}::new(){= if q.optional =}){= end =},
+{= elif q.role == "owner" and q.name != root.owner =}
+        {= q.name =}: {= if q.optional =}Some({= end =}UserId::new(){= if q.optional =}){= end =},
+{= elif q.role != "owner" =}
+        {= q.name =}: crate::shared::sample::Sample::sample(),
+{= end =}
+{= end =}
+    };
+{= if m.params =}
+    let copy = input.clone();
+{= end =}
+{= if m.receiver == "changes" =}
+    let mut expected = stored.clone();
+    {= if m.error =}let outcome = {= end =}expected.{= m.name =}(
+{= else =}
+    let {= if m.error =}outcome{= else =}expected{= end =} = stored.clone().{= m.name =}(
+{= end =}
+{= for q in m.params =}
+{= if q.role == "owner" and q.name == root.owner =}
+        person,
+{= else =}
+        copy.{= q.name =},
+{= end =}
+{= end =}
+    );
+
+    let answer = repos.{= m.name =}(person, &stored.id(), input).await;
+
+    let kept = repos.{= roots_ =}.find({= if not root.shared =}&person, {= end =}&stored.id()).await.unwrap();
+{= if m.error =}
+{= if m.receiver == "changes" =}
+    match outcome {
+        Ok(_) => {
+            assert!(answer.is_ok(), "{answer:?}");
+            assert_saved(kept, &stored, &expected);
+        }
+{= else =}
+    match outcome {
+        Ok(expected) => {
+            assert!(answer.is_ok(), "{answer:?}");
+            assert_saved(kept, &stored, &expected);
+        }
+{= end =}
+        Err(error) => {
+            assert!(
+                matches!(&answer, Err(Update{= Root =}Error::Refused(refused)) if *refused == error),
+                "{answer:?}"
+            );
+            assert_eq!(kept, Some(stored));
+        }
+    }
+{= else =}
+    assert!(answer.is_ok(), "{answer:?}");
+    assert_saved(kept, &stored, &expected);
+{= end =}
+}
+
+/// {= if root.shared =}A missing{= else =}Another person's, or a missing,{= end =} {= root_words =} is not found, and nothing changes.
+#[tokio::test]
+async fn update_{= root_ =}_of_{= if root.shared =}a_missing_id{= else =}another_person{= end =}_is_not_found() {
+    let repos = Repos::default();
+    let person = UserId::new();
+{= if root.shared =}
+    let stored = repos.{= roots_ =}.keep_a_sample();
+    let id = {= Root =}Id::new();
+{= else =}
+    let owner = UserId::new();
+    let stored = repos.{= roots_ =}.keep_a_sample(owner);
+    let id = stored.id();
+{= end =}
+    let input = Update{= Root =}Input {
+{= for q in m.params =}
+{= if q.role == "reference" and not q.target_part and not q.target_shared =}
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.optional =}){= end =},
+{= elif q.role == "reference" and q.target_part =}
+        {= q.name =}: {= if q.optional =}Some({= end =}{= q.core =}::new(){= if q.optional =}){= end =},
+{= elif q.role == "reference" =}
+        {= q.name =}: {= if q.optional =}Some({= end =}crate::features::{= q.target_feature =}::domain::{= q.target|snake =}::{= q.core =}::new(){= if q.optional =}){= end =},
+{= elif q.role == "owner" and q.name != root.owner =}
+        {= q.name =}: {= if q.optional =}Some({= end =}UserId::new(){= if q.optional =}){= end =},
+{= elif q.role != "owner" =}
+        {= q.name =}: crate::shared::sample::Sample::sample(),
+{= end =}
+{= end =}
+    };
+
+    let answer = repos.{= m.name =}(person, &id, input).await;
+
+    assert!(matches!(answer, Err(Update{= Root =}Error::NotFound)), "{answer:?}");
+    assert_eq!(
+        repos.{= roots_ =}.find({= if not root.shared =}&owner, {= end =}&stored.id()).await.unwrap(),
+        Some(stored)
+    );
+}
+{= for p in m.params =}
+{= if p.role == "reference" and not p.target_part and not p.target_shared =}
+
+/// Another person's {= p.target|words =} is refused like a missing one, and nothing is saved.
+#[tokio::test]
+async fn update_{= root_ =}_refuses_another_persons_{= p.name =}() {
+    let repos = Repos::default();
+    let (person, stranger) = (UserId::new(), UserId::new());
+    let stored = repos.{= roots_ =}.keep_a_sample({= if not root.shared =}person{= end =});
+    let input = Update{= Root =}Input {
+{= for q in m.params =}
+{= if q.name == p.name =}
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(stranger).id(){= if q.optional =}){= end =},
+{= elif q.role == "reference" and not q.target_part and not q.target_shared =}
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.optional =}){= end =},
+{= elif q.role == "reference" and q.target_part =}
+        {= q.name =}: {= if q.optional =}Some({= end =}{= q.core =}::new(){= if q.optional =}){= end =},
+{= elif q.role == "reference" =}
+        {= q.name =}: {= if q.optional =}Some({= end =}crate::features::{= q.target_feature =}::domain::{= q.target|snake =}::{= q.core =}::new(){= if q.optional =}){= end =},
+{= elif q.role == "owner" and q.name != root.owner =}
+        {= q.name =}: {= if q.optional =}Some({= end =}UserId::new(){= if q.optional =}){= end =},
+{= elif q.role != "owner" =}
+        {= q.name =}: crate::shared::sample::Sample::sample(),
+{= end =}
+{= end =}
+    };
+
+    let answer = repos.{= m.name =}(person, &stored.id(), input).await;
+
+    assert!(
+        matches!(answer, Err(Update{= Root =}Error::NotYours { field: "{= p.name =}" })),
+        "{answer:?}"
+    );
+    assert_eq!(repos.{= roots_ =}.find({= if not root.shared =}&person, {= end =}&stored.id()).await.unwrap(), Some(stored));
+}
+{= end =}
+{= end =}
+{= end =}
+{= end =}

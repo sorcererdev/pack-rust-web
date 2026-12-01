@@ -4,11 +4,11 @@
 //! another aggregate's rows point at the tag.
 #![cfg(test)]
 
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use async_trait::async_trait;
 
-use crate::features::tags::adapters::tag_rows::{TagRows, to_rows};
+use crate::features::tags::adapters::tag_rows::{TagRows, full_sample, to_rows};
 use crate::features::tags::domain::tag::Tag;
 use crate::features::tags::domain::tag::TagId;
 use crate::features::tags::ports::tag_repo::TagRepo;
@@ -27,6 +27,21 @@ impl MemoryTagRepo {
         self.kept
             .lock()
             .map_err(|_| RepoError::Storage("a test panicked while holding the lock".to_string()))
+    }
+
+    /// Keeps a new `full_sample` and gives it back: the tag a
+    /// use case's test starts from. Its references are fresh ids with nothing kept behind them, so
+    /// a test that needs one to be the person's keeps that one itself.
+    ///
+    /// Example: `let stored = repo.keep_a_sample();` then `repo.find(&stored.id())` finds it.
+    pub fn keep_a_sample(&self) -> Tag {
+        let sample = full_sample();
+        // A lock a panicking test left behind still holds every kept value, so a helper goes on.
+        self.kept
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(sample.clone());
+        sample
     }
 }
 

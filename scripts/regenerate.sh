@@ -45,6 +45,12 @@ check_model_fixture() {
   spellbook model todos::TodoList | diff - "$pack/scripts/expected/todo_list.model.txt"
 }
 
+# The note fixture's screen (scripts/expected/note.model.txt): the owned reference and the methods
+# the use cases step will offer (`relink`; `edit` is the convention's own).
+check_note_fixture() {
+  spellbook model notes::Note | diff - "$pack/scripts/expected/note.model.txt"
+}
+
 # The same fixture's tables, as step 8 approved them (the record's changes, current): the screen is
 # scripts/expected/todo_list.tables.txt.
 check_tables_fixture() {
@@ -58,20 +64,29 @@ check_steps_before_persistence() {
   spellbook steps aggregate --set root=todos::TodoList | diff - "$pack/scripts/expected/todo_list.before_persistence.steps.txt"
 }
 
-# ... and after its holes are filled, with both steps' checks run (`cargo test --lib` over
-# features::todos::domain and features::todos::adapters, so this also proves those filters match the
-# generated test modules). The checks write their results into the records, which the example does
-# not keep: the records are put back, and the times on the screen are masked.
-check_steps_after_persistence() {
+# ... and at the end, with every hole filled and the three steps' checks run (`cargo test --lib`
+# over features::todos::domain, ::adapters and ::usecases, so this also proves those filters match
+# the generated test modules): all done. Then with `tick`'s use case taken away, as when a method
+# is added to the domain after the use cases step: step 3 names it as new. The checks write their
+# results into the records, which the example does not keep: the records are put back, and the
+# times on the screen are masked.
+check_steps_after_use_cases() {
   local saved
   saved="$(mktemp -d)"
   cp .sorcerer/spellbook/records/*.toml "$saved"
   step in_time 1800 spellbook steps aggregate --set root=todos::TodoList --check >/dev/null
-  spellbook steps aggregate --set root=todos::TodoList \
-    | sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+(Z|[+-][0-9:]+)/<time>/g' \
-    | diff - "$pack/scripts/expected/todo_list.after_persistence.steps.txt"
+  steps_screen | diff - "$pack/scripts/expected/todo_list.after_use_cases.steps.txt"
+  mv src/features/todos/usecases/tick_todo_list.rs src/features/todos/usecases/tick_todo_list_test.rs "$saved"
+  steps_screen | diff - "$pack/scripts/expected/todo_list.method_new.steps.txt"
+  mv "$saved"/tick_todo_list.rs "$saved"/tick_todo_list_test.rs src/features/todos/usecases/
   cp "$saved"/*.toml .sorcerer/spellbook/records/
   rm -rf "$saved"
+}
+
+# TodoList's checklist, its times masked.
+steps_screen() {
+  spellbook steps aggregate --set root=todos::TodoList \
+    | sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+(Z|[+-][0-9:]+)/<time>/g'
 }
 
 # Each aggregate's record (what was approved, and the shape it was approved for) is what
@@ -81,6 +96,15 @@ check_records() {
   for record in .sorcerer/spellbook/records/*.toml; do
     diff "$record" "$pack/scripts/expected/$(basename "$record" .toml).record.toml"
   done
+}
+
+# The record of `root` remembers that `method` was left out of its use cases.
+check_left_out() {
+  local record=".sorcerer/spellbook/records/$1.toml"
+  grep -A1 -F '[choices.methods]' "$record" | grep -qF "left_out = [\"$2\"]" || {
+    echo "regenerate: $record does not remember $2 as left out" >&2
+    exit 1
+  }
 }
 
 # A record keeps the time each step ran, which changes with every run: it is set to one fixed time,
@@ -179,12 +203,31 @@ generate persistence --set root=Tag --set tables="Tag#id=tag_key" --set timestam
 # list is renamed (`list_id`), so the joins and deletes that follow a parent column are checked
 # under a rename.
 generate feature --set feature=todos
-cp "$pack/scripts/fixtures/todo_list.rs" src/features/todos/domain/todo_list.rs
+cp "$pack/scripts/fixtures/todo_list.rs" "$pack/scripts/fixtures/todo_list_test.rs" src/features/todos/domain/
 check_steps_before_persistence
 generate persistence --set root=todos::TodoList \
   --set tables="TodoList.items.estimate=table,TodoList.items#parent=list_id" \
   --set timestamp=20261127000500
 fix_record_times
+
+# Step 9: a note, finished by hand (scripts/fixtures/note.rs), which points at a todo list that
+# the same person owns: an owned reference. It has `new`, `edit` and a method that can refuse. It
+# is stored after the todo list it points at.
+generate feature --set feature=notes
+cp "$pack/scripts/fixtures/note.rs" "$pack/scripts/fixtures/note_test.rs" src/features/notes/domain/
+generate persistence --set root=notes::Note --set timestamp=20261127000600
+
+# Step 10: the use cases, the service layer the routes will call. Tag is shared and read-only: only
+# find and list. TodoList's `tick` is left out at first, which its record remembers; the rerun
+# ticks it and writes only its files (the lifecycle files are there, so they are skipped). Note
+# checks that the list in its input is the person's own.
+generate usecases --set root=Tag --set writes=read-only
+generate usecases --set root=todos::TodoList --set methods=add_item
+check_left_out todos.todo_list tick
+generate usecases --set root=todos::TodoList --set methods=tick
+generate usecases --set root=notes::Note
+fix_record_times
+step spellbook sync
 
 if [ "$mode" = "--raw" ]; then
   replace_example
@@ -193,7 +236,8 @@ if [ "$mode" = "--raw" ]; then
 fi
 
 # The holes, filled by hand: each model's invariants, the home page's tagline, the project page
-# and the hours trend (their use cases, handlers and pages), and how Tag and TodoList map to rows.
+# and the hours trend (their use cases, handlers and pages), how Tag, TodoList and Note map to
+# rows, and the refusals of each method's use case.
 step patch -p1 --quiet --input "$pack/scripts/hand_written.patch"
 step spellbook sync
 step cargo fmt
@@ -210,8 +254,9 @@ step spellbook sync --check
 step cargo fmt --check
 check_aggregate_starter
 check_model_fixture
+check_note_fixture
 check_tables_fixture
 check_records
-check_steps_after_persistence
+check_steps_after_use_cases
 replace_example
 echo "example/ regenerated and green"

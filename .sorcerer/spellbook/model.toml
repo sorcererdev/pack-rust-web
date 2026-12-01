@@ -33,6 +33,16 @@ rebuild = "from_parts"
 # yet" on the screen, which is true until the repository is written.
 stored = "src/features/{= feature =}/ports/{= name|snake =}_repo.rs"
 
+# The root's constructor: the public associated function that makes a new one from the person's
+# input (`TodoList::new(owner, title, ...)`). The use cases step writes `create` from it. A root
+# with no such function gets no create.
+constructor = "new"
+
+# The root's edit method: the `&mut self` method that changes the values a person may edit
+# (`TodoList::edit(&mut self, title, ...)`). A root that has one gets an update use case and an
+# edit page; a root without one has no Edit link. It is not offered as a separate method form.
+edit = "edit"
+
 # How an aggregate is stored, as a proposal the person reviews and edits before anything is
 # written (`spellbook tables TodoList`). Each name is a one-line template; the names it may use are
 # checked when the pack loads. The examples are for `Workout` with `entries: Vec<Entry>`, each

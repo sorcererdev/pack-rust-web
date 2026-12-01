@@ -1,0 +1,37 @@
+use super::*;
+use crate::features::{= root.feature =}::adapters::memory_{= root_ =}_repo::Memory{= Root =}Repo;
+
+#[tokio::test]
+async fn delete_{= root_ =}_removes_it() {
+    let repo = Memory{= Root =}Repo::default();
+    let person = UserId::new();
+    let stored = repo.keep_a_sample({= if not root.shared =}person{= end =});
+
+    delete_{= root_ =}(&repo, &person, &stored.id()).await.unwrap();
+
+    assert_eq!(repo.find({= if not root.shared =}&person, {= end =}&stored.id()).await.unwrap(), None);
+}
+
+#[tokio::test]
+async fn delete_{= root_ =}_of_a_missing_id_is_not_found() {
+    let repo = Memory{= Root =}Repo::default();
+
+    let deleted = delete_{= root_ =}(&repo, &UserId::new(), &{= Root =}Id::new()).await;
+
+    assert!(matches!(deleted, Err(Delete{= Root =}Error::NotFound)), "{deleted:?}");
+}
+{= if not root.shared =}
+
+/// Another person's {= root_words =} is out of reach: not found, and still there.
+#[tokio::test]
+async fn delete_{= root_ =}_of_another_person_is_not_found() {
+    let repo = Memory{= Root =}Repo::default();
+    let owner = UserId::new();
+    let stored = repo.keep_a_sample(owner);
+
+    let deleted = delete_{= root_ =}(&repo, &UserId::new(), &stored.id()).await;
+
+    assert!(matches!(deleted, Err(Delete{= Root =}Error::NotFound)), "{deleted:?}");
+    assert_eq!(repo.find(&owner, &stored.id()).await.unwrap(), Some(stored));
+}
+{= end =}

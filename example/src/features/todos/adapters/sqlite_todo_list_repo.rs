@@ -376,6 +376,23 @@ pub async fn stored_sample(
     Ok(todo_list)
 }
 
+/// Stores a row of another table that names this todo list and does not go with it (no `ON
+/// DELETE CASCADE`), so deleting the todo list is refused: what a test of a refused delete
+/// needs. It names the table and key column as they were approved (`todo_lists`).
+#[cfg(test)]
+pub async fn a_row_naming(pool: &SqlitePool, id: &TodoListId) -> Result<(), RepoError> {
+    sqlx::query(
+        r#"CREATE TABLE IF NOT EXISTS "rows_naming_todo_lists" ("named" TEXT NOT NULL REFERENCES "todo_lists" ("id"))"#,
+    )
+    .execute(pool)
+    .await?;
+    sqlx::query(r#"INSERT INTO "rows_naming_todo_lists" ("named") VALUES (?)"#)
+        .bind(id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
 #[cfg(test)]
 #[path = "sqlite_todo_list_repo_test.rs"]
 mod tests;

@@ -1,0 +1,85 @@
+//! A command: makes a new {= root_words =}{= if not root.shared =} for the person who asks{= end =}.
+
+use crate::features::accounts::domain::user::UserId;
+use crate::features::{= root.feature =}::domain::{= root_ =}::*;
+use crate::features::{= root.feature =}::ports::{= root_ =}_repo::{= Root =}Repo;
+use crate::shared::repo::RepoError;
+
+/// What the person gives to make a {= root_words =}: what `{= Root =}::{= root.constructor.name =}` takes{= if not root.shared =},
+/// but the owner{= end =}.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Create{= Root =}Input {
+{= for p in root.constructor.params =}
+{= if p.role != "owner" or p.name != root.owner =}
+    pub {= p.name =}: {= if p.role == "reference" and not p.target_part =}{= if p.optional =}Option<{= end =}crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}{= if p.optional =}>{= end =}{= else =}{= p.type =}{= end =},
+{= end =}
+{= end =}
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum Create{= Root =}Error {
+    /// A reference in the input names a row that is not the person's own, or no row at all. It
+    /// carries the input's field: `NotYours { field: "list" }`.
+    #[error("{field} is not one of yours")]
+    NotYours { field: &'static str },
+{= if root.constructor.error =}
+    /// The {= root_words =} refused the input; nothing was saved.
+    #[error("refused: {0:?}")]
+    Refused({= root.constructor.error =}),
+{= end =}
+    #[error(transparent)]
+    Repo(#[from] RepoError),
+}
+
+/// Makes a {= root_words =} from `input`{= if not root.shared =} for `user`{= end =}, saves it and gives its id. Each
+/// reference to a root that is one person's must be {= if root.shared =}the signed-in person's{= else =}`user`'s{= end =}, checked before anything else:
+/// another person's id, or a missing one, is `NotYours` and nothing is saved.
+pub async fn create_{= root_ =}(
+    {= root_ =}_repo: &dyn {= Root =}Repo,
+{= for p in root.constructor.params =}
+{= if p.role == "reference" and not p.target_part and not p.target_shared =}
+    {= p.name =}_repo: &dyn crate::features::{= p.target_feature =}::ports::{= p.target|snake =}_repo::{= p.target =}Repo,
+{= end =}
+{= end =}
+    {= if root.shared =}_user{= else =}user{= end =}: &UserId,
+    input: Create{= Root =}Input,
+) -> Result<{= Root =}Id, Create{= Root =}Error> {
+    let Create{= Root =}Input {
+{= for p in root.constructor.params =}
+{= if p.role != "owner" or p.name != root.owner =}
+        {= p.name =},
+{= end =}
+{= end =}
+    } = input;
+{= for p in root.constructor.params =}
+{= if p.role == "reference" and not p.target_part and not p.target_shared =}
+{= if not p.optional =}
+    if {= p.name =}_repo.find({= if root.shared =}_user{= else =}user{= end =}, &{= p.name =}).await?.is_none() {
+        return Err(Create{= Root =}Error::NotYours { field: "{= p.name =}" });
+    }
+{= else =}
+    if let Some(chosen) = &{= p.name =}
+        && {= p.name =}_repo.find({= if root.shared =}_user{= else =}user{= end =}, chosen).await?.is_none()
+    {
+        return Err(Create{= Root =}Error::NotYours { field: "{= p.name =}" });
+    }
+{= end =}
+{= end =}
+{= end =}
+    let {= root_ =} = {= Root =}::{= root.constructor.name =}(
+{= for p in root.constructor.params =}
+{= if p.role == "owner" and p.name == root.owner =}
+        *user,
+{= else =}
+        {= p.name =},
+{= end =}
+{= end =}
+    ){= if root.constructor.error =}
+    .map_err(Create{= Root =}Error::Refused)?{= end =};
+    {= root_ =}_repo.save(&{= root_ =}).await?;
+    Ok({= root_ =}.id())
+}
+
+#[cfg(test)]
+#[path = "create_{= root_ =}_test.rs"]
+mod tests;

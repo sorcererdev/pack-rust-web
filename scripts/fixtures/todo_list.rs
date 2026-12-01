@@ -85,6 +85,11 @@ impl TodoList {
         &self.items
     }
 
+    /// A new, empty list with an id of its own.
+    pub fn new(owner: UserId, title: String, due_on: Option<time::Date>, tag: TagId) -> TodoList {
+        TodoList::from_parts(TodoListId::new(), owner, title, due_on, tag, Vec::new())
+    }
+
     pub(crate) fn from_parts(
         id: TodoListId,
         owner: UserId,
@@ -219,3 +224,7 @@ pub enum TodoListError {
     EmptyItem,
     NoSuchItem,
 }
+
+#[cfg(test)]
+#[path = "todo_list_test.rs"]
+mod tests;

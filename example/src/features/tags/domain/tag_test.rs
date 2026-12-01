@@ -13,3 +13,15 @@ fn rebuilding_the_sample_from_its_getters_gives_an_equal_one() {
 
     assert_eq!(rebuilt, sample);
 }
+
+#[test]
+fn editing_changes_the_values_and_keeps_the_id_and_the_owner() {
+    let other = sample();
+    let original = sample();
+    let mut edited = original.clone();
+
+    edited.edit(other.name().to_string());
+
+    let expected = Tag::from_parts(original.id(), other.name().to_string());
+    assert_eq!(edited, expected);
+}

@@ -24,6 +24,15 @@ async fn a_saved_tag_reads_back_and_is_replaced_whole() {
     assert_eq!(repo.find(&tag.id()).await.unwrap(), None);
 }
 
+#[tokio::test]
+async fn a_kept_sample_is_found() {
+    let repo = MemoryTagRepo::default();
+
+    let kept = repo.keep_a_sample();
+
+    assert_eq!(repo.find(&kept.id()).await.unwrap(), Some(kept));
+}
+
 /// SQLite keeps a part's own id once across every tag; the memory repository does too.
 #[tokio::test]
 async fn a_part_kept_in_another_tag_is_refused() {
