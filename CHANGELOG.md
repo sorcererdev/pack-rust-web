@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The `aggregate` sequence** (`.sorcerer/spellbook/sequences/aggregate.toml`): step 1 Domain
+  model (`aggregate`) and step 2 Persistence (`persistence`), each with a check that runs its
+  generated tests (`cargo test --lib features::<feature>::domain` and `::adapters`).
+  `spellbook steps aggregate --set root=<Root>` shows where a root stands. Needs a spellbook with
+  sequences (not in 0.10.0); the records now carry `shared`.
 - **New generator `usecases`: an aggregate's service layer.** `create_<root>` (from `new`),
   `find_<root>`, `list_<roots>`, `delete_<root>`, `update_<root>` (through `edit`) and one
   `<method>_<root>` per ticked method (find the person's own, call it, save the whole aggregate),
@@ -18,7 +23,7 @@
   more fields is the owner (seven fields: an `allow`, since `self` makes eight arguments only
   without an owner).
 - `scripts/regenerate.sh` stores `Note` and writes the use cases of Tag (read-only), TodoList
-  (`tick` left out, then added) and Note. CI installs sorcerer `s4b` at `9972f45`.
+  (`tick` left out, then added) and Note. CI installs sorcerer `s4b` at `607031e`.
 - The `user-scoped-sql` rule skips the files written for a shared aggregate
   (`except_written_for = "shared"`, read from its record). Shared adapters keep their allow
   comments for now.

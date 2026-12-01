@@ -57,6 +57,38 @@ check_tables_fixture() {
   spellbook tables todos::TodoList | diff - "$pack/scripts/expected/todo_list.tables.txt"
 }
 
+# The checklist of the aggregate sequence for the step 8 fixture (scripts/expected/), before
+# persistence has run (the domain model is there, its check has not run, and persistence waits for
+# it) ...
+check_steps_before_persistence() {
+  spellbook steps aggregate --set root=todos::TodoList | diff - "$pack/scripts/expected/todo_list.before_persistence.steps.txt"
+}
+
+# ... and at the end, with every hole filled and the three steps' checks run (`cargo test --lib`
+# over features::todos::domain, ::adapters and ::usecases, so this also proves those filters match
+# the generated test modules): all done. Then with `tick`'s use case taken away, as when a method
+# is added to the domain after the use cases step: step 3 names it as new. The checks write their
+# results into the records, which the example does not keep: the records are put back, and the
+# times on the screen are masked.
+check_steps_after_use_cases() {
+  local saved
+  saved="$(mktemp -d)"
+  cp .sorcerer/spellbook/records/*.toml "$saved"
+  step in_time 1800 spellbook steps aggregate --set root=todos::TodoList --check >/dev/null
+  steps_screen | diff - "$pack/scripts/expected/todo_list.after_use_cases.steps.txt"
+  mv src/features/todos/usecases/tick_todo_list.rs src/features/todos/usecases/tick_todo_list_test.rs "$saved"
+  steps_screen | diff - "$pack/scripts/expected/todo_list.method_new.steps.txt"
+  mv "$saved"/tick_todo_list.rs "$saved"/tick_todo_list_test.rs src/features/todos/usecases/
+  cp "$saved"/*.toml .sorcerer/spellbook/records/
+  rm -rf "$saved"
+}
+
+# TodoList's checklist, its times masked.
+steps_screen() {
+  spellbook steps aggregate --set root=todos::TodoList \
+    | sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+(Z|[+-][0-9:]+)/<time>/g'
+}
+
 # Each aggregate's record (what was approved, and the shape it was approved for) is what
 # scripts/expected/<feature>.<root>.record.toml says.
 check_records() {
@@ -172,6 +204,7 @@ generate persistence --set root=Tag --set tables="Tag#id=tag_key" --set timestam
 # under a rename.
 generate feature --set feature=todos
 cp "$pack/scripts/fixtures/todo_list.rs" src/features/todos/domain/todo_list.rs
+check_steps_before_persistence
 generate persistence --set root=todos::TodoList \
   --set tables="TodoList.items.estimate=table,TodoList.items#parent=list_id" \
   --set timestamp=20261127000500
@@ -224,5 +257,6 @@ check_model_fixture
 check_note_fixture
 check_tables_fixture
 check_records
+check_steps_after_use_cases
 replace_example
 echo "example/ regenerated and green"

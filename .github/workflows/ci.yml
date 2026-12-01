@@ -20,10 +20,11 @@ jobs:
         with:
           workspaces: ". -> target"
       - name: Install spellbook
-        # Pinned to the sorcerer branch s4b (model.toml's `constructor` and `edit`, picks, `each`,
-        # `when_input`, `asked_when`, remembered choices, holes named after an `each` item,
-        # `target_part` and `except_written_for`) until it is released: then return to a released version.
-        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 9972f45 sorcerer-spellbook
+        # Pinned to the sorcerer branch s4b (sequences and checks with `spellbook steps`, `done.picks`,
+        # model.toml's `constructor` and `edit`, picks, `each`, `when_input`, `asked_when`, remembered
+        # choices, holes named after an `each` item, `target_part` and `except_written_for`) until it
+        # is released: then return to a released version.
+        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 607031e sorcerer-spellbook
       - name: Regenerate and check example/
         run: scripts/regenerate.sh
       - name: The committed example/ is up to date
