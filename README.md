@@ -327,7 +327,7 @@ the code says what you meant. The pack tells spellbook where to look in
   `&mut self` method that changes the values a person may edit (`edit(&mut self, title, due_on)`);
   a root with one gets an update use case and an edit page, one without has no Edit link, and it
   is not offered as a method of its own. spellbook has no default for either word: they are this
-  pack's. They need a spellbook that reads these two keys (after 0.10.0).
+  pack's. They need spellbook 0.11.0 or later.
 
 ```sh
 spellbook model                # every aggregate, one per line:  todos · TodoList   src/features/todos/domain/todo_list.rs
