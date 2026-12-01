@@ -127,7 +127,7 @@ async fn remove_items(
 ) -> Result<(), RepoError> {
     let statement = r#"
         DELETE FROM items
-        WHERE "todo_list_id" IN (
+        WHERE "list_id" IN (
             SELECT "id" FROM todo_lists WHERE "id" = ? AND "owner_id" = ?
         )"#;
     sqlx::query(statement)
@@ -141,18 +141,21 @@ async fn remove_items(
 /// Adds the `items` rows, in the order given.
 async fn add_items(connection: &mut SqliteConnection, rows: &[ItemRow]) -> Result<(), RepoError> {
     let statement = r#"
-        INSERT INTO items ("id", "todo_list_id", "position", "text", "done", "estimate_amount", "estimate_unit", "estimate_category_id")
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)"#;
+        INSERT INTO items ("id", "list_id", "position", "text", "done", "estimate_amount", "estimate_unit", "estimate_category_id", "blocker_kind", "blocker_until_day", "blocker_waiting_on_tag_id")
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"#;
     for row in rows {
         sqlx::query(statement)
             .bind(row.id)
-            .bind(row.todo_list_id)
+            .bind(row.list_id)
             .bind(row.position)
             .bind(&row.text)
             .bind(row.done)
             .bind(row.estimate_amount)
             .bind(&row.estimate_unit)
             .bind(row.estimate_category_id)
+            .bind(&row.blocker_kind)
+            .bind(row.blocker_until_day)
+            .bind(row.blocker_waiting_on_tag_id)
             .execute(&mut *connection)
             .await?;
     }
@@ -215,9 +218,9 @@ async fn read_items(
     id: &TodoListId,
 ) -> Result<Vec<ItemRow>, RepoError> {
     let statement = r#"
-        SELECT items."id", items."todo_list_id", items."position", items."text", items."done", items."estimate_amount", items."estimate_unit", items."estimate_category_id"
+        SELECT items."id", items."list_id", items."position", items."text", items."done", items."estimate_amount", items."estimate_unit", items."estimate_category_id", items."blocker_kind", items."blocker_until_day", items."blocker_waiting_on_tag_id"
         FROM todo_lists
-        JOIN items ON items."todo_list_id" = todo_lists."id"
+        JOIN items ON items."list_id" = todo_lists."id"
         WHERE todo_lists."id" = ? AND todo_lists."owner_id" = ?
         ORDER BY items."position""#;
     Ok(sqlx::query_as::<_, ItemRow>(statement)
@@ -237,7 +240,7 @@ async fn read_steps(
     let statement = r#"
         SELECT steps."id", steps."item_id", steps."position", steps."text"
         FROM todo_lists
-        JOIN items ON items."todo_list_id" = todo_lists."id"
+        JOIN items ON items."list_id" = todo_lists."id"
         JOIN steps ON steps."item_id" = items."id"
         WHERE todo_lists."id" = ? AND todo_lists."owner_id" = ?
         ORDER BY items."position", steps."position""#;
@@ -257,6 +260,9 @@ pub async fn unsaved_sample(
 ) -> Result<TodoList, RepoError> {
     Ok(full_sample(
         *owner,
+        crate::features::tags::adapters::sqlite_tag_repo::stored_sample(pool, owner)
+            .await?
+            .id(),
         crate::features::tags::adapters::sqlite_tag_repo::stored_sample(pool, owner)
             .await?
             .id(),

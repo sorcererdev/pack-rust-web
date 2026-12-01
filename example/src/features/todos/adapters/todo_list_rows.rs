@@ -11,22 +11,17 @@ use crate::shared::repo::RepoError;
 // like every id.
 crate::id_newtype!(RowId);
 
-// The id type a reference column keeps, by table and the field's path in the row's type: a row
-// struct names it as `reference_id!(items: estimate.category)`, the id of the tag an item's
-// estimate points at. The field path stays when a column is renamed.
-macro_rules! reference_id {
-    (todo_lists: tag) => {
+// The path of each id type a reference column keeps, from the type's name: `id_type!(TagId)` is
+// `crate::features::tags::domain::tag::TagId`.
+macro_rules! id_type {
+    (TagId) => {
         crate::features::tags::domain::tag::TagId
     };
-    (items: estimate.category) => {
+    (TagId) => {
         crate::features::tags::domain::tag::TagId
     };
-    ($table:ident: $($field:tt)*) => {
-        compile_error!(concat!(
-            "no id type for the reference column ",
-            stringify!($table: $($field)*),
-            ": spellbook model does not list references inside an enum's variants yet; write its id type here",
-        ))
+    (TagId) => {
+        crate::features::tags::domain::tag::TagId
     };
 }
 
@@ -37,20 +32,23 @@ pub struct TodoListRow {
     pub owner_id: crate::features::accounts::domain::user::UserId,
     pub title: String,
     pub due_on: Option<time::Date>,
-    pub tag_id: reference_id!(todo_lists: tag),
+    pub tag_id: id_type!(TagId),
 }
 
 /// A row of `items`: one Item, under its row of `todo_lists`.
 #[derive(Debug, Clone, PartialEq, sqlx::FromRow)]
 pub struct ItemRow {
     pub id: ItemId,
-    pub todo_list_id: TodoListId,
+    pub list_id: TodoListId,
     pub position: i64,
     pub text: String,
     pub done: bool,
     pub estimate_amount: Option<i64>,
     pub estimate_unit: Option<String>,
-    pub estimate_category_id: Option<reference_id!(items: estimate.category)>,
+    pub estimate_category_id: Option<id_type!(TagId)>,
+    pub blocker_kind: Option<String>,
+    pub blocker_until_day: Option<time::Date>,
+    pub blocker_waiting_on_tag_id: Option<id_type!(TagId)>,
 }
 
 /// A row of `steps`: one Step, under its row of `items`.
@@ -89,13 +87,22 @@ pub fn to_rows(todo_list: &TodoList) -> TodoListRows {
     for (item_position, item) in todo_list.items().iter().enumerate() {
         rows.items.push(ItemRow {
             id: item.id(),
-            todo_list_id: todo_list.id(),
+            list_id: todo_list.id(),
             position: position_of(item_position),
             text: item.text().to_owned(),
             done: item.done(),
             estimate_amount: item.estimate().map(|estimate| i64::from(estimate.amount())),
             estimate_unit: item.estimate().map(|estimate| unit_name(estimate.unit())),
             estimate_category_id: item.estimate().map(|estimate| estimate.category()),
+            blocker_kind: item.blocker().map(|blocker| blocker_kind(&blocker)),
+            blocker_until_day: match item.blocker() {
+                Some(Blocker::Until { day }) => Some(day),
+                _ => None,
+            },
+            blocker_waiting_on_tag_id: match item.blocker() {
+                Some(Blocker::WaitingOn { tag }) => Some(tag),
+                _ => None,
+            },
         });
         for (step_position, step) in item.steps().iter().enumerate() {
             rows.steps.push(StepRow {
@@ -107,6 +114,14 @@ pub fn to_rows(todo_list: &TodoList) -> TodoListRows {
         }
     }
     return rows;
+
+    /// Which variant a blocker is, as its column keeps it: the variant's name.
+    fn blocker_kind(blocker: &Blocker) -> String {
+        match blocker {
+            Blocker::Until { .. } => "Until".to_owned(),
+            Blocker::WaitingOn { .. } => "WaitingOn".to_owned(),
+        }
+    }
 
     /// A time unit as its column keeps it: the variant's name.
     fn unit_name(unit: TimeUnit) -> String {
@@ -126,10 +141,10 @@ pub fn from_rows(rows: TodoListRows) -> Result<TodoList, RepoError> {
         items,
         steps,
     } = rows;
-    if let Some(orphan) = items.iter().find(|item| item.todo_list_id != root.id) {
+    if let Some(orphan) = items.iter().find(|item| item.list_id != root.id) {
         return Err(RepoError::Corrupt(format!(
-            "items {}: todo_list_id {} is no row of todo_lists",
-            orphan.id, orphan.todo_list_id
+            "items {}: list_id {} is no row of todo_lists",
+            orphan.id, orphan.list_id
         )));
     }
     if let Some(orphan) = steps
@@ -166,8 +181,9 @@ pub fn from_rows(rows: TodoListRows) -> Result<TodoList, RepoError> {
             .map(|step| Step::from_parts(step.text))
             .collect();
         let estimate = estimate_of(&row)?;
+        let blocker = blocker_of(&row)?;
         Ok(Item::from_parts(
-            row.id, row.text, row.done, estimate, steps,
+            row.id, row.text, row.done, estimate, blocker, steps,
         ))
     }
 
@@ -214,6 +230,35 @@ pub fn from_rows(rows: TodoListRows) -> Result<TodoList, RepoError> {
         }
     }
 
+    /// An item's blocker: none when its kind is empty, else the variant its kind names, whose
+    /// column must be set.
+    fn blocker_of(row: &ItemRow) -> Result<Option<Blocker>, RepoError> {
+        let missing = |column: &str| {
+            RepoError::Corrupt(format!(
+                "items {}: {column} is empty for its blocker",
+                row.id
+            ))
+        };
+        match row.blocker_kind.as_deref() {
+            None => Ok(None),
+            Some("Until") => {
+                let day = row
+                    .blocker_until_day
+                    .ok_or_else(|| missing("blocker_until_day"))?;
+                Ok(Some(Blocker::Until { day }))
+            }
+            Some("WaitingOn") => {
+                let tag = row
+                    .blocker_waiting_on_tag_id
+                    .ok_or_else(|| missing("blocker_waiting_on_tag_id"))?;
+                Ok(Some(Blocker::WaitingOn { tag }))
+            }
+            Some(other) => Err(RepoError::Corrupt(format!(
+                "items.blocker_kind: {other} is not a Blocker"
+            ))),
+        }
+    }
+
     /// The time unit a column names.
     fn time_unit(name: &str) -> Result<TimeUnit, RepoError> {
         match name {
@@ -242,6 +287,7 @@ pub fn full_sample(
     owner: crate::features::accounts::domain::user::UserId,
     todo_list_tag: crate::features::tags::domain::tag::TagId,
     estimate_category: crate::features::tags::domain::tag::TagId,
+    blocker_waiting_on_tag: crate::features::tags::domain::tag::TagId,
 ) -> TodoList {
     let painting = Item::from_parts(
         ItemId::new(),
@@ -252,6 +298,9 @@ pub fn full_sample(
             TimeUnit::Minutes,
             estimate_category,
         )),
+        Some(Blocker::WaitingOn {
+            tag: blocker_waiting_on_tag,
+        }),
         vec![
             Step::from_parts("Choose a colour".to_owned()),
             Step::from_parts("Sand the old paint off".to_owned()),
@@ -262,12 +311,16 @@ pub fn full_sample(
         "Buy brushes".to_owned(),
         true,
         Some(Estimate::from_parts(2, TimeUnit::Hours, estimate_category)),
+        Some(Blocker::Until {
+            day: time::macros::date!(2026 - 12 - 04),
+        }),
         Vec::new(),
     );
     let cleaning = Item::from_parts(
         ItemId::new(),
         "Clean the brushes".to_owned(),
         false,
+        None,
         None,
         vec![Step::from_parts("Rinse them in warm water".to_owned())],
     );

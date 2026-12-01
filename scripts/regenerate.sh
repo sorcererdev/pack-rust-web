@@ -149,13 +149,16 @@ generate aggregate --set root=todo_list --set fields="title:text:unique,owner:us
 generate aggregate --set root=tag --set fields="name:text:unique"
 generate persistence --set root=Tag --set timestamp=20261127000400
 
-# Step 8: an aggregate finished by hand (scripts/fixtures/todo_list.rs: items with an estimate kept
-# in the item's row, and steps under each item), stored. It points at a tag, so Tag is stored first.
-# The estimate is a judgement point; choosing `inline` (the default) marks it reviewed.
+# Step 8: an aggregate finished by hand (scripts/fixtures/todo_list.rs: items with an estimate and
+# a blocker kept in the item's row, both pointing at a tag, and steps under each item), stored. It
+# points at a tag, so Tag is stored first. The estimate is a judgement point; choosing `inline`
+# (the default) marks it reviewed. The items' link to their list is renamed (`list_id`), so the
+# joins and deletes that follow a parent column are checked under a rename.
 generate feature --set feature=todos
 cp "$pack/scripts/fixtures/todo_list.rs" src/features/todos/domain/todo_list.rs
 generate persistence --set root=todos::TodoList \
-  --set tables="TodoList.items.estimate=inline" --set timestamp=20261127000500
+  --set tables="TodoList.items.estimate=inline,TodoList.items#parent=list_id" \
+  --set timestamp=20261127000500
 fix_record_times
 
 if [ "$mode" = "--raw" ]; then

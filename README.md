@@ -193,10 +193,12 @@ spellbook tables TodoList
 ```
 
 ```text
-todo_lists   id TEXT, owner_id TEXT → users, title TEXT, due_on TEXT NULL, tag_id TEXT → tags
+todo_lists   id TEXT, owner_id TEXT → users, title TEXT, due_on TEXT optional, tag_id TEXT → tags
 items        id TEXT, todo_list_id TEXT → todo_lists, position INTEGER, text TEXT, done INTEGER,
-             estimate_amount INTEGER NULL, estimate_unit TEXT NULL, estimate_category_id TEXT NULL → tags
+             estimate_amount INTEGER optional, estimate_unit TEXT optional, estimate_category_id TEXT optional → tags,
              estimate: inline columns · default · not reviewed · alternative: own table
+             blocker_kind TEXT optional, blocker_until_day TEXT optional, blocker_waiting_on_tag_id TEXT optional → tags
+             blocker: inline columns · default · not reviewed · alternative: own table
 steps        id TEXT (surrogate), item_id TEXT → items, position INTEGER, text TEXT
 
 record: .sorcerer/spellbook/records/todos.todo_list.toml · none yet

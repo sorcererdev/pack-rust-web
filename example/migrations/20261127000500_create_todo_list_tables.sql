@@ -16,16 +16,20 @@ CREATE INDEX todo_lists_by_tag_id ON todo_lists ("tag_id");
 
 CREATE TABLE items (
     "id" TEXT PRIMARY KEY NOT NULL,
-    "todo_list_id" TEXT NOT NULL REFERENCES todo_lists ("id") ON DELETE CASCADE,
+    "list_id" TEXT NOT NULL REFERENCES todo_lists ("id") ON DELETE CASCADE,
     "position" INTEGER NOT NULL,
     "text" TEXT NOT NULL,
     "done" INTEGER NOT NULL,
     "estimate_amount" INTEGER,
     "estimate_unit" TEXT,
     "estimate_category_id" TEXT REFERENCES tags (id),
-    UNIQUE ("todo_list_id", "position")
+    "blocker_kind" TEXT,
+    "blocker_until_day" TEXT,
+    "blocker_waiting_on_tag_id" TEXT REFERENCES tags (id),
+    UNIQUE ("list_id", "position")
 );
 CREATE INDEX items_by_estimate_category_id ON items ("estimate_category_id");
+CREATE INDEX items_by_blocker_waiting_on_tag_id ON items ("blocker_waiting_on_tag_id");
 
 CREATE TABLE steps (
     "id" TEXT PRIMARY KEY NOT NULL,

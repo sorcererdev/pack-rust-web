@@ -52,10 +52,16 @@ position = "position"
 column   = "{= field =}{= suffix =}"
 # The columns of a value kept inside its holder: `weight_value`, `weight_unit`.
 inline   = "{= field =}_{= part =}"
-# Which variant an enum kept inside its holder holds: `load_kind`.
-tag      = "{= field =}_kind"
+# Which variant an enum holds: `load_kind` for `load: Load` kept in its holder's row, and
+# `load_kind` too in the enum's own table, where `field` is the type's name (`Load`).
+tag      = "{= field|snake =}_kind"
+# A variant's column of an enum with data: `Added { kg }` is `added_kg` (then `load_added_kg`
+# when the enum is kept in its holder's row).
+variant  = "{= variant|snake =}_{= part =}"
 # The one column of a list of plain values.
 value    = "value"
+# A table or column name the person gives must already be snake_case.
+names    = "snake"
 # The kinds table's column the screen shows beside each column's kind.
 shown    = "sqlite"
 # The kinds of the columns the rules add: ids and links are `ref`, a position is an `int`, a

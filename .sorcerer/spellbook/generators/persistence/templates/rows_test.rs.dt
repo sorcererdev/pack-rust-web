@@ -44,12 +44,12 @@ fn a_part_whose_parent_row_is_missing_does_not_read() {
 
     assert!(matches!(from_rows(rows), Err(RepoError::Corrupt(_))));
 }
-{= if t.many =}
+{= if t.position =}
 
 #[test]
 fn a_list_with_a_gap_in_its_positions_does_not_read() {
     let mut rows = to_rows(&a_full_sample());
-    rows.{= t.name =}.last_mut().unwrap().{= for k in t.columns =}{= if k.role == "position" =}{= k.name =}{= end =}{= end =} += 1;
+    rows.{= t.name =}.last_mut().unwrap().{= t.position =} += 1;
 
     assert!(matches!(from_rows(rows), Err(RepoError::Corrupt(_))));
 }

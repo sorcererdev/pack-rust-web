@@ -5,9 +5,12 @@ feature = "todos"
 
 [shape]
 lines = [
+  "Blocker.Until.day: time::Date",
+  "Blocker.WaitingOn.tag: TagId",
   "Estimate.amount: u32",
   "Estimate.category: TagId",
   "Estimate.unit: TimeUnit",
+  "Item.blocker: Option<Blocker>",
   "Item.done: bool",
   "Item.estimate: Option<Estimate>",
   "Item.id: ItemId",
@@ -25,7 +28,7 @@ lines = [
 ]
 
 [tables]
-changes = ["TodoList.items.estimate=inline"]
+changes = ["TodoList.items.estimate=inline", "TodoList.items#parent=list_id"]
 
 [[tables.layout]]
 name    = "todo_lists"
@@ -43,13 +46,16 @@ name    = "items"
 address = "TodoList.items"
 columns = [
   { name = "id", address = "TodoList.items#id", kind = "ref", role = "id" },
-  { name = "todo_list_id", address = "TodoList.items#parent", kind = "ref", role = "parent" },
+  { name = "list_id", address = "TodoList.items#parent", kind = "ref", role = "parent" },
   { name = "position", address = "TodoList.items#position", kind = "int", role = "position" },
   { name = "text", address = "TodoList.items.text", kind = "text", role = "value" },
   { name = "done", address = "TodoList.items.done", kind = "bool", role = "value" },
   { name = "estimate_amount", address = "TodoList.items.estimate.amount", kind = "int", nullable = true, role = "value" },
   { name = "estimate_unit", address = "TodoList.items.estimate.unit", kind = "text", nullable = true, role = "variant" },
   { name = "estimate_category_id", address = "TodoList.items.estimate.category", kind = "ref", nullable = true, role = "reference" },
+  { name = "blocker_kind", address = "TodoList.items.blocker#tag", kind = "text", nullable = true, role = "tag" },
+  { name = "blocker_until_day", address = "TodoList.items.blocker.Until.day", kind = "date", nullable = true, role = "value" },
+  { name = "blocker_waiting_on_tag_id", address = "TodoList.items.blocker.WaitingOn.tag", kind = "ref", nullable = true, role = "reference" },
 ]
 
 [[tables.layout]]

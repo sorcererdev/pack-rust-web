@@ -8,6 +8,7 @@ Root        TodoList                src/features/todos/domain/todo_list.rs
                 fields amount: u32
                 owns   unit: one of Minutes, Hours
                 refers category → Tag   (tags)
+              owns   blocker: optional one of Until(…), WaitingOn(…)
               owns   steps: many Step (ordered)
                 fields text: String
   methods   add_item(text)   tick(item)

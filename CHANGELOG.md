@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Storing an aggregate (needs spellbook 0.12.0; CI installs it from sorcerer revision 603c843 until it
+Storing an aggregate (needs spellbook 0.12.0; CI installs it from sorcerer revision c93ba8f until it
 is released):
 
 - New generator `persistence`: `spellbook new persistence --set root=TodoList` writes, from the
@@ -20,9 +20,12 @@ is released):
 - `guidance/mapping.md` beside the generator is the guide the three holes name: how values go
   into rows and back, ids and added keys, positions, inlined values, corrupt rows and their
   sentences, the full sample.
-- A reference inside a value kept inline (`Estimate { category: TagId }` in an item's row) gets
-  its id type in the row struct, through a `reference_id!(items: estimate.category)` macro the
-  rows file writes, keyed by the field's path so a renamed column keeps it.
+- A reference column's id type in a row struct is `id_type!(TagId)`, a macro the rows file
+  writes from the model's references (now including those inside an enum's variants), keyed by
+  the column's `core`: a reference inside a value or an enum kept inline is typed too.
+- `model.toml` `[tables]` gains `variant` (a variant's column, `added_kg`) and `names = "snake"`,
+  and `tag` filters its field (`{= field|snake =}_kind`), as spellbook c93ba8f requires. The
+  templates take each table's `position` and each path step's from the layout.
 - `aggregate` no longer says persistence makes the unique index of a `:unique` field: it says to
   add it with `spellbook new migration` once persistence has made the table.
 - A shared root's adapter carries `// spellbook:allow user-scoped-sql — <Root> is shared: every
@@ -30,7 +33,8 @@ is released):
 - `user-scoped-sql` takes an aggregate's `owner_id` as it takes a model's `user_id` (scry's
   `user-scoping` rule and `conventions.md` say so too).
 - The example app gains step 6: a shared `Tag` and the hand-written `todos::TodoList`
-  (`scripts/fixtures/todo_list.rs`, whose items now have an optional estimate kept inline, which points at a tag, and
+  (`scripts/fixtures/todo_list.rs`, whose items now have an optional estimate and an optional blocker (an enum with data) kept
+  inline, both pointing at a tag, and
   ordered steps with no id), both stored, with their holes filled in `scripts/hand_written.patch`.
   `regenerate.sh` checks each record against `scripts/expected/<feature>.<root>.record.toml`,
   with the time a step ran set to one fixed time.

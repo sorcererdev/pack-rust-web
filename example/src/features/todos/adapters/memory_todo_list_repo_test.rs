@@ -10,6 +10,7 @@ fn a_full_sample(owner: UserId) -> TodoList {
         owner,
         crate::features::tags::domain::tag::TagId::new(),
         crate::features::tags::domain::tag::TagId::new(),
+        crate::features::tags::domain::tag::TagId::new(),
     )
 }
 

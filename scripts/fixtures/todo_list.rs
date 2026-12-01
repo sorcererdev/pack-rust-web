@@ -25,6 +25,7 @@ pub struct Item {
     text: String,
     done: bool,
     estimate: Option<Estimate>,
+    blocker: Option<Blocker>,
     steps: Vec<Step>,
 }
 
@@ -42,6 +43,14 @@ pub struct Estimate {
 pub enum TimeUnit {
     Minutes,
     Hours,
+}
+
+/// What an item waits for, if anything: a day, or the work of a tag. An enum whose variants hold
+/// data, kept in its item's row.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Blocker {
+    Until { day: time::Date },
+    WaitingOn { tag: TagId },
 }
 
 /// One step of an item, in order. It has no id: it is known by its place in the item.
@@ -103,6 +112,7 @@ impl TodoList {
             text,
             done: false,
             estimate: None,
+            blocker: None,
             steps: Vec::new(),
         });
         Ok(())
@@ -137,6 +147,10 @@ impl Item {
         self.estimate
     }
 
+    pub fn blocker(&self) -> Option<Blocker> {
+        self.blocker
+    }
+
     pub fn steps(&self) -> &[Step] {
         &self.steps
     }
@@ -146,6 +160,7 @@ impl Item {
         text: String,
         done: bool,
         estimate: Option<Estimate>,
+        blocker: Option<Blocker>,
         steps: Vec<Step>,
     ) -> Item {
         Item {
@@ -153,6 +168,7 @@ impl Item {
             text,
             done,
             estimate,
+            blocker,
             steps,
         }
     }

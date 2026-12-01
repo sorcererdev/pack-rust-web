@@ -13,7 +13,7 @@ is written too, and you change none of it:
   column, named as the column, in table order, already typed: a type's own id and a link to it
   have that id type (`WorkoutId`), a key the rules added and a link to it are `RowId`, the owner
   is `UserId`, a reference is the referenced root's id type (`ExerciseId`, written
-  `reference_id!(entries: exercise)`, a macro in the file that names it), and every other column
+  `id_type!(ExerciseId)`, a macro in the file that spells out its path), and every other column
   has its kind's Rust type, in an `Option` when the column may be null;
 - `<Root>Rows`, a field per table named as the table, parents first: the root's row, then a `Vec`
   of rows for each other table (`WorkoutRows { workouts, entries, sets }`);
@@ -119,8 +119,9 @@ failure, return `RepoError::Corrupt` that names the column: `"sets.reps: -3 is n
 ## `full_sample`
 
 - The owner is the `owner` argument (a shared root has none). Each reference is the id passed in
-  for it: the argument is named for the type that holds the reference and its field
-  (`entry_exercise` for `Entry.exercise`), and the test has stored that row first. Take no other
+  for it: the argument is named for the type that holds the reference, the variant
+  when an enum's variant holds it, and its field (`entry_exercise` for `Entry.exercise`,
+  `load_assisted_by` for `Load::Assisted { by }`), and the test has stored that row first. Take no other
   ids from outside; make the rest with `Id::new()` or fresh values.
 - Every list has at least two items, and the first item has parts at every level: two entries,
   the first with two sets. The tests check every table has rows, and two or more in a list's

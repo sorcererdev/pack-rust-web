@@ -445,10 +445,10 @@ index 365045d..26286cb 100644
 +    assert_eq!(series.unwrap(), vec![(soon.due_on, soon.hours)]);
  }
 diff --git a/src/features/todos/adapters/todo_list_rows.rs b/src/features/todos/adapters/todo_list_rows.rs
-index 19601d4..3e08dfd 100644
+index d93d058..14b5544 100644
 --- a/src/features/todos/adapters/todo_list_rows.rs
 +++ b/src/features/todos/adapters/todo_list_rows.rs
-@@ -75,18 +75,155 @@ pub struct TodoListRows {
+@@ -73,18 +73,202 @@ pub struct TodoListRows {
  /// list in its order. A part's row carries its parent's key and, in a list, its place from 0
  /// (`position_of`).
  pub fn to_rows(todo_list: &TodoList) -> TodoListRows {
@@ -469,13 +469,22 @@ index 19601d4..3e08dfd 100644
 +    for (item_position, item) in todo_list.items().iter().enumerate() {
 +        rows.items.push(ItemRow {
 +            id: item.id(),
-+            todo_list_id: todo_list.id(),
++            list_id: todo_list.id(),
 +            position: position_of(item_position),
 +            text: item.text().to_owned(),
 +            done: item.done(),
 +            estimate_amount: item.estimate().map(|estimate| i64::from(estimate.amount())),
 +            estimate_unit: item.estimate().map(|estimate| unit_name(estimate.unit())),
 +            estimate_category_id: item.estimate().map(|estimate| estimate.category()),
++            blocker_kind: item.blocker().map(|blocker| blocker_kind(&blocker)),
++            blocker_until_day: match item.blocker() {
++                Some(Blocker::Until { day }) => Some(day),
++                _ => None,
++            },
++            blocker_waiting_on_tag_id: match item.blocker() {
++                Some(Blocker::WaitingOn { tag }) => Some(tag),
++                _ => None,
++            },
 +        });
 +        for (step_position, step) in item.steps().iter().enumerate() {
 +            rows.steps.push(StepRow {
@@ -487,6 +496,14 @@ index 19601d4..3e08dfd 100644
 +        }
 +    }
 +    return rows;
++
++    /// Which variant a blocker is, as its column keeps it: the variant's name.
++    fn blocker_kind(blocker: &Blocker) -> String {
++        match blocker {
++            Blocker::Until { .. } => "Until".to_owned(),
++            Blocker::WaitingOn { .. } => "WaitingOn".to_owned(),
++        }
++    }
 +
 +    /// A time unit as its column keeps it: the variant's name.
 +    fn unit_name(unit: TimeUnit) -> String {
@@ -509,10 +526,10 @@ index 19601d4..3e08dfd 100644
 +        items,
 +        steps,
 +    } = rows;
-+    if let Some(orphan) = items.iter().find(|item| item.todo_list_id != root.id) {
++    if let Some(orphan) = items.iter().find(|item| item.list_id != root.id) {
 +        return Err(RepoError::Corrupt(format!(
-+            "items {}: todo_list_id {} is no row of todo_lists",
-+            orphan.id, orphan.todo_list_id
++            "items {}: list_id {} is no row of todo_lists",
++            orphan.id, orphan.list_id
 +        )));
 +    }
 +    if let Some(orphan) = steps
@@ -549,8 +566,9 @@ index 19601d4..3e08dfd 100644
 +            .map(|step| Step::from_parts(step.text))
 +            .collect();
 +        let estimate = estimate_of(&row)?;
++        let blocker = blocker_of(&row)?;
 +        Ok(Item::from_parts(
-+            row.id, row.text, row.done, estimate, steps,
++            row.id, row.text, row.done, estimate, blocker, steps,
 +        ))
 +    }
 +
@@ -597,6 +615,35 @@ index 19601d4..3e08dfd 100644
 +        }
 +    }
 +
++    /// An item's blocker: none when its kind is empty, else the variant its kind names, whose
++    /// column must be set.
++    fn blocker_of(row: &ItemRow) -> Result<Option<Blocker>, RepoError> {
++        let missing = |column: &str| {
++            RepoError::Corrupt(format!(
++                "items {}: {column} is empty for its blocker",
++                row.id
++            ))
++        };
++        match row.blocker_kind.as_deref() {
++            None => Ok(None),
++            Some("Until") => {
++                let day = row
++                    .blocker_until_day
++                    .ok_or_else(|| missing("blocker_until_day"))?;
++                Ok(Some(Blocker::Until { day }))
++            }
++            Some("WaitingOn") => {
++                let tag = row
++                    .blocker_waiting_on_tag_id
++                    .ok_or_else(|| missing("blocker_waiting_on_tag_id"))?;
++                Ok(Some(Blocker::WaitingOn { tag }))
++            }
++            Some(other) => Err(RepoError::Corrupt(format!(
++                "items.blocker_kind: {other} is not a Blocker"
++            ))),
++        }
++    }
++
 +    /// The time unit a column names.
 +    fn time_unit(name: &str) -> Result<TimeUnit, RepoError> {
 +        match name {
@@ -610,9 +657,9 @@ index 19601d4..3e08dfd 100644
  }
  
  /// A list index as the position column keeps it, for `to_rows` and for the order `from_rows`
-@@ -106,8 +243,41 @@ pub fn full_sample(
-     todo_list_tag: crate::features::tags::domain::tag::TagId,
+@@ -105,8 +289,48 @@ pub fn full_sample(
      estimate_category: crate::features::tags::domain::tag::TagId,
+     blocker_waiting_on_tag: crate::features::tags::domain::tag::TagId,
  ) -> TodoList {
 -    todo!(
 -        "hole full_sample: one aggregate using every part of the model, built with from_parts from the arguments and fresh values (guide: .sorcerer/spellbook/generators/persistence/guidance/mapping.md)"
@@ -625,6 +672,9 @@ index 19601d4..3e08dfd 100644
 +            TimeUnit::Minutes,
 +            estimate_category,
 +        )),
++        Some(Blocker::WaitingOn {
++            tag: blocker_waiting_on_tag,
++        }),
 +        vec![
 +            Step::from_parts("Choose a colour".to_owned()),
 +            Step::from_parts("Sand the old paint off".to_owned()),
@@ -635,12 +685,16 @@ index 19601d4..3e08dfd 100644
 +        "Buy brushes".to_owned(),
 +        true,
 +        Some(Estimate::from_parts(2, TimeUnit::Hours, estimate_category)),
++        Some(Blocker::Until {
++            day: time::macros::date!(2026 - 12 - 04),
++        }),
 +        Vec::new(),
 +    );
 +    let cleaning = Item::from_parts(
 +        ItemId::new(),
 +        "Clean the brushes".to_owned(),
 +        false,
++        None,
 +        None,
 +        vec![Step::from_parts("Rinse them in warm water".to_owned())],
 +    );
