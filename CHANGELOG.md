@@ -12,6 +12,14 @@
   - the read-only test covers PUT and the method routes;
   - an unreadable PUT for another person's id is 404.
   - README: known limits.
+- `aggregate-routes` brings what its pages need in files it owns, written once when missing
+  (`src/shared/aggregate_pages.rs`: `navigate_to`, `number`, and the route tests' cross-site and
+  `with_field` helpers; `src/shared/components/aggregate_fields.html`: the form controls), and no
+  longer adds to `shared/form.rs`. An app made by an older pack, or whose `field.html` differs,
+  builds the pages; `scripts/regenerate.sh` proves it in an app with an older `test.rs` and a
+  `field.html` whose controls take a `form_id`.
+- A writable root with no method no longer leaves an unused import (Exercise, step 12 of
+  `scripts/regenerate.sh`, covers it).
 
 - Review fixes for the use cases and the sequence:
   - a method with no parameters builds clean (the use case takes its input apart);
@@ -65,7 +73,7 @@
   more fields is the owner (seven fields: an `allow`, since `self` makes eight arguments only
   without an owner).
 - `scripts/regenerate.sh` stores `Note` and writes the use cases of Tag (read-only), TodoList
-  (`tick` left out, then added) and Note. CI installs sorcerer `s4b` at `607031e`.
+  (`tick` left out, then added) and Note. CI installs sorcerer `s4b` at `59b4431`.
 - The `user-scoped-sql` rule skips the files written for a shared aggregate
   (`except_written_for = "shared"`, read from its record). Shared adapters keep their allow
   comments for now.

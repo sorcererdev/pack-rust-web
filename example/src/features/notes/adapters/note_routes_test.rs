@@ -2,6 +2,7 @@ use super::*;
 use crate::features::accounts::domain::user::UserId;
 use crate::features::notes::adapters::sqlite_note_repo::stored_sample;
 use crate::features::notes::ports::note_repo::NoteRepo;
+use crate::shared::aggregate_pages::testing;
 use crate::shared::test::{self, TestApp};
 
 /// The app signed up as a new person, and that person's id.
@@ -148,40 +149,23 @@ async fn a_write_from_another_site_is_403() {
         "/notes/{}",
         stored_sample(&app.pool, &person).await.unwrap().id()
     );
-    let none: &[(&str, &str)] = &[];
 
     assert_eq!(
-        app.form_from_another_site("POST", "/notes", none)
-            .await
-            .status,
+        testing::from_another_site(&app, "POST", "/notes").await,
+        403
+    );
+    assert_eq!(testing::from_another_site(&app, "PUT", &here).await, 403);
+    assert_eq!(testing::from_another_site(&app, "DELETE", &here).await, 403);
+    assert_eq!(
+        testing::from_another_site(&app, "POST", &format!("{here}/clear")).await,
         403
     );
     assert_eq!(
-        app.form_from_another_site("PUT", &here, none).await.status,
+        testing::from_another_site(&app, "POST", &format!("{here}/tidy")).await,
         403
     );
     assert_eq!(
-        app.form_from_another_site("DELETE", &here, none)
-            .await
-            .status,
-        403
-    );
-    assert_eq!(
-        app.form_from_another_site("POST", &format!("{here}/clear"), none)
-            .await
-            .status,
-        403
-    );
-    assert_eq!(
-        app.form_from_another_site("POST", &format!("{here}/tidy"), none)
-            .await
-            .status,
-        403
-    );
-    assert_eq!(
-        app.form_from_another_site("POST", &format!("{here}/relink"), none)
-            .await
-            .status,
+        testing::from_another_site(&app, "POST", &format!("{here}/relink")).await,
         403
     );
 }
@@ -220,7 +204,7 @@ async fn adding_goes_to_the_new_ones_page() {
 async fn create_with_a_bad_text_is_422() {
     let (app, person) = signed_in().await;
     let bad = " ";
-    let form = test::with_field(a_create_form(&app, &person).await, "text", bad);
+    let form = testing::with_field(a_create_form(&app, &person).await, "text", bad);
 
     let response = app.post_form("/notes", &form).await;
 
@@ -232,7 +216,7 @@ async fn create_with_a_bad_text_is_422() {
 async fn create_with_a_bad_list_is_422() {
     let (app, person) = signed_in().await;
     let bad = "nonsense";
-    let form = test::with_field(a_create_form(&app, &person).await, "list", bad);
+    let form = testing::with_field(a_create_form(&app, &person).await, "list", bad);
 
     let response = app.post_form("/notes", &form).await;
 
@@ -249,7 +233,7 @@ async fn create_with_another_persons_list_is_422() {
     )
     .await
     .unwrap();
-    let form = test::with_field(
+    let form = testing::with_field(
         a_create_form(&app, &person).await,
         "list",
         &theirs.id().to_string(),
@@ -338,7 +322,7 @@ async fn update_with_a_bad_text_is_422() {
     let (app, person) = signed_in().await;
     let bad = " ";
     let stored = stored_sample(&app.pool, &person).await.unwrap();
-    let form = test::with_field(an_update_form(&app, &person).await, "text", bad);
+    let form = testing::with_field(an_update_form(&app, &person).await, "text", bad);
 
     let response = app
         .htmx_form("PUT", &format!("/notes/{}", stored.id()), &form)
@@ -455,7 +439,7 @@ async fn tidy_with_a_bad_shout_is_422() {
         "/notes/{}",
         stored_sample(&app.pool, &person).await.unwrap().id()
     );
-    let form = test::with_field(a_tidy_form(&app, &person).await, "shout", bad);
+    let form = testing::with_field(a_tidy_form(&app, &person).await, "shout", bad);
 
     let response = app.post_form(&format!("{here}/tidy"), &form).await;
 
@@ -508,7 +492,7 @@ async fn relink_with_a_bad_list_is_422() {
         "/notes/{}",
         stored_sample(&app.pool, &person).await.unwrap().id()
     );
-    let form = test::with_field(a_relink_form(&app, &person).await, "list", bad);
+    let form = testing::with_field(a_relink_form(&app, &person).await, "list", bad);
 
     let response = app.post_form(&format!("{here}/relink"), &form).await;
 
@@ -529,7 +513,7 @@ async fn relink_with_another_persons_list_is_422() {
         "/notes/{}",
         stored_sample(&app.pool, &person).await.unwrap().id()
     );
-    let form = test::with_field(
+    let form = testing::with_field(
         a_relink_form(&app, &person).await,
         "list",
         &theirs.id().to_string(),

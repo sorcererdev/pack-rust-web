@@ -1,3 +1,45 @@
+diff --git a/src/features/exercises/adapters/exercise_rows.rs b/src/features/exercises/adapters/exercise_rows.rs
+index 607d25e..67f72b5 100644
+--- a/src/features/exercises/adapters/exercise_rows.rs
++++ b/src/features/exercises/adapters/exercise_rows.rs
+@@ -29,18 +29,20 @@ pub struct ExerciseRows {
+ /// list in its order. A part's row carries its parent's key and, in a list, its place from 0
+ /// (`position_of`).
+ pub fn to_rows(exercise: &Exercise) -> ExerciseRows {
+-    todo!(
+-        "hole to_rows: the rows of one aggregate, parents first, each part with its parent key and its position (guide: .sorcerer/spellbook/generators/persistence/guidance/mapping.md)"
+-    )
++    ExerciseRows {
++        exercises: ExerciseRow {
++            id: exercise.id(),
++            name: exercise.name().to_owned(),
++        },
++    }
+ }
+ 
+ /// The exercise the rows hold, built back with `from_parts`. A stored value that does not
+ /// read as its field's type, a part whose parent row is missing, or a list whose positions are not
+ /// 0, 1, 2, … is `RepoError::Corrupt`, naming the table and the row.
+ pub fn from_rows(rows: ExerciseRows) -> Result<Exercise, RepoError> {
+-    todo!(
+-        "hole from_rows: the aggregate the rows hold, each value checked as it is read back (guide: .sorcerer/spellbook/generators/persistence/guidance/mapping.md)"
+-    )
++    let row = rows.exercises;
++    Ok(Exercise::from_parts(row.id, row.name))
+ }
+ 
+ /// A list index as the position column keeps it, for `to_rows` and for the order `from_rows`
+@@ -56,9 +58,7 @@ pub fn position_of(index: usize) -> i64 {
+ /// Exercise is shared, so it has no owner; each reference is an id the caller has stored.
+ #[cfg(test)]
+ pub fn full_sample() -> Exercise {
+-    todo!(
+-        "hole full_sample: one aggregate using every part of the model, built with from_parts from the arguments and fresh values (guide: .sorcerer/spellbook/generators/persistence/guidance/mapping.md)"
+-    )
++    Exercise::from_parts(ExerciseId::new(), crate::shared::test::sample_text())
+ }
+ 
+ /// The same exercise with the last item of each of the root's lists taken off, and every
 diff --git a/src/features/notes/adapters/note_rows.rs b/src/features/notes/adapters/note_rows.rs
 index 465acfb..26e0be0 100644
 --- a/src/features/notes/adapters/note_rows.rs

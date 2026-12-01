@@ -32,9 +32,9 @@ use crate::features::todos::usecases::list_todo_lists::list_todo_lists;
 use crate::features::todos::usecases::tick_todo_list::{
     TickTodoListError, TickTodoListInput, tick_todo_list,
 };
+use crate::shared::aggregate_pages;
 use crate::shared::error::AppError;
 use crate::shared::form::{self, FieldErrors};
-use crate::shared::htmx;
 use crate::shared::layout::Layout;
 
 #[cfg(test)]
@@ -218,7 +218,7 @@ async fn remove_todo_list(
     Path(id): Path<TodoListId>,
 ) -> Result<Response, AppError> {
     match delete_todo_list(&*state.todo_list_repo, &user.id, &id).await {
-        Ok(()) => Ok(htmx::navigate_to("/todo_lists")),
+        Ok(()) => Ok(aggregate_pages::navigate_to("/todo_lists")),
         Err(DeleteTodoListError::NotFound) => Err(AppError::NotFound),
         Err(DeleteTodoListError::InUse(_)) => {
             let todo_list = find_todo_list(&*state.todo_list_repo, &user.id, &id).await?;

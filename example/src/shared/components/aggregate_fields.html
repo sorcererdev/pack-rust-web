@@ -1,0 +1,56 @@
+{# The form controls of the aggregate pages, owned by the routes step (aggregate-routes writes this file once and never changes it), so the pages do not depend on the app's own field.html: {% call field::control("reps", "Reps", "number", form.reps, errors) %}. A component: it never extends the layout. #}
+
+{# The messages under a field, when it has any. #}
+{% macro messages(name, errors) %}
+{% let messages = errors.for_field(name) %}
+{% if !messages.is_empty() %}
+<ul class="errors">
+  {% for message in messages %}<li>{{ message }}</li>{% endfor %}
+</ul>
+{% endif %}
+{% endmacro %}
+
+{# One control of a crud's form, inside its form element: {% call field::control("points", "Reps", "number", form.reps, errors) %}. kind is an <input type>, or "decimal" for a number with a fractional part. #}
+{% macro control(name, label, kind, value, errors) %}
+<al-input label="{{ label }}">
+  <label>{{ label }}
+  {% if kind == "decimal" %}
+  <input name="{{ name }}" type="number" step="any" value="{{ value }}">
+  {% else %}
+  <input name="{{ name }}" type="{{ kind }}" value="{{ value }}">
+  {% endif %}
+  </label>
+  {% call messages(name, errors) %}{% endcall %}
+</al-input>
+{% endmacro %}
+
+{# A checkbox: value is "on" when ticked. #}
+{% macro checkbox(name, label, value, errors) %}
+<al-checkbox label="{{ label }}">
+  <label>{{ label }}
+  {% if value == "on" %}
+  <input name="{{ name }}" type="checkbox" checked>
+  {% else %}
+  <input name="{{ name }}" type="checkbox">
+  {% endif %}
+  </label>
+  {% call messages(name, errors) %}{% endcall %}
+</al-checkbox>
+{% endmacro %}
+
+{# One of the person's rows: choices is a shared::form::Choices, value the chosen one's id. #}
+{% macro select(name, label, value, choices, errors) %}
+<al-select label="{{ label }}">
+  <label>{{ label }}<select name="{{ name }}">
+    <option value="">Choose…</option>
+    {% for choice in choices.all() %}
+    {% if choice.value == value %}
+    <option value="{{ choice.value }}" selected>{{ choice.label }}</option>
+    {% else %}
+    <option value="{{ choice.value }}">{{ choice.label }}</option>
+    {% endif %}
+    {% endfor %}
+  </select></label>
+  {% call messages(name, errors) %}{% endcall %}
+</al-select>
+{% endmacro %}

@@ -2,6 +2,7 @@
 //! sessions, the layout and the pages that belong to no feature.
 
 // spellbook:region modules (from src/shared/*.rs; edit .sorcerer/spellbook/regions.toml, not this block)
+pub mod aggregate_pages;
 pub mod cell;
 pub mod chart;
 pub mod clock;

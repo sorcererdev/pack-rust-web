@@ -1,6 +1,7 @@
 use super::*;
 use crate::features::accounts::domain::user::UserId;
 use crate::features::todos::adapters::sqlite_todo_list_repo::stored_sample;
+use crate::shared::aggregate_pages::testing;
 use crate::shared::test::{self, TestApp};
 
 /// The app signed up as a new person, and that person's id.
@@ -122,30 +123,18 @@ async fn a_write_from_another_site_is_403() {
         "/todo_lists/{}",
         stored_sample(&app.pool, &person).await.unwrap().id()
     );
-    let none: &[(&str, &str)] = &[];
 
     assert_eq!(
-        app.form_from_another_site("POST", "/todo_lists", none)
-            .await
-            .status,
+        testing::from_another_site(&app, "POST", "/todo_lists").await,
+        403
+    );
+    assert_eq!(testing::from_another_site(&app, "DELETE", &here).await, 403);
+    assert_eq!(
+        testing::from_another_site(&app, "POST", &format!("{here}/add_item")).await,
         403
     );
     assert_eq!(
-        app.form_from_another_site("DELETE", &here, none)
-            .await
-            .status,
-        403
-    );
-    assert_eq!(
-        app.form_from_another_site("POST", &format!("{here}/add_item"), none)
-            .await
-            .status,
-        403
-    );
-    assert_eq!(
-        app.form_from_another_site("POST", &format!("{here}/tick"), none)
-            .await
-            .status,
+        testing::from_another_site(&app, "POST", &format!("{here}/tick")).await,
         403
     );
 }
@@ -184,7 +173,7 @@ async fn adding_goes_to_the_new_ones_page() {
 async fn create_with_a_bad_title_is_422() {
     let (app, person) = signed_in().await;
     let bad = " ";
-    let form = test::with_field(a_create_form(&app, &person).await, "title", bad);
+    let form = testing::with_field(a_create_form(&app, &person).await, "title", bad);
 
     let response = app.post_form("/todo_lists", &form).await;
 
@@ -196,7 +185,7 @@ async fn create_with_a_bad_title_is_422() {
 async fn create_with_a_bad_due_on_is_422() {
     let (app, person) = signed_in().await;
     let bad = "27/11/2026";
-    let form = test::with_field(a_create_form(&app, &person).await, "due_on", bad);
+    let form = testing::with_field(a_create_form(&app, &person).await, "due_on", bad);
 
     let response = app.post_form("/todo_lists", &form).await;
 
@@ -208,7 +197,7 @@ async fn create_with_a_bad_due_on_is_422() {
 async fn create_with_a_bad_tag_is_422() {
     let (app, person) = signed_in().await;
     let bad = "nonsense";
-    let form = test::with_field(a_create_form(&app, &person).await, "tag", bad);
+    let form = testing::with_field(a_create_form(&app, &person).await, "tag", bad);
 
     let response = app.post_form("/todo_lists", &form).await;
 
@@ -300,7 +289,7 @@ async fn add_item_with_a_bad_text_is_422() {
         "/todo_lists/{}",
         stored_sample(&app.pool, &person).await.unwrap().id()
     );
-    let form = test::with_field(a_add_item_form(&app, &person).await, "text", bad);
+    let form = testing::with_field(a_add_item_form(&app, &person).await, "text", bad);
 
     let response = app.post_form(&format!("{here}/add_item"), &form).await;
 
@@ -350,7 +339,7 @@ async fn tick_with_a_bad_item_is_422() {
         "/todo_lists/{}",
         stored_sample(&app.pool, &person).await.unwrap().id()
     );
-    let form = test::with_field(a_tick_form(&app, &person).await, "item", bad);
+    let form = testing::with_field(a_tick_form(&app, &person).await, "item", bad);
 
     let response = app.post_form(&format!("{here}/tick"), &form).await;
 

@@ -31,6 +31,8 @@ files = [
   "src/features/tags/adapters/pages/tag_show.rs",
   "src/features/tags/adapters/pages/tag_show.html",
   "src/shared/layout/links/tags.html",
+  "src/shared/aggregate_pages.rs",
+  "src/shared/components/aggregate_fields.html",
 ]
 
 [steps.persistence]

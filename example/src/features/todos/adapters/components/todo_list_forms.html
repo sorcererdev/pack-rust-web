@@ -1,5 +1,5 @@
 {# The forms that change a todo list, one macro per method. The todo list's page (or its layout) calls each where the method acts, giving the id of the part it acts on, and its place in its list, when it takes them: {% call forms::relink() %}{% endcall %}. Each posts to the address of the todo list and the method, and shows its own messages after a refusal. A component: it never extends the layout. #}
-{% import "shared/components/field.html" as field %}
+{% import "shared/components/aggregate_fields.html" as field %}
 
 {% macro add_item() %}
 <form method="post" action="/todo_lists/{{ todo_list.id() }}/add_item">

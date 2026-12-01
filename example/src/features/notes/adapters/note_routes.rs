@@ -35,9 +35,9 @@ use crate::features::notes::usecases::tidy_note::{TidyNoteError, TidyNoteInput, 
 use crate::features::notes::usecases::update_note::{
     UpdateNoteError, UpdateNoteInput, update_note,
 };
+use crate::shared::aggregate_pages;
 use crate::shared::error::AppError;
 use crate::shared::form::{self, FieldErrors};
-use crate::shared::htmx;
 use crate::shared::layout::Layout;
 
 #[cfg(test)]
@@ -256,7 +256,7 @@ async fn save_note(
     let problem = match form.input() {
         Err(errors) => NoteProblem::invalid("update", errors),
         Ok(input) => match update_note(&*state.note_repo, &user.id, &id, input).await {
-            Ok(()) => return Ok(htmx::navigate_to(&format!("/notes/{id}"))),
+            Ok(()) => return Ok(aggregate_pages::navigate_to(&format!("/notes/{id}"))),
             Err(UpdateNoteError::NotFound) => return Err(AppError::NotFound),
             Err(UpdateNoteError::NotYours { field }) => NoteProblem::not_yours("update", field),
             Err(UpdateNoteError::Refused(refused)) => {
@@ -329,7 +329,7 @@ async fn remove_note(
     Path(id): Path<NoteId>,
 ) -> Result<Response, AppError> {
     match delete_note(&*state.note_repo, &user.id, &id).await {
-        Ok(()) => Ok(htmx::navigate_to("/notes")),
+        Ok(()) => Ok(aggregate_pages::navigate_to("/notes")),
         Err(DeleteNoteError::NotFound) => Err(AppError::NotFound),
         Err(DeleteNoteError::InUse(_)) => {
             let note = find_note(&*state.note_repo, &user.id, &id).await?;

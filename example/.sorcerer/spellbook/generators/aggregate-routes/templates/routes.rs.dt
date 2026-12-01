@@ -3,7 +3,9 @@
 
 use axum::Router;
 {= if writes != "read-only" =}
+{= if root.constructor.name or root.edit or methods =}
 use axum::extract::Form;
+{= end =}
 {= end =}
 use axum::extract::Path;
 use axum::extract::State;
@@ -12,13 +14,19 @@ use axum::http::StatusCode;
 {= end =}
 use axum::response::IntoResponse;
 {= if writes != "read-only" =}
+{= if root.constructor.name or methods =}
 use axum::response::Redirect;
+{= end =}
 {= end =}
 use axum::response::Response;
 use axum::routing::get;
 {= if writes != "read-only" =}
+{= if methods =}
 use axum::routing::post;
+{= end =}
+{= if root.constructor.name or root.edit or methods =}
 use serde::Deserialize;
+{= end =}
 {= end =}
 
 use crate::app::AppState;
@@ -51,8 +59,12 @@ use crate::features::{= root_feature =}::usecases::{= m.name =}_{= root_ =}::{{=
 {= end =}
 use crate::shared::error::AppError;
 {= if writes != "read-only" =}
+{= if root.constructor.name or root.edit or methods =}
 use crate::shared::form::{self, FieldErrors};
-use crate::shared::htmx;
+{= end =}
+{= if writes != "read-only" =}
+use crate::shared::aggregate_pages;
+{= end =}
 {= end =}
 use crate::shared::layout::Layout;
 
@@ -262,7 +274,7 @@ impl Create{= Root =}Form {
         let problems = FieldErrors::from_problems([
 {= for p in root.constructor.params =}
 {= if p.role != "owner" or p.name != root.owner =}
-            ("{= p.name =}", {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =}.err()),
+            ("{= p.name =}", {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}aggregate_pages::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}aggregate_pages::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =}.err()),
 {= end =}
 {= end =}
         ]);
@@ -277,7 +289,7 @@ impl Create{= Root =}Form {
         Some(Create{= Root =}Input {
 {= for p in root.constructor.params =}
 {= if p.role != "owner" or p.name != root.owner =}
-            {= p.name =}: {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =}.ok()?,
+            {= p.name =}: {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}aggregate_pages::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}aggregate_pages::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =}.ok()?,
 {= end =}
 {= end =}
         })
@@ -335,7 +347,7 @@ async fn save_{= root_ =}(
         )
         .await
         {
-            Ok(()) => return Ok(htmx::navigate_to(&format!("/{= plural_ =}/{id}"))),
+            Ok(()) => return Ok(aggregate_pages::navigate_to(&format!("/{= plural_ =}/{id}"))),
             Err(Update{= Root =}Error::NotFound) => return Err(AppError::NotFound),
             Err(Update{= Root =}Error::NotYours { field }) => {= Root =}Problem::not_yours("update", field),
 {= if m.error =}
@@ -388,7 +400,7 @@ impl Update{= Root =}Form {
         let problems = FieldErrors::from_problems([
 {= for p in m.params =}
 {= if p.role != "owner" or p.name != root.owner =}
-            ("{= p.name =}", {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =}.err()),
+            ("{= p.name =}", {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}aggregate_pages::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}aggregate_pages::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =}.err()),
 {= end =}
 {= end =}
         ]);
@@ -403,7 +415,7 @@ impl Update{= Root =}Form {
         Some(Update{= Root =}Input {
 {= for p in m.params =}
 {= if p.role != "owner" or p.name != root.owner =}
-            {= p.name =}: {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =}.ok()?,
+            {= p.name =}: {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}aggregate_pages::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}aggregate_pages::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =}.ok()?,
 {= end =}
 {= end =}
         })
@@ -435,7 +447,7 @@ async fn remove_{= root_ =}(
     Path(id): Path<{= Root =}Id>,
 ) -> Result<Response, AppError> {
     match delete_{= root_ =}(&*state.{= root_ =}_repo, &user.id, &id).await {
-        Ok(()) => Ok(htmx::navigate_to("/{= plural_ =}")),
+        Ok(()) => Ok(aggregate_pages::navigate_to("/{= plural_ =}")),
         Err(Delete{= Root =}Error::NotFound) => Err(AppError::NotFound),
         Err(Delete{= Root =}Error::InUse(_)) => {
             let {= root_ =} = find_{= root_ =}(&*state.{= root_ =}_repo, &user.id, &id).await?;
@@ -521,7 +533,7 @@ impl {= m.name|pascal =}{= Root =}Form {
         let problems = FieldErrors::from_problems([
 {= for p in m.params =}
 {= if p.role != "owner" or p.name != root.owner =}
-            ("{= p.name =}", {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =}.err()),
+            ("{= p.name =}", {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}aggregate_pages::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}aggregate_pages::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =}.err()),
 {= end =}
 {= end =}
         ]);
@@ -536,7 +548,7 @@ impl {= m.name|pascal =}{= Root =}Form {
         Some({= m.name|pascal =}{= Root =}Input {
 {= for p in m.params =}
 {= if p.role != "owner" or p.name != root.owner =}
-            {= p.name =}: {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =}.ok()?,
+            {= p.name =}: {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}aggregate_pages::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}aggregate_pages::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =}.ok()?,
 {= end =}
 {= end =}
         })

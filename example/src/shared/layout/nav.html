@@ -2,6 +2,7 @@
   <al-stack direction="row" gap="sm">
     {% if let Some(email) = layout.signed_in_as %}
     <!-- spellbook:region nav (from src/shared/layout/links/*.html; edit .sorcerer/spellbook/regions.toml, not this block) -->
+    {% include "shared/layout/links/exercises.html" %}
     {% include "shared/layout/links/hours-planned.html" %}
     {% include "shared/layout/links/milestones.html" %}
     {% include "shared/layout/links/notes.html" %}

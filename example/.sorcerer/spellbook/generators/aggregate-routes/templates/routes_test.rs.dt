@@ -8,6 +8,9 @@ use crate::features::{= root_feature =}::ports::{= root_ =}_repo::{= Root =}Repo
 {= end =}
 {= end =}
 {= end =}
+{= if writes != "read-only" =}
+use crate::shared::aggregate_pages::testing;
+{= end =}
 use crate::shared::test::{self, TestApp};
 
 /// The app signed up as a new person, and that person's id.
@@ -114,17 +117,16 @@ async fn {= if root.shared =}a_missing_one_is_404{= else =}another_persons_or_a_
 async fn a_write_from_another_site_is_403() {
     let (app, person) = signed_in().await;
     let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id());
-    let none: &[(&str, &str)] = &[];
 
 {= if root.constructor.name =}
-    assert_eq!(app.form_from_another_site("POST", "/{= plural_ =}", none).await.status, 403);
+    assert_eq!(testing::from_another_site(&app, "POST", "/{= plural_ =}").await, 403);
 {= end =}
 {= if root.edit =}
-    assert_eq!(app.form_from_another_site("PUT", &here, none).await.status, 403);
+    assert_eq!(testing::from_another_site(&app, "PUT", &here).await, 403);
 {= end =}
-    assert_eq!(app.form_from_another_site("DELETE", &here, none).await.status, 403);
+    assert_eq!(testing::from_another_site(&app, "DELETE", &here).await, 403);
 {= for m in methods =}
-    assert_eq!(app.form_from_another_site("POST", &format!("{here}/{= m.name =}"), none).await.status, 403);
+    assert_eq!(testing::from_another_site(&app, "POST", &format!("{here}/{= m.name =}")).await, 403);
 {= end =}
 }
 {= if root.constructor.name =}
@@ -162,7 +164,7 @@ async fn adding_goes_to_the_new_ones_page() {
 async fn create_with_a_bad_{= p.name =}_is_422() {
     let (app, person) = signed_in().await;
     let bad = "{= if p.role == "value" =}{= kinds[p.kind].bad =}{= else =}nonsense{= end =}";
-    let form = test::with_field(a_create_form(&app, &person).await, "{= p.name =}", bad);
+    let form = testing::with_field(a_create_form(&app, &person).await, "{= p.name =}", bad);
 
     let response = app.post_form("/{= plural_ =}", &form).await;
 
@@ -183,7 +185,7 @@ async fn create_with_another_persons_{= p.name =}_is_422() {
     let theirs = crate::features::{= p.target_feature =}::adapters::sqlite_{= p.target|snake =}_repo::stored_sample(&app.pool, &stranger)
         .await
         .unwrap();
-    let form = test::with_field(a_create_form(&app, &person).await, "{= p.name =}", &theirs.id().to_string());
+    let form = testing::with_field(a_create_form(&app, &person).await, "{= p.name =}", &theirs.id().to_string());
 
     let response = app.post_form("/{= plural_ =}", &form).await;
 
@@ -272,7 +274,7 @@ async fn update_with_a_bad_{= p.name =}_is_422() {
     let (app, person) = signed_in().await;
     let bad = "{= if p.role == "value" =}{= kinds[p.kind].bad =}{= else =}nonsense{= end =}";
     let stored = stored_sample(&app.pool, &person).await.unwrap();
-    let form = test::with_field(an_update_form(&app, &person).await, "{= p.name =}", bad);
+    let form = testing::with_field(an_update_form(&app, &person).await, "{= p.name =}", bad);
 
     let response = app.htmx_form("PUT", &format!("/{= plural_ =}/{}", stored.id()), &form).await;
 
@@ -294,7 +296,7 @@ async fn update_with_another_persons_{= p.name =}_is_422() {
         .await
         .unwrap();
     let stored = stored_sample(&app.pool, &person).await.unwrap();
-    let form = test::with_field(an_update_form(&app, &person).await, "{= p.name =}", &theirs.id().to_string());
+    let form = testing::with_field(an_update_form(&app, &person).await, "{= p.name =}", &theirs.id().to_string());
 
     let response = app.htmx_form("PUT", &format!("/{= plural_ =}/{}", stored.id()), &form).await;
 
@@ -386,7 +388,7 @@ async fn {= m.name =}_with_a_bad_{= p.name =}_is_422() {
     let (app, person) = signed_in().await;
     let bad = "{= if p.role == "value" =}{= kinds[p.kind].bad =}{= else =}nonsense{= end =}";
     let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id());
-    let form = test::with_field(a_{= m.name =}_form(&app, &person).await, "{= p.name =}", bad);
+    let form = testing::with_field(a_{= m.name =}_form(&app, &person).await, "{= p.name =}", bad);
 
     let response = app.post_form(&format!("{here}/{= m.name =}"), &form).await;
 
@@ -408,7 +410,7 @@ async fn {= m.name =}_with_another_persons_{= p.name =}_is_422() {
         .await
         .unwrap();
     let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id());
-    let form = test::with_field(a_{= m.name =}_form(&app, &person).await, "{= p.name =}", &theirs.id().to_string());
+    let form = testing::with_field(a_{= m.name =}_form(&app, &person).await, "{= p.name =}", &theirs.id().to_string());
 
     let response = app.post_form(&format!("{here}/{= m.name =}"), &form).await;
 

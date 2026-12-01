@@ -112,12 +112,17 @@ at     = "after marker // routes"
 text   = "        .merge(crate::features::{= root_feature =}::adapters::{= root_ =}_routes::routes())"
 unless = { matches = "::{= root_ =}_routes::routes\\(\\)" }
 
-# A method's number field reads into the method's own number type (`reps: u32`).
+# What the pages need from the app, in files this step owns: written once when missing and never
+# changed, so an app made by an older pack (or with its own field.html) builds the pages too.
 [[edits]]
-insert   = "src/shared/form.rs"
-at       = ["before first line matching ^#\\[cfg\\(test\\)\\]", "end of file"]
-template = "form_number.rs.dt"
-unless   = { matches = "^pub fn number<" }
+create    = "src/shared/aggregate_pages.rs"
+template  = "aggregate_pages.rs.dt"
+on_exists = "skip"
+
+[[edits]]
+create    = "src/shared/components/aggregate_fields.html"
+template  = "aggregate_fields.html.dt"
+on_exists = "skip"
 
 [holes.layout]
 guide = "layout"

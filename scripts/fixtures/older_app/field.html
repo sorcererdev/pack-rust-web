@@ -1,0 +1,71 @@
+{# An older app's field.html, whose controls take a leading form_id. #}
+{# One labelled input and its error messages: {% call field::input("email", "Email", "email", form.email, errors) %} #}
+{% macro input(name, label, kind, value, errors) %}
+<al-input label="{{ label }}">
+  <label>{{ label }}<input name="{{ name }}" type="{{ kind }}" value="{{ value }}"></label>
+  {% call messages(name, errors) %}{% endcall %}
+</al-input>
+{% endmacro %}
+
+{# The messages under a field, when it has any. #}
+{% macro messages(name, errors) %}
+{% let messages = errors.for_field(name) %}
+{% if !messages.is_empty() %}
+<ul class="errors">
+  {% for message in messages %}<li>{{ message }}</li>{% endfor %}
+</ul>
+{% endif %}
+{% endmacro %}
+
+{# One control of a crud's form, inside its form element: {% call field::control("points", "Reps", "number", form.reps, errors) %}. kind is an <input type>, or "decimal" for a number with a fractional part. #}
+{% macro control(form_id, name, label, kind, value, errors) %}
+<al-input label="{{ label }}">
+  <label>{{ label }}
+  {% if kind == "decimal" %}
+  <input name="{{ name }}" type="number" step="any" value="{{ value }}">
+  {% else %}
+  <input name="{{ name }}" type="{{ kind }}" value="{{ value }}">
+  {% endif %}
+  </label>
+  {% call messages(name, errors) %}{% endcall %}
+</al-input>
+{% endmacro %}
+
+{# Several lines of text (notes, a description). #}
+{% macro textarea(name, label, value, errors) %}
+<al-textarea label="{{ label }}">
+  <label>{{ label }}<textarea name="{{ name }}">{{ value }}</textarea></label>
+  {% call messages(name, errors) %}{% endcall %}
+</al-textarea>
+{% endmacro %}
+
+{# A checkbox: value is "on" when ticked. #}
+{% macro checkbox(form_id, name, label, value, errors) %}
+<al-checkbox label="{{ label }}">
+  <label>{{ label }}
+  {% if value == "on" %}
+  <input name="{{ name }}" type="checkbox" checked>
+  {% else %}
+  <input name="{{ name }}" type="checkbox">
+  {% endif %}
+  </label>
+  {% call messages(name, errors) %}{% endcall %}
+</al-checkbox>
+{% endmacro %}
+
+{# One of the person's rows: choices is a shared::form::Choices, value the chosen one's id. #}
+{% macro select(form_id, name, label, value, choices, errors) %}
+<al-select label="{{ label }}">
+  <label>{{ label }}<select name="{{ name }}">
+    <option value="">Choose…</option>
+    {% for choice in choices.all() %}
+    {% if choice.value == value %}
+    <option value="{{ choice.value }}" selected>{{ choice.label }}</option>
+    {% else %}
+    <option value="{{ choice.value }}">{{ choice.label }}</option>
+    {% endif %}
+    {% endfor %}
+  </select></label>
+  {% call messages(name, errors) %}{% endcall %}
+</al-select>
+{% endmacro %}
