@@ -2,8 +2,7 @@
 
 ## Unreleased
 
-Storing an aggregate (needs spellbook 0.10.0
-is released):
+Storing an aggregate (needs spellbook 0.10.0):
 
 - New generator `persistence`: `spellbook new persistence --set root=TodoList` writes, from the
   aggregate and the tables approved for it (`spellbook tables TodoList`, or the window's Tables
