@@ -405,6 +405,32 @@ hand-written `TodoList` are in `scripts/expected/todo_list.tables.txt`; `scripts
 checks them with `spellbook tables todos::TodoList`, and each aggregate's record against
 `scripts/expected/<feature>.<root>.record.toml`.
 
+**The sequence.** `.sorcerer/spellbook/sequences/aggregate.toml` lists the steps from a domain
+model to its service layer, for one root: 1. Domain model (`aggregate`, then your Rust),
+2. Persistence (`persistence`) and 3. Use cases (`usecases`). `spellbook steps aggregate --set
+root=TodoList` draws where the root stands:
+
+```text
+Aggregate   todos · TodoList
+
+  ✔ 1  Domain model  todo_list.rs
+  ✔ 2  Persistence   todo_list_repo.rs · todo_list_rows.rs
+  ✔ 3  Use cases     find_todo_list.rs · list_todo_lists.rs
+```
+
+A step is done when its files are there, its holes are filled (persistence's three, each
+`refuse_…` of the use cases) and its check has passed on those files; step 3 also needs every
+method written or left out: a method added to the domain later shows as `tick new` until the
+use cases step runs again (it offers only that one). The checks are `cargo test --lib
+features::<feature>::domain`, `::adapters` and `::usecases`. `spellbook steps aggregate --set
+root=TodoList --check` runs them and keeps the result in the aggregate's record; a later edit to a
+file a step covers shows `files changed since the check`. The editor's "run check" only runs after
+`spellbook trust`, which lists the commands it would run (they come from this pack's sequence
+file); trust keeps a digest of them, so run it again after a command changes.
+`scripts/regenerate.sh` compares the screens in `scripts/expected/todo_list.*.steps.txt`: before
+persistence, at the end, and with `tick`'s use case taken away. This needs spellbook with
+sequences (CI installs the sorcerer revision that has them).
+
 An aggregate's root table carries the owner column (`owner_id`, from the root's `owner: UserId`
 field). The `user-scoped-sql` rule takes `owner_id` as it takes a model's `user_id`; an owner field
 named otherwise gives a column the rule does not know, so rename the column to `owner_id` on the

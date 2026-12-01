@@ -1,0 +1,46 @@
+name    = "Aggregate"
+summary = "From a domain model to pages: storage, use cases, routes"
+over    = "roots"
+input   = "root"
+
+# Step 1: the start `aggregate` writes is finished by hand (owned parts, references, methods). The
+# check runs the tests beside the domain code. Cargo's test filter matches the module path, and the
+# generated tests live in `features::<feature>::domain::<root>_test`, so this runs exactly those.
+[[steps]]
+name      = "Domain model"
+generator = "aggregate"
+done      = { exists = ["{= root_file =}"] }
+check     = ["cargo", "test", "--lib", "features::{= root_feature =}::domain"]
+timeout   = 600
+
+# Step 2: `persistence` writes the port, the migration and both adapters. It is done when the repo
+# port is there and its three holes in the rows file are filled. The check runs the adapter tests
+# (`features::<feature>::adapters::…`), which judge the holes.
+[[steps]]
+name      = "Persistence"
+generator = "persistence"
+done      = { exists = ["src/features/{= root_feature =}/ports/{= root|snake =}_repo.rs", "src/features/{= root_feature =}/adapters/{= root|snake =}_rows.rs"], holes = "none" }
+check     = ["cargo", "test", "--lib", "features::{= root_feature =}::adapters"]
+timeout   = 900
+
+# Step 3: `usecases` writes the service layer: find, list (and create, delete and update when the
+# root allows them) and one command per ticked method. It is done when find and list are there,
+# every method is either written or left out (a method added to the domain later shows as
+# `<method> new`), and each `refuse_…` hole in the tests is filled. The check runs the use case
+# tests, `features::<feature>::usecases::…`.
+[[steps]]
+name      = "Use cases"
+generator = "usecases"
+done      = { exists = ["src/features/{= root_feature =}/usecases/find_{= root|snake =}.rs", "src/features/{= root_feature =}/usecases/list_{= root|plural|snake =}.rs"], holes = "none", picks = "methods" }
+check     = ["cargo", "test", "--lib", "features::{= root_feature =}::usecases"]
+timeout   = 900
+
+# Step 4: `aggregate-routes` writes the plain pages and the routes that call the use cases. It is
+# done when the aggregate's routes file is there and the detail page's layout hole is filled. The
+# check runs its route tests, `features::<feature>::adapters::<root>_routes::…`.
+[[steps]]
+name      = "Routes and pages"
+generator = "aggregate-routes"
+done      = { exists = ["src/features/{= root_feature =}/adapters/{= root|snake =}_routes.rs"], holes = "none" }
+check     = ["cargo", "test", "--lib", "features::{= root_feature =}::adapters::{= root|snake =}_routes"]
+timeout   = 900

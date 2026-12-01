@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **The `aggregate` sequence** (`.sorcerer/spellbook/sequences/aggregate.toml`): step 1 Domain
+  model (`aggregate`) and step 2 Persistence (`persistence`), each with a check that runs its
+  generated tests (`cargo test --lib features::<feature>::domain` and `::adapters`).
+  `spellbook steps aggregate --set root=<Root>` shows where a root stands. Needs a spellbook with
+  sequences (not in 0.10.0); the records now carry `shared`. Step 3, Use cases (`usecases`): done
+  when find and list are written, every method is written or left out (`<method> new` otherwise),
+  the `refuse_…` holes are filled and `cargo test --lib features::<feature>::usecases` passed.
+  Step 4, Routes and pages (`aggregate-routes`): done when `<root>_routes.rs` is written, its
+  layout hole is filled and `cargo test --lib features::<feature>::adapters::<root>_routes`
+  passed.
 - **New generator `aggregate-routes`: an aggregate's plain pages.** The list, new page
   (`POST` then `303`), detail page, edit page (`hx-put`, `200` and `HX-Redirect`), delete
   (`hx-delete`; `409` while in use) and a `POST /<plural>/{id}/<method>` form per method (`303`
@@ -17,7 +27,6 @@
 - `routes-call-usecases` checks every `adapters/*routes.rs`, not only `routes.rs`.
 - `scripts/regenerate.sh` writes the routes of Tag (read-only), TodoList (its items laid out by
   hand) and Note.
-
 - **New generator `usecases`: an aggregate's service layer.** `create_<root>` (from `new`),
   `find_<root>`, `list_<roots>`, `delete_<root>`, `update_<root>` (through `edit`) and one
   `<method>_<root>` per ticked method (find the person's own, call it, save the whole aggregate),
@@ -34,7 +43,7 @@
   more fields is the owner (seven fields: an `allow`, since `self` makes eight arguments only
   without an owner).
 - `scripts/regenerate.sh` stores `Note` and writes the use cases of Tag (read-only), TodoList
-  (`tick` left out, then added) and Note. CI installs sorcerer `s4b` at `9972f45`.
+  (`tick` left out, then added) and Note. CI installs sorcerer `s4b` at `607031e`.
 - The `user-scoped-sql` rule skips the files written for a shared aggregate
   (`except_written_for = "shared"`, read from its record). Shared adapters keep their allow
   comments for now.
