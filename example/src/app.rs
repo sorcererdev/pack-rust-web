@@ -62,6 +62,7 @@ pub fn build(state: AppState, sessions: SessionManagerLayer<SqliteStore>) -> Rou
     Router::new()
         // spellbook:region routes (from src/features/*/mod.rs; edit .sorcerer/spellbook/regions.toml, not this block)
         .merge(crate::features::accounts::adapters::routes::routes())
+        .merge(crate::features::notes::adapters::routes::routes())
         .merge(crate::features::projects::adapters::routes::routes())
         .merge(crate::features::tags::adapters::routes::routes())
         .merge(crate::features::tasks::adapters::routes::routes())

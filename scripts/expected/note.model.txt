@@ -1,0 +1,5 @@
+Root        Note                    src/features/notes/domain/note.rs
+  fields    text: String
+  owner     owner → User
+  refers    list → TodoList   (todos)
+  methods   edit(text)   relink(list)

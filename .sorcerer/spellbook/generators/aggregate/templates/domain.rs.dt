@@ -87,9 +87,36 @@ impl {= Root =} {
             {= end =}
         )
     }
+
+    /// Changes the values a person may edit: every field but the owner. This is the method the
+    /// edit page and `update_{= root|snake =}` call, and it is yours from now on: add the rule
+    /// checks here (make it return a `Result` and refuse what the {= root|words =} may not hold),
+    /// since nothing else stands between a person's input and the stored {= root|words =}.
+    {= for f in fields =}
+    {= if loop.index == "7" =}
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "edit takes every field but the owner, as the struct holds them"
+    )]
+    {= end =}
+    {= end =}
+    pub fn edit(
+        &mut self,
+        {= for f in fields =}
+        {= if f.kind != "user" =}
+        {= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].rust =}{= if f.optional =}>{= end =},
+        {= end =}
+        {= end =}
+    ) {
+        {= for f in fields =}
+        {= if f.kind != "user" =}
+        self.{= f.name =} = {= f.name =};
+        {= end =}
+        {= end =}
+    }
 }
 
-// The methods that change the {= root|words =} go here, one per thing a person can do to it.
+// The other methods that change the {= root|words =} go here, one per thing a person can do to it.
 impl {= Root =} {}
 
 /// The sample {= root|words =}, one every rule accepts: the one the tests start from. Each

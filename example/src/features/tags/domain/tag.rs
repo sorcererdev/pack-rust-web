@@ -42,9 +42,17 @@ impl Tag {
     pub fn new(name: String) -> Tag {
         Tag::from_parts(TagId::new(), name)
     }
+
+    /// Changes the values a person may edit: every field but the owner. This is the method the
+    /// edit page and `update_tag` call, and it is yours from now on: add the rule
+    /// checks here (make it return a `Result` and refuse what the tag may not hold),
+    /// since nothing else stands between a person's input and the stored tag.
+    pub fn edit(&mut self, name: String) {
+        self.name = name;
+    }
 }
 
-// The methods that change the tag go here, one per thing a person can do to it.
+// The other methods that change the tag go here, one per thing a person can do to it.
 impl Tag {}
 
 /// The sample tag, one every rule accepts: the one the tests start from. Each

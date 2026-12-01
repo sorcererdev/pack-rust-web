@@ -188,7 +188,9 @@ the id, the struct with private fields, a getter for each, the unique fields in 
 here: nothing keeps it by itself; once step 6 has made the table, add the unique index with
 `spellbook new migration`, `CREATE UNIQUE INDEX todo_lists_title_per_owner ON todo_lists
 (owner_id, "title")`), `from_parts`,
-`new`, an empty `impl` for the methods that change it, and a `sample()` for tests. `cargo test` is
+`new` (the constructor), `edit` (`pub fn edit(&mut self, <every field but the owner>)`, yours from
+then on: add the rule checks there), an empty `impl` for the other methods that change it, and a
+`sample()` for tests. `cargo test` is
 green on arrival. It writes no repository, migration or page. Add an owned part (a `Vec<Item>`
 and the `Item` type, with its getters and `from_parts`) and a reference to another root (a `tag:
 TagId`) by hand: the starter does not offer `ref`, since a reference needs the other root. Then:
@@ -319,6 +321,13 @@ the code says what you meant. The pack tells spellbook where to look in
   int, a `time::Date` is a date). The `accepts` column lists the other Rust types a kind counts for.
 - **How a type is rebuilt.** Each type has a `from_parts` that builds it from its parts, which the
   generated tests use to check it.
+- **The constructor and the edit method.** `constructor = "new"` names the public associated
+  function that makes a new root (`TodoList::new(owner, title, due_on, tag)`); the use cases step
+  writes `create` from it, and a root without one gets no create. `edit = "edit"` names the
+  `&mut self` method that changes the values a person may edit (`edit(&mut self, title, due_on)`);
+  a root with one gets an update use case and an edit page, one without has no Edit link, and it
+  is not offered as a method of its own. spellbook has no default for either word: they are this
+  pack's. They need a spellbook that reads these two keys (after 0.10.0).
 
 ```sh
 spellbook model                # every aggregate, one per line:  todos · TodoList   src/features/todos/domain/todo_list.rs
@@ -328,7 +337,9 @@ spellbook model src/features/todos/domain/todo_list.rs   # the same, by file; sa
 
 `--json` prints the same as data. In Neovim the code action "what I read in TodoList" shows the
 screen over the file. `scripts/regenerate.sh` checks a hand-written aggregate against its expected
-screen (`scripts/fixtures/todo_list.rs`, `scripts/expected/todo_list.model.txt`).
+screen (`scripts/fixtures/todo_list.rs`, `scripts/expected/todo_list.model.txt`), and a note that
+points at a list its owner also has (`scripts/fixtures/note.rs`, `scripts/expected/note.model.txt`):
+an owned reference, with `new`, `edit` and `relink`, which can refuse.
 
 **How an aggregate is stored.** `model.toml`'s `[tables]` section holds the conventions the
 persistence step lays tables out by: a type's table is its snake_case plural (`Set` is `sets`), a

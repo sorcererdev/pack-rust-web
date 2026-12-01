@@ -61,7 +61,32 @@
   ],
   "file": "src/features/todo_lists/domain/todo_list.rs",
   "id": "TodoListId",
-  "methods": [],
+  "methods": [
+    {
+      "error": "",
+      "name": "edit",
+      "params": [
+        {
+          "address": "TodoList.edit(title)",
+          "core": "String",
+          "kind": "text",
+          "name": "title",
+          "role": "value",
+          "type": "String"
+        },
+        {
+          "address": "TodoList.edit(due_on)",
+          "core": "Date",
+          "kind": "date",
+          "name": "due_on",
+          "role": "value",
+          "type": "Option<time::Date>"
+        }
+      ],
+      "receiver": "changes",
+      "returns": ""
+    }
+  ],
   "name": "TodoList",
   "owner": "owner",
   "owns": [],

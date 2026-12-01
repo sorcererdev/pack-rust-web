@@ -45,6 +45,12 @@ check_model_fixture() {
   spellbook model todos::TodoList | diff - "$pack/scripts/expected/todo_list.model.txt"
 }
 
+# The note fixture's screen (scripts/expected/note.model.txt): the owned reference and the methods
+# the use cases step will offer (`relink`; `edit` is the convention's own).
+check_note_fixture() {
+  spellbook model notes::Note | diff - "$pack/scripts/expected/note.model.txt"
+}
+
 # The same fixture's tables, as step 8 approved them (the record's changes, current): the screen is
 # scripts/expected/todo_list.tables.txt.
 check_tables_fixture() {
@@ -162,6 +168,13 @@ generate persistence --set root=todos::TodoList \
   --set timestamp=20261127000500
 fix_record_times
 
+# Step 9: a note, finished by hand (scripts/fixtures/note.rs), which points at a todo list that
+# the same person owns: an owned reference. It has `new`, `edit` and a method that can refuse. It
+# is not stored yet.
+generate feature --set feature=notes
+cp "$pack/scripts/fixtures/note.rs" src/features/notes/domain/note.rs
+step spellbook sync
+
 if [ "$mode" = "--raw" ]; then
   replace_example
   echo "example/ generated with its holes open (--raw)"
@@ -186,6 +199,7 @@ step spellbook sync --check
 step cargo fmt --check
 check_aggregate_starter
 check_model_fixture
+check_note_fixture
 check_tables_fixture
 check_records
 replace_example

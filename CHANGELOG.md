@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **`model.toml` names the constructor and the edit method** (`constructor = "new"`, `edit =
+  "edit"`), which the use cases step will read. The `aggregate` starter writes `pub fn edit(&mut
+  self, <every field but the owner>)` beside `new`, with a test. Needs a spellbook that reads the
+  two keys (after 0.10.0); until it is released, CI installs the sorcerer revision that has them.
+  `scripts/regenerate.sh` also checks a hand-written `Note` (an owned reference to a todo list).
+
 **Breaking for apps made with the old `crud`: crud is plain pages now.** An app generated
 before this keeps its inline-row crud and still builds; running the new `crud` for another model
 in the same feature, or `add-field` and `embed-form` on an old crud's files, expects the new

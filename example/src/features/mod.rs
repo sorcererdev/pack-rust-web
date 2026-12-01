@@ -2,6 +2,7 @@
 
 // spellbook:region folders (from src/features/*/mod.rs; edit .sorcerer/spellbook/regions.toml, not this block)
 pub mod accounts;
+pub mod notes;
 pub mod projects;
 pub mod tags;
 pub mod tasks;
