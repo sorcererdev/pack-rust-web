@@ -77,7 +77,7 @@ async fn tag_options(state: &AppState, user: &CurrentUser) -> Result<TagOptions,
     Ok(TagOptions {})
 }
 
-/// The options of a `<select>` over `rows`, each shown by its id.
+/// The options of a `<select>` over `rows`: each sends its id and shows its label.
 #[allow(
     dead_code,
     reason = "a root whose forms name no other root has no select"
@@ -85,8 +85,9 @@ async fn tag_options(state: &AppState, user: &CurrentUser) -> Result<TagOptions,
 fn choices<T, Id: std::fmt::Display>(
     rows: Vec<T>,
     id: impl Fn(&T) -> Id,
+    label: impl Fn(&T) -> String,
 ) -> crate::shared::form::Choices {
-    crate::shared::form::Choices::new(rows.iter().map(|row| (id(row), id(row).to_string())))
+    crate::shared::form::Choices::new(rows.iter().map(|row| (id(row), label(row))))
 }
 
 impl From<FindTagError> for AppError {

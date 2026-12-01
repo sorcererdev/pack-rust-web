@@ -9,6 +9,9 @@
   handlers call only use cases. Another person's id or a missing one is `404`; a cross-site write
   is `403`; a read-only shared root gets the list and its page only. The detail page's nested
   layout is its one hole, with `guidance/layout.md`. The route tests cover each of these.
+  A `<select>` shows each row by its label, and a refusal shows as a sentence from the error
+  variant's name (`SameList` is "Same list."), so the domain needs no `Display`.
+- `usecases`' `list_<plural>` gains `label`: a row's first text field, or its id.
 - `tables.toml`'s kinds gain `typed`, a text the form field accepts (what a route test sends).
   `shared/form.rs` gains `number::<T>` (a method's own number type), added when it is missing.
 - `routes-call-usecases` checks every `adapters/*routes.rs`, not only `routes.rs`.

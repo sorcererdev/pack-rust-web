@@ -109,11 +109,12 @@ async fn todo_list_options(
             crate::features::tags::usecases::list_tags::list_tags(&*state.tag_repo, &user.id)
                 .await?,
             |row| row.id(),
+            crate::features::tags::usecases::list_tags::label,
         ),
     })
 }
 
-/// The options of a `<select>` over `rows`, each shown by its id.
+/// The options of a `<select>` over `rows`: each sends its id and shows its label.
 #[allow(
     dead_code,
     reason = "a root whose forms name no other root has no select"
@@ -121,8 +122,9 @@ async fn todo_list_options(
 fn choices<T, Id: std::fmt::Display>(
     rows: Vec<T>,
     id: impl Fn(&T) -> Id,
+    label: impl Fn(&T) -> String,
 ) -> crate::shared::form::Choices {
-    crate::shared::form::Choices::new(rows.iter().map(|row| (id(row), id(row).to_string())))
+    crate::shared::form::Choices::new(rows.iter().map(|row| (id(row), label(row))))
 }
 
 /// `GET /todo_lists/new`: the blank form that adds a todo list; Cancel goes back to the list.
@@ -240,7 +242,7 @@ async fn send_add_item(
                 TodoListProblem::not_yours("add_item", field)
             }
             Err(AddItemTodoListError::Refused(refused)) => {
-                TodoListProblem::refused("add_item", &refused)
+                TodoListProblem::refused("add_item", add_item_refusal_text(&refused))
             }
             Err(AddItemTodoListError::Repo(error)) => return Err(error.into()),
         },
@@ -248,6 +250,15 @@ async fn send_add_item(
     let todo_list = find_todo_list(&*state.todo_list_repo, &user.id, &id).await?;
     let page = todo_list_page(&state, &user, layout, todo_list, Some(problem)).await?;
     Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
+}
+
+/// What the todo list said when it refused, as a sentence the page shows by the form.
+fn add_item_refusal_text(error: &TodoListError) -> String {
+    match error {
+        TodoListError::EmptyItem => "Empty item.",
+        TodoListError::NoSuchItem => "No such item.",
+    }
+    .to_string()
 }
 
 /// The `add_item` form as the browser sends it: every field as text.
@@ -285,13 +296,24 @@ async fn send_tick(
             Ok(()) => return Ok(Redirect::to(&format!("/todo_lists/{id}")).into_response()),
             Err(TickTodoListError::NotFound) => return Err(AppError::NotFound),
             Err(TickTodoListError::NotYours { field }) => TodoListProblem::not_yours("tick", field),
-            Err(TickTodoListError::Refused(refused)) => TodoListProblem::refused("tick", &refused),
+            Err(TickTodoListError::Refused(refused)) => {
+                TodoListProblem::refused("tick", tick_refusal_text(&refused))
+            }
             Err(TickTodoListError::Repo(error)) => return Err(error.into()),
         },
     };
     let todo_list = find_todo_list(&*state.todo_list_repo, &user.id, &id).await?;
     let page = todo_list_page(&state, &user, layout, todo_list, Some(problem)).await?;
     Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
+}
+
+/// What the todo list said when it refused, as a sentence the page shows by the form.
+fn tick_refusal_text(error: &TodoListError) -> String {
+    match error {
+        TodoListError::EmptyItem => "Empty item.",
+        TodoListError::NoSuchItem => "No such item.",
+    }
+    .to_string()
 }
 
 /// The `tick` form as the browser sends it: every field as text.

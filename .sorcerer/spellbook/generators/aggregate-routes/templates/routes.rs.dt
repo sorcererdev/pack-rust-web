@@ -136,7 +136,7 @@ async fn {= root_ =}_options(state: &AppState, user: &CurrentUser) -> Result<{= 
 {= if root.constructor.name =}
 {= for p in root.constructor.params =}
 {= if p.role == "reference" and not p.target_part =}
-        create_{= p.name =}: choices(crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id()),
+        create_{= p.name =}: choices(crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id(), crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::label),
 {= end =}
 {= end =}
 {= end =}
@@ -144,7 +144,7 @@ async fn {= root_ =}_options(state: &AppState, user: &CurrentUser) -> Result<{= 
 {= if m.edit =}
 {= for p in m.params =}
 {= if p.role == "reference" and not p.target_part =}
-        update_{= p.name =}: choices(crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id()),
+        update_{= p.name =}: choices(crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id(), crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::label),
 {= end =}
 {= end =}
 {= end =}
@@ -152,7 +152,7 @@ async fn {= root_ =}_options(state: &AppState, user: &CurrentUser) -> Result<{= 
 {= for m in methods =}
 {= for p in m.params =}
 {= if p.role == "reference" and not p.target_part =}
-        {= m.name =}_{= p.name =}: choices(crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id()),
+        {= m.name =}_{= p.name =}: choices(crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id(), crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::label),
 {= end =}
 {= end =}
 {= end =}
@@ -160,10 +160,14 @@ async fn {= root_ =}_options(state: &AppState, user: &CurrentUser) -> Result<{= 
     })
 }
 
-/// The options of a `<select>` over `rows`, each shown by its id.
+/// The options of a `<select>` over `rows`: each sends its id and shows its label.
 #[allow(dead_code, reason = "a root whose forms name no other root has no select")]
-fn choices<T, Id: std::fmt::Display>(rows: Vec<T>, id: impl Fn(&T) -> Id) -> crate::shared::form::Choices {
-    crate::shared::form::Choices::new(rows.iter().map(|row| (id(row), id(row).to_string())))
+fn choices<T, Id: std::fmt::Display>(
+    rows: Vec<T>,
+    id: impl Fn(&T) -> Id,
+    label: impl Fn(&T) -> String,
+) -> crate::shared::form::Choices {
+    crate::shared::form::Choices::new(rows.iter().map(|row| (id(row), label(row))))
 }
 {= if writes != "read-only" =}
 {= if root.constructor.name =}
@@ -210,7 +214,7 @@ async fn add_{= root_ =}(
             Ok(id) => return Ok(Redirect::to(&format!("/{= plural_ =}/{id}")).into_response()),
             Err(Create{= Root =}Error::NotYours { field }) => {= Root =}Problem::not_yours("create", field),
 {= if root.constructor.error =}
-            Err(Create{= Root =}Error::Refused(refused)) => {= Root =}Problem::refused("create", &refused),
+            Err(Create{= Root =}Error::Refused(refused)) => {= Root =}Problem::refused("create", create_refusal_text(&refused)),
 {= end =}
             Err(Create{= Root =}Error::Repo(error)) => return Err(error.into()),
         },
@@ -224,6 +228,22 @@ async fn add_{= root_ =}(
     };
     Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
 }
+{= if root.constructor.error =}
+
+/// What the {= root_words =} said when it refused, as a sentence the page shows by the form.
+fn create_refusal_text(error: &{= root.constructor.error =}) -> String {
+{= if root.constructor.error_variants =}
+    match error {
+{= for v in root.constructor.error_variants =}
+        {= root.constructor.error =}::{= v.name =}{= if v.has_data =} {{ .. }}{= end =} => "{= v.name|sentence =}.",
+{= end =}
+    }
+    .to_string()
+{= else =}
+    format!("{error:?}")
+{= end =}
+}
+{= end =}
 
 /// The new page's form as the browser sends it: every field as text.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -330,7 +350,7 @@ async fn save_{= root_ =}(
             Err(Update{= Root =}Error::NotFound) => return Err(AppError::NotFound),
             Err(Update{= Root =}Error::NotYours { field }) => {= Root =}Problem::not_yours("update", field),
 {= if m.error =}
-            Err(Update{= Root =}Error::Refused(refused)) => {= Root =}Problem::refused("update", &refused),
+            Err(Update{= Root =}Error::Refused(refused)) => {= Root =}Problem::refused("update", update_refusal_text(&refused)),
 {= end =}
             Err(Update{= Root =}Error::Repo(error)) => return Err(error.into()),
         },
@@ -345,6 +365,22 @@ async fn save_{= root_ =}(
     };
     Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
 }
+{= if m.error =}
+
+/// What the {= root_words =} said when it refused, as a sentence the page shows by the form.
+fn update_refusal_text(error: &{= m.error =}) -> String {
+{= if m.error_variants =}
+    match error {
+{= for v in m.error_variants =}
+        {= m.error =}::{= v.name =}{= if v.has_data =} {{ .. }}{= end =} => "{= v.name|sentence =}.",
+{= end =}
+    }
+    .to_string()
+{= else =}
+    format!("{error:?}")
+{= end =}
+}
+{= end =}
 
 /// The edit page's form as the browser sends it: every field as text.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -466,7 +502,7 @@ async fn send_{= m.name =}(
             Err({= m.name|pascal =}{= Root =}Error::NotFound) => return Err(AppError::NotFound),
             Err({= m.name|pascal =}{= Root =}Error::NotYours { field }) => {= Root =}Problem::not_yours("{= m.name =}", field),
 {= if m.error =}
-            Err({= m.name|pascal =}{= Root =}Error::Refused(refused)) => {= Root =}Problem::refused("{= m.name =}", &refused),
+            Err({= m.name|pascal =}{= Root =}Error::Refused(refused)) => {= Root =}Problem::refused("{= m.name =}", {= m.name =}_refusal_text(&refused)),
 {= end =}
             Err({= m.name|pascal =}{= Root =}Error::Repo(error)) => return Err(error.into()),
         },
@@ -475,6 +511,22 @@ async fn send_{= m.name =}(
     let page = {= root_ =}_page(&state, &user, layout, {= root_ =}, Some(problem)).await?;
     Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
 }
+{= if m.error =}
+
+/// What the {= root_words =} said when it refused, as a sentence the page shows by the form.
+fn {= m.name =}_refusal_text(error: &{= m.error =}) -> String {
+{= if m.error_variants =}
+    match error {
+{= for v in m.error_variants =}
+        {= m.error =}::{= v.name =}{= if v.has_data =} {{ .. }}{= end =} => "{= v.name|sentence =}.",
+{= end =}
+    }
+    .to_string()
+{= else =}
+    format!("{error:?}")
+{= end =}
+}
+{= end =}
 
 /// The `{= m.name =}` form as the browser sends it: every field as text.
 #[derive(Debug, Clone, Default, Deserialize)]

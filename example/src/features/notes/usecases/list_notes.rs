@@ -10,6 +10,17 @@ pub async fn list_notes(note_repo: &dyn NoteRepo, user: &UserId) -> Result<Vec<N
     note_repo.list(user).await
 }
 
+/// How a person tells one note from another in a list or a `<select>`: its first text
+/// field, or its id when it has none.
+///
+/// Example: a tag named `Home` is labelled `Home`; a note with no text is labelled by its id.
+pub fn label(note: &Note) -> String {
+    std::iter::empty::<String>()
+        .chain(std::iter::once(note.text().to_string()))
+        .next()
+        .unwrap_or_else(|| note.id().to_string())
+}
+
 #[cfg(test)]
 #[path = "list_notes_test.rs"]
 mod tests;

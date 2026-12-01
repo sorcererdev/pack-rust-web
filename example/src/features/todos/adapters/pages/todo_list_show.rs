@@ -76,13 +76,13 @@ impl TodoListProblem {
         TodoListProblem::invalid(form, errors)
     }
 
-    /// The todo list refused: its error, as it names itself.
+    /// The todo list refused, and `refused` says why in a sentence.
     ///
-    /// Example: `refused("relink", &NoteError::SameList)` shows `SameList` by the relink form.
-    pub fn refused(form: &'static str, refused: &impl std::fmt::Debug) -> TodoListProblem {
+    /// Example: `refused("relink", "Same list.".to_string())` shows `Same list.` by the relink form.
+    pub fn refused(form: &'static str, refused: String) -> TodoListProblem {
         TodoListProblem {
             form,
-            refused: format!("{refused:?}"),
+            refused,
             ..TodoListProblem::default()
         }
     }

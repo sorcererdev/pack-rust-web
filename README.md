@@ -383,7 +383,8 @@ constructor and Edit an edit method; a read-only shared root has the list and it
 method's form is a macro in `components/<root>_forms.html`. The page's one hole, `layout`, lays
 out the parts under their parent and calls each form beside what it acts on (the guide is beside
 the generator); a root with no parts has none. A `<select>` lists the rows of the root a
-reference points at, shown by id for now.
+reference points at, each shown by its label (`list_<plural>::label`: its first text field, or
+its id). A refusal shows as a sentence made from the error's variant (`SameList` is "Same list.").
 
 `--json` prints the same as data. In Neovim the code action "what I read in TodoList" shows the
 screen over the file. `scripts/regenerate.sh` checks a hand-written aggregate against its expected

@@ -110,6 +110,7 @@ async fn note_options(state: &AppState, user: &CurrentUser) -> Result<NoteOption
             )
             .await?,
             |row| row.id(),
+            crate::features::todos::usecases::list_todo_lists::label,
         ),
         relink_list: choices(
             crate::features::todos::usecases::list_todo_lists::list_todo_lists(
@@ -118,11 +119,12 @@ async fn note_options(state: &AppState, user: &CurrentUser) -> Result<NoteOption
             )
             .await?,
             |row| row.id(),
+            crate::features::todos::usecases::list_todo_lists::label,
         ),
     })
 }
 
-/// The options of a `<select>` over `rows`, each shown by its id.
+/// The options of a `<select>` over `rows`: each sends its id and shows its label.
 #[allow(
     dead_code,
     reason = "a root whose forms name no other root has no select"
@@ -130,8 +132,9 @@ async fn note_options(state: &AppState, user: &CurrentUser) -> Result<NoteOption
 fn choices<T, Id: std::fmt::Display>(
     rows: Vec<T>,
     id: impl Fn(&T) -> Id,
+    label: impl Fn(&T) -> String,
 ) -> crate::shared::form::Choices {
-    crate::shared::form::Choices::new(rows.iter().map(|row| (id(row), id(row).to_string())))
+    crate::shared::form::Choices::new(rows.iter().map(|row| (id(row), label(row))))
 }
 
 /// `GET /notes/new`: the blank form that adds a note; Cancel goes back to the list.
@@ -329,13 +332,23 @@ async fn send_relink(
             Ok(()) => return Ok(Redirect::to(&format!("/notes/{id}")).into_response()),
             Err(RelinkNoteError::NotFound) => return Err(AppError::NotFound),
             Err(RelinkNoteError::NotYours { field }) => NoteProblem::not_yours("relink", field),
-            Err(RelinkNoteError::Refused(refused)) => NoteProblem::refused("relink", &refused),
+            Err(RelinkNoteError::Refused(refused)) => {
+                NoteProblem::refused("relink", relink_refusal_text(&refused))
+            }
             Err(RelinkNoteError::Repo(error)) => return Err(error.into()),
         },
     };
     let note = find_note(&*state.note_repo, &user.id, &id).await?;
     let page = note_page(&state, &user, layout, note, Some(problem)).await?;
     Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
+}
+
+/// What the note said when it refused, as a sentence the page shows by the form.
+fn relink_refusal_text(error: &NoteError) -> String {
+    match error {
+        NoteError::SameList => "Same list.",
+    }
+    .to_string()
 }
 
 /// The `relink` form as the browser sends it: every field as text.

@@ -10,6 +10,17 @@ pub async fn list_tags(tag_repo: &dyn TagRepo, _user: &UserId) -> Result<Vec<Tag
     tag_repo.list().await
 }
 
+/// How a person tells one tag from another in a list or a `<select>`: its first text
+/// field, or its id when it has none.
+///
+/// Example: a tag named `Home` is labelled `Home`; a tag with no text is labelled by its id.
+pub fn label(tag: &Tag) -> String {
+    std::iter::empty::<String>()
+        .chain(std::iter::once(tag.name().to_string()))
+        .next()
+        .unwrap_or_else(|| tag.id().to_string())
+}
+
 #[cfg(test)]
 #[path = "list_tags_test.rs"]
 mod tests;

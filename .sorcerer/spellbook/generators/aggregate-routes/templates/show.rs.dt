@@ -104,13 +104,13 @@ impl {= Root =}Problem {
         {= Root =}Problem::invalid(form, errors)
     }
 
-    /// The {= root_words =} refused: its error, as it names itself.
+    /// The {= root_words =} refused, and `refused` says why in a sentence.
     ///
-    /// Example: `refused("relink", &NoteError::SameList)` shows `SameList` by the relink form.
-    pub fn refused(form: &'static str, refused: &impl std::fmt::Debug) -> {= Root =}Problem {
+    /// Example: `refused("relink", "Same list.".to_string())` shows `Same list.` by the relink form.
+    pub fn refused(form: &'static str, refused: String) -> {= Root =}Problem {
         {= Root =}Problem {
             form,
-            refused: format!("{refused:?}"),
+            refused,
             ..{= Root =}Problem::default()
         }
     }
