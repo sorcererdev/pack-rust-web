@@ -24,7 +24,7 @@ jobs:
         # model.toml's `constructor` and `edit`, picks, `each`, `when_input`, `asked_when`, remembered
         # choices, holes named after an `each` item, `target_part` and `except_written_for`) until it
         # is released: then return to a released version.
-        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 607031e sorcerer-spellbook
+        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 59b4431 sorcerer-spellbook
       - name: Regenerate and check example/
         run: scripts/regenerate.sh
       - name: The committed example/ is up to date

@@ -36,7 +36,7 @@
   more fields is the owner (seven fields: an `allow`, since `self` makes eight arguments only
   without an owner).
 - `scripts/regenerate.sh` stores `Note` and writes the use cases of Tag (read-only), TodoList
-  (`tick` left out, then added) and Note. CI installs sorcerer `s4b` at `607031e`.
+  (`tick` left out, then added) and Note. CI installs sorcerer `s4b` at `59b4431`.
 - The `user-scoped-sql` rule skips the files written for a shared aggregate
   (`except_written_for = "shared"`, read from its record). Shared adapters keep their allow
   comments for now.

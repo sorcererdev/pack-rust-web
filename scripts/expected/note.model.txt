@@ -3,7 +3,7 @@ Root        Note                    src/features/notes/domain/note.rs
   owner     owner → User
   constructor new(owner, text, list)
   refers    list → TodoList   (todos · one person's)
-  methods   edit(text) · refuses SameList, TooLong · edit
+  methods   edit(text) · refuses SameList, TooLong · used by update
             clear()
             tidy(shout, suffix) · refuses SameList, TooLong
             relink(list) · refuses SameList, TooLong
