@@ -55,13 +55,13 @@ tests. Fill the one hole (the home page's tagline) and commit. `spellbook check`
 **1. Projects: a whole resource from its fields.**
 
 ```sh
-spellbook new crud --set feature=projects --set model=project \
+spellbook new crud --set feature=projects --set model=project --set plural=projects \
                    --set fields="name:text:unique,notes:text?"
 ```
 
 `feature` takes a new name: `crud` makes the `projects` feature first, so there is no separate
-`spellbook new feature` step (it is still there for a feature you want empty). `plural` follows the
-model (`projects`); give it for a plural that is not the model and an `s`.
+`spellbook new feature` step (it is still there for a feature you want empty). `plural` is always
+given (`projects`): the form leaves it empty, since only you know the right plural.
 
 That lands the domain type and its rules, the repository port and its SQLite adapter, the
 migration, the use cases (list a page at a time, create, update, delete, find one to edit, the form's
@@ -85,7 +85,7 @@ change it once.
 
 ```sh
 spellbook new feature --set feature=tasks
-spellbook new crud    --set feature=tasks --set model=task \
+spellbook new crud    --set feature=tasks --set model=task --set plural=tasks \
                       --set fields="project:ref:projects,title:text,due_on:date,hours:float"
 ```
 

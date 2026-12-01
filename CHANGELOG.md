@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **`plural` no longer follows the model** in `crud` and `model`: the form leaves it empty and you
+  type it (`--set plural=…` on the command line). A guessed plural typed over while you wrote the
+  model was more trouble than it saved.
+
 Storing an aggregate (needs spellbook 0.10.0):
 
 - New generator `persistence`: `spellbook new persistence --set root=TodoList` writes, from the
