@@ -18,9 +18,12 @@ pub trait TagRepo: Send + Sync {
     async fn list(&self) -> Result<Vec<Tag>, RepoError>;
 
     /// Keeps the tag as it is now: a new one is added, a stored one is replaced
-    /// whole, its parts included. Nothing is kept when any part fails.
+    /// whole, its parts included. Nothing is kept when any part fails: `RepoError::Conflict`
+    /// naming `id` when a part with its own id is still in another tag (save the one
+    /// it leaves first).
     async fn save(&self, tag: &Tag) -> Result<(), RepoError>;
 
-    /// Removes the tag with this id and all its parts; `false` when there was none.
+    /// Removes the tag with this id and all its parts; `false` when there was none,
+    /// and `RepoError::InUse` while another aggregate's rows point at it.
     async fn delete(&self, id: &TagId) -> Result<bool, RepoError>;
 }

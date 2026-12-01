@@ -14,7 +14,7 @@ crate::id_newtype!(RowId);
 /// A row of `tags`: one Tag.
 #[derive(Debug, Clone, PartialEq, sqlx::FromRow)]
 pub struct TagRow {
-    pub id: TagId,
+    pub tag_key: TagId,
     pub name: String,
 }
 
@@ -31,7 +31,7 @@ pub struct TagRows {
 pub fn to_rows(tag: &Tag) -> TagRows {
     TagRows {
         tags: TagRow {
-            id: tag.id(),
+            tag_key: tag.id(),
             name: tag.name().to_owned(),
         },
     }
@@ -42,7 +42,7 @@ pub fn to_rows(tag: &Tag) -> TagRows {
 /// 0, 1, 2, … is `RepoError::Corrupt`, naming the table and the row.
 pub fn from_rows(rows: TagRows) -> Result<Tag, RepoError> {
     let row = rows.tags;
-    Ok(Tag::from_parts(row.id, row.name))
+    Ok(Tag::from_parts(row.tag_key, row.name))
 }
 
 /// A list index as the position column keeps it, for `to_rows` and for the order `from_rows`
@@ -71,6 +71,16 @@ pub fn full_sample() -> Tag {
 pub fn with_last_items_removed(tag: &Tag) -> Result<Tag, RepoError> {
     let rows = to_rows(tag);
     from_rows(TagRows { tags: rows.tags })
+}
+
+/// The same tag under a fresh id: its parts' rows move with it, and a part with an id
+/// of its own keeps that id. For the tests that one part cannot be in two tags.
+#[cfg(test)]
+pub fn copy_with_a_new_id(tag: &Tag) -> Result<Tag, RepoError> {
+    let mut rows = to_rows(tag);
+    let id = TagId::new();
+    rows.tags.tag_key = id;
+    from_rows(rows)
 }
 
 #[cfg(test)]

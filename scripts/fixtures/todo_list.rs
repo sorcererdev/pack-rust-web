@@ -18,7 +18,7 @@ pub struct TodoList {
 }
 
 /// One thing to do on a list, with an id of its own so a person can tick it off by id. It may
-/// have an estimate, kept in the item's own row, and steps, which have no id of their own.
+/// have an estimate, a blocker, labels (plain text) and steps, which have no id of their own.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Item {
     id: ItemId,
@@ -26,6 +26,7 @@ pub struct Item {
     done: bool,
     estimate: Option<Estimate>,
     blocker: Option<Blocker>,
+    labels: Vec<String>,
     steps: Vec<Step>,
 }
 
@@ -113,6 +114,7 @@ impl TodoList {
             done: false,
             estimate: None,
             blocker: None,
+            labels: Vec::new(),
             steps: Vec::new(),
         });
         Ok(())
@@ -151,6 +153,10 @@ impl Item {
         self.blocker
     }
 
+    pub fn labels(&self) -> &[String] {
+        &self.labels
+    }
+
     pub fn steps(&self) -> &[Step] {
         &self.steps
     }
@@ -161,6 +167,7 @@ impl Item {
         done: bool,
         estimate: Option<Estimate>,
         blocker: Option<Blocker>,
+        labels: Vec<String>,
         steps: Vec<Step>,
     ) -> Item {
         Item {
@@ -169,6 +176,7 @@ impl Item {
             done,
             estimate,
             blocker,
+            labels,
             steps,
         }
     }

@@ -10,7 +10,7 @@ use crate::features::tags::adapters::tag_rows::*;
 use crate::features::tags::domain::tag::Tag;
 use crate::features::tags::domain::tag::TagId;
 use crate::features::tags::ports::tag_repo::TagRepo;
-use crate::shared::repo::RepoError;
+use crate::shared::repo::{RepoError, refused_delete};
 
 pub struct SqliteTagRepo {
     pool: SqlitePool,
@@ -68,9 +68,13 @@ impl TagRepo for SqliteTagRepo {
         // The parts' rows go with it (ON DELETE CASCADE).
         // spellbook:allow user-scoped-sql — Tag is shared: every person reads it
         let statement = r#"
-            DELETE FROM tags
-            WHERE "id" = ?"#;
-        let done = sqlx::query(statement).bind(id).execute(&self.pool).await?;
+            DELETE FROM "tags"
+            WHERE "tag_key" = ?"#;
+        let done = sqlx::query(statement)
+            .bind(id)
+            .execute(&self.pool)
+            .await
+            .map_err(refused_delete)?;
         Ok(done.rows_affected() == 1)
     }
 }
@@ -78,12 +82,12 @@ impl TagRepo for SqliteTagRepo {
 /// Adds the root's row, or writes it over the stored one with the same id.
 async fn write_tags_row(connection: &mut SqliteConnection, row: &TagRow) -> Result<(), RepoError> {
     let statement = r#"
-        INSERT INTO tags ("id", "name")
+        INSERT INTO "tags" ("tag_key", "name")
         VALUES (?, ?)
-        ON CONFLICT ("id") DO UPDATE SET
-            "id" = excluded."id", "name" = excluded."name""#;
+        ON CONFLICT ("tag_key") DO UPDATE SET
+            "tag_key" = excluded."tag_key", "name" = excluded."name""#;
     sqlx::query(statement)
-        .bind(row.id)
+        .bind(row.tag_key)
         .bind(&row.name)
         .execute(connection)
         .await?;
@@ -94,8 +98,8 @@ async fn write_tags_row(connection: &mut SqliteConnection, row: &TagRow) -> Resu
 async fn read_tags_ids(pool: &SqlitePool) -> Result<Vec<TagId>, RepoError> {
     // spellbook:allow user-scoped-sql — Tag is shared: every person reads it
     let statement = r#"
-        SELECT "id" FROM tags
-        ORDER BY "id" DESC"#;
+        SELECT "tag_key" FROM "tags"
+        ORDER BY "tag_key" DESC"#;
     Ok(sqlx::query_scalar::<_, TagId>(statement)
         .fetch_all(pool)
         .await?)
@@ -108,9 +112,9 @@ async fn read_tags_row(
 ) -> Result<Option<TagRow>, RepoError> {
     // spellbook:allow user-scoped-sql — Tag is shared: every person reads it
     let statement = r#"
-        SELECT "id", "name"
-        FROM tags
-        WHERE "id" = ?"#;
+        SELECT "tag_key", "name"
+        FROM "tags"
+        WHERE "tag_key" = ?"#;
     Ok(sqlx::query_as::<_, TagRow>(statement)
         .bind(id)
         .fetch_optional(connection)

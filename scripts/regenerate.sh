@@ -147,17 +147,19 @@ generate aggregate --set root=todo_list --set fields="title:text:unique,owner:us
 # Step 7: a shared aggregate (no owner: every person reads the same tags) and how it is stored.
 # Each SQL statement of its adapter carries the allow comment for user-scoped-sql.
 generate aggregate --set root=tag --set fields="name:text:unique"
-generate persistence --set root=Tag --set timestamp=20261127000400
+# Its key column is renamed (tag_key), so every table that points at a tag must name that column.
+generate persistence --set root=Tag --set tables="Tag#id=tag_key" --set timestamp=20261127000400
 
 # Step 8: an aggregate finished by hand (scripts/fixtures/todo_list.rs: items with an estimate and
-# a blocker kept in the item's row, both pointing at a tag, and steps under each item), stored. It
-# points at a tag, so Tag is stored first. The estimate is a judgement point; choosing `inline`
-# (the default) marks it reviewed. The items' link to their list is renamed (`list_id`), so the
-# joins and deletes that follow a parent column are checked under a rename.
+# a blocker that point at a tag, labels, and steps under each item), stored. It points at a tag,
+# so Tag is stored first. The estimate is kept in a table of its own (`=table`, the judgement's
+# other choice); the blocker, an enum with data, stays in the item's row. The items' link to their
+# list is renamed (`list_id`), so the joins and deletes that follow a parent column are checked
+# under a rename.
 generate feature --set feature=todos
 cp "$pack/scripts/fixtures/todo_list.rs" src/features/todos/domain/todo_list.rs
 generate persistence --set root=todos::TodoList \
-  --set tables="TodoList.items.estimate=inline,TodoList.items#parent=list_id" \
+  --set tables="TodoList.items.estimate=table,TodoList.items#parent=list_id" \
   --set timestamp=20261127000500
 fix_record_times
 

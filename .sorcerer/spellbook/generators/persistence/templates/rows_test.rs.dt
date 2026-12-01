@@ -36,23 +36,27 @@ fn a_full_sample_fills_every_table() {
 {= end =}
 {= end =}
 }
+{= end =}
+{= end =}
+{= for t in tables.tables =}
+{= if t.parent =}
 
 #[test]
-fn a_part_whose_parent_row_is_missing_does_not_read() {
+fn a_{= t.name =}_row_whose_parent_row_is_missing_does_not_read() {
     let mut rows = to_rows(&a_full_sample());
     rows.{= t.name =}.last_mut().unwrap().{= t.parent_column =} = {= for p in tables.tables =}{= if p.name == t.parent =}{= for k in p.columns =}{= if k.role == "id" =}{= p.type =}Id::new(){= elif k.role == "surrogate" =}RowId::new(){= end =}{= end =}{= end =}{= end =};
 
     assert!(matches!(from_rows(rows), Err(RepoError::Corrupt(_))));
 }
+{= end =}
 {= if t.position =}
 
 #[test]
-fn a_list_with_a_gap_in_its_positions_does_not_read() {
+fn a_gap_in_the_positions_of_{= t.name =}_does_not_read() {
     let mut rows = to_rows(&a_full_sample());
     rows.{= t.name =}.last_mut().unwrap().{= t.position =} += 1;
 
     assert!(matches!(from_rows(rows), Err(RepoError::Corrupt(_))));
 }
-{= end =}
 {= end =}
 {= end =}

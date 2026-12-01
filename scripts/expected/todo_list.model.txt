@@ -3,7 +3,7 @@ Root        TodoList                src/features/todos/domain/todo_list.rs
   owner     owner → User
   refers    tag → Tag   (tags)
   owns      items: many Item (ordered)
-              fields text: String, done: bool
+              fields text: String, done: bool, labels: Vec<String>
               owns   estimate: optional Estimate
                 fields amount: u32
                 owns   unit: one of Minutes, Hours

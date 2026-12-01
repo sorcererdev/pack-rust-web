@@ -1,5 +1,7 @@
 //! Todo lists kept in memory, for the tests of use cases: the promises of `TodoListRepo`
-//! (each person reaches only their own), with no database.
+//! (each person reaches only their own), with no database. It sees no other
+//! aggregate, so a delete is never refused as `RepoError::InUse` here, as it is in SQLite while
+//! another aggregate's rows point at the todo list.
 #![cfg(test)]
 
 use std::sync::{Mutex, MutexGuard};
@@ -7,6 +9,7 @@ use std::sync::{Mutex, MutexGuard};
 use async_trait::async_trait;
 
 use crate::features::accounts::domain::user::UserId;
+use crate::features::todos::adapters::todo_list_rows::{TodoListRows, to_rows};
 use crate::features::todos::domain::todo_list::TodoList;
 use crate::features::todos::domain::todo_list::TodoListId;
 use crate::features::todos::ports::todo_list_repo::TodoListRepo;
@@ -55,6 +58,12 @@ impl TodoListRepo for MemoryTodoListRepo {
             .iter()
             .any(|stored| stored.id() == todo_list.id() && stored.owner() != todo_list.owner());
         if taken_by_another {
+            return Err(RepoError::Conflict(vec![
+                "id".to_string(),
+                "owner_id".to_string(),
+            ]));
+        }
+        if parts_kept_elsewhere(&kept, todo_list) {
             return Err(RepoError::Conflict(vec!["id".to_string()]));
         }
         kept.retain(|stored| stored.id() != todo_list.id());
@@ -68,6 +77,31 @@ impl TodoListRepo for MemoryTodoListRepo {
         kept.retain(|stored| !(stored.id() == *id && stored.owner() == *owner));
         Ok(kept.len() < before)
     }
+}
+
+/// Whether a part with an id of its own is in another kept todo list: SQLite keeps each such
+/// id once in its table, across every todo list, so a save that moves a part must save the
+/// one it leaves first. Parts with no id of their own get fresh keys and never clash.
+fn parts_kept_elsewhere(kept: &[TodoList], todo_list: &TodoList) -> bool {
+    let ids = own_part_ids(todo_list);
+    kept.iter()
+        .filter(|stored| stored.id() != todo_list.id())
+        .any(|stored| own_part_ids(stored).iter().any(|id| ids.contains(id)))
+}
+
+/// The ids of a todo list's parts that have ids of their own, each with its table:
+/// `items 0192…`.
+pub fn own_part_ids(todo_list: &TodoList) -> Vec<String> {
+    let TodoListRows {
+        todo_lists: _,
+        items,
+        estimates: _,
+        item_labels: _,
+        steps: _,
+    } = to_rows(todo_list);
+    std::iter::empty::<String>()
+        .chain(items.iter().map(|row| format!("items {}", row.id)))
+        .collect()
 }
 
 #[path = "memory_todo_list_repo_test.rs"]

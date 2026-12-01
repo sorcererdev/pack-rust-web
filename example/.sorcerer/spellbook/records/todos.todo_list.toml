@@ -14,6 +14,7 @@ lines = [
   "Item.done: bool",
   "Item.estimate: Option<Estimate>",
   "Item.id: ItemId",
+  "Item.labels: Vec<String>",
   "Item.steps: Vec<Step>",
   "Item.text: String",
   "Step.text: String",
@@ -28,7 +29,7 @@ lines = [
 ]
 
 [tables]
-changes = ["TodoList.items.estimate=inline", "TodoList.items#parent=list_id"]
+changes = ["TodoList.items.estimate=table", "TodoList.items#parent=list_id"]
 
 [[tables.layout]]
 name    = "todo_lists"
@@ -50,12 +51,30 @@ columns = [
   { name = "position", address = "TodoList.items#position", kind = "int", role = "position" },
   { name = "text", address = "TodoList.items.text", kind = "text", role = "value" },
   { name = "done", address = "TodoList.items.done", kind = "bool", role = "value" },
-  { name = "estimate_amount", address = "TodoList.items.estimate.amount", kind = "int", nullable = true, role = "value" },
-  { name = "estimate_unit", address = "TodoList.items.estimate.unit", kind = "text", nullable = true, role = "variant" },
-  { name = "estimate_category_id", address = "TodoList.items.estimate.category", kind = "ref", nullable = true, role = "reference" },
   { name = "blocker_kind", address = "TodoList.items.blocker#tag", kind = "text", nullable = true, role = "tag" },
   { name = "blocker_until_day", address = "TodoList.items.blocker.Until.day", kind = "date", nullable = true, role = "value" },
   { name = "blocker_waiting_on_tag_id", address = "TodoList.items.blocker.WaitingOn.tag", kind = "ref", nullable = true, role = "reference" },
+]
+
+[[tables.layout]]
+name    = "estimates"
+address = "TodoList.items.estimate#table"
+columns = [
+  { name = "id", address = "TodoList.items.estimate#id", kind = "ref", role = "surrogate" },
+  { name = "item_id", address = "TodoList.items.estimate#parent", kind = "ref", role = "parent" },
+  { name = "amount", address = "TodoList.items.estimate.amount", kind = "int", role = "value" },
+  { name = "unit", address = "TodoList.items.estimate.unit", kind = "text", role = "variant" },
+  { name = "category_id", address = "TodoList.items.estimate.category", kind = "ref", role = "reference" },
+]
+
+[[tables.layout]]
+name    = "item_labels"
+address = "TodoList.items.labels"
+columns = [
+  { name = "id", address = "TodoList.items.labels#id", kind = "ref", role = "surrogate" },
+  { name = "item_id", address = "TodoList.items.labels#parent", kind = "ref", role = "parent" },
+  { name = "position", address = "TodoList.items.labels#position", kind = "int", role = "position" },
+  { name = "value", address = "TodoList.items.labels#value", kind = "text", role = "value" },
 ]
 
 [[tables.layout]]

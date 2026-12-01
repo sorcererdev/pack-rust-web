@@ -1,5 +1,7 @@
 //! {= Roots_words =} kept in memory, for the tests of use cases: the promises of `{= Root =}Repo`
-//! {= if root.shared =}(every {= root_words =} is everyone's){= else =}(each person reaches only their own){= end =}, with no database.
+//! {= if root.shared =}(every {= root_words =} is everyone's){= else =}(each person reaches only their own){= end =}, with no database. It sees no other
+//! aggregate, so a delete is never refused as `RepoError::InUse` here, as it is in SQLite while
+//! another aggregate's rows point at the {= root_words =}.
 #![cfg(test)]
 
 use std::sync::{Mutex, MutexGuard};
@@ -9,6 +11,7 @@ use async_trait::async_trait;
 {= if not root.shared =}
 use crate::features::accounts::domain::user::UserId;
 {= end =}
+use crate::features::{= root.feature =}::adapters::{= root_ =}_rows::{to_rows, {= Root =}Rows};
 use crate::features::{= root.feature =}::domain::{= root_ =}::{= Root =};
 use crate::features::{= root.feature =}::domain::{= root_ =}::{= Root =}Id;
 use crate::features::{= root.feature =}::ports::{= root_ =}_repo::{= Root =}Repo;
@@ -46,6 +49,9 @@ impl {= Root =}Repo for Memory{= Root =}Repo {
 
     async fn save(&self, {= root_ =}: &{= Root =}) -> Result<(), RepoError> {
         let mut kept = self.kept()?;
+        if parts_kept_elsewhere(&kept, {= root_ =}) {
+            return Err(RepoError::Conflict(vec!["id".to_string()]));
+        }
         kept.retain(|stored| stored.id() != {= root_ =}.id());
         kept.push({= root_ =}.clone());
         Ok(())
@@ -83,7 +89,10 @@ impl {= Root =}Repo for Memory{= Root =}Repo {
             .iter()
             .any(|stored| stored.id() == {= root_ =}.id() && stored.{= root.owner =}() != {= root_ =}.{= root.owner =}());
         if taken_by_another {
-            return Err(RepoError::Conflict(vec![{= for t in tables.tables =}{= if not t.parent =}{= for c in t.columns =}{= if c.role == "id" =}"{= c.name =}"{= end =}{= end =}{= end =}{= end =}.to_string()]));
+            return Err(RepoError::Conflict(vec![{= for t in tables.tables =}{= if not t.parent =}{= for c in t.columns =}{= if c.role == "id" =}"{= c.name =}".to_string(){= end =}{= end =}{= for c in t.columns =}{= if c.role == "owner" =}, "{= c.name =}".to_string(){= end =}{= end =}{= end =}{= end =}]));
+        }
+        if parts_kept_elsewhere(&kept, {= root_ =}) {
+            return Err(RepoError::Conflict(vec!["id".to_string()]));
         }
         kept.retain(|stored| stored.id() != {= root_ =}.id());
         kept.push({= root_ =}.clone());
@@ -97,6 +106,43 @@ impl {= Root =}Repo for Memory{= Root =}Repo {
         Ok(kept.len() < before)
     }
 {= end =}
+}
+
+/// Whether a part with an id of its own is in another kept {= root_words =}: SQLite keeps each such
+/// id once in its table, across every {= root_words =}, so a save that moves a part must save the
+/// one it leaves first. Parts with no id of their own get fresh keys and never clash.
+fn parts_kept_elsewhere(kept: &[{= Root =}], {= root_ =}: &{= Root =}) -> bool {
+    let ids = own_part_ids({= root_ =});
+    kept.iter()
+        .filter(|stored| stored.id() != {= root_ =}.id())
+        .any(|stored| own_part_ids(stored).iter().any(|id| ids.contains(id)))
+}
+
+/// The ids of a {= root_words =}'s parts that have ids of their own, each with its table:
+/// `items 0192…`.
+pub fn own_part_ids({= root_ =}: &{= Root =}) -> Vec<String> {
+    let {= Root =}Rows {
+{= for t in tables.tables =}
+{= for c in t.columns =}
+{= if c.role == "id" and t.parent =}
+        {= t.name =},
+{= elif c.role == "id" or c.role == "surrogate" =}
+        {= t.name =}: _,
+{= end =}
+{= end =}
+{= end =}
+    } = to_rows({= root_ =});
+    std::iter::empty::<String>()
+{= for t in tables.tables =}
+{= if t.parent =}
+{= for c in t.columns =}
+{= if c.role == "id" =}
+        .chain({= t.name =}.iter().map(|row| format!("{= t.name =} {}", row.{= c.name =})))
+{= end =}
+{= end =}
+{= end =}
+{= end =}
+        .collect()
 }
 
 #[path = "memory_{= root_ =}_repo_test.rs"]

@@ -27,6 +27,28 @@ async fn saving_again_replaces_its_parts() {
     assert_eq!(repo.find(&tag.id()).await.unwrap(), Some(smaller));
 }
 
+/// A part's own id is kept once in its table, across every tag: a copy under a new
+/// id that keeps the parts' ids is refused while the first is stored.
+#[tokio::test]
+async fn a_part_kept_in_another_tag_is_refused() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let repo = SqliteTagRepo::new(pool.clone());
+    let tag = stored_sample(&pool, &user.id).await.unwrap();
+    let copy = copy_with_a_new_id(&tag).unwrap();
+
+    let saved = repo.save(&copy).await;
+
+    if crate::features::tags::adapters::memory_tag_repo::own_part_ids(&tag).is_empty() {
+        assert!(saved.is_ok(), "{saved:?}");
+    } else {
+        assert!(
+            matches!(&saved, Err(RepoError::Conflict(columns)) if columns == &["id"]),
+            "{saved:?}"
+        );
+    }
+}
+
 #[tokio::test]
 async fn deleting_a_tag_deletes_its_parts() {
     let pool = db::in_memory().await;
@@ -53,8 +75,10 @@ async fn the_list_is_newest_first() {
 
 /// How many rows the table holds, every person's.
 async fn rows_in(pool: &SqlitePool, table: &str) -> i64 {
-    sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT COUNT(*) FROM {table}")))
-        .fetch_one(pool)
-        .await
-        .unwrap()
+    sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+        "SELECT COUNT(*) FROM \"{table}\""
+    )))
+    .fetch_one(pool)
+    .await
+    .unwrap()
 }

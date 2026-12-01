@@ -9,7 +9,8 @@ examples    = ["spellbook new persistence --set root=Tag", "spellbook new persis
 # the name. A template cannot ask whether any table is a list, so `position_of` is `pub` and
 # `RowId` always declared (an unused private item fails clippy), and the tests about parts are written when the
 # last table has a parent (`loop.last`). A reference inside a value kept inline gets no Rust type in
-# its row struct (the reference is found by its holder's type and field), which the build names.
+# Two roots of one name in different features clash in `AppState` (`<root>_repo`) and in
+# `id_type!` (keyed by the root's name and its id type), which the build names.
 
 [inputs.root]
 type   = "enum"

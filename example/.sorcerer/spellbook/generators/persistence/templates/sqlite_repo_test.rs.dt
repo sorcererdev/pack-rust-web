@@ -91,6 +91,25 @@ async fn another_persons_{= root_ =}_is_out_of_reach() {
 }
 {= end =}
 
+/// A part's own id is kept once in its table, across every {= root_words =}: a copy under a new
+/// id that keeps the parts' ids is refused while the first is stored.
+#[tokio::test]
+async fn a_part_kept_in_another_{= root_ =}_is_refused() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let repo = Sqlite{= Root =}Repo::new(pool.clone());
+    let {= root_ =} = stored_sample(&pool, &user.id).await.unwrap();
+    let copy = copy_with_a_new_id(&{= root_ =}).unwrap();
+
+    let saved = repo.save(&copy).await;
+
+    if crate::features::{= root.feature =}::adapters::memory_{= root_ =}_repo::own_part_ids(&{= root_ =}).is_empty() {
+        assert!(saved.is_ok(), "{saved:?}");
+    } else {
+        assert!(matches!(&saved, Err(RepoError::Conflict(columns)) if columns == &["id"]), "{saved:?}");
+    }
+}
+
 #[tokio::test]
 async fn deleting_a_{= root_ =}_deletes_its_parts() {
     let pool = db::in_memory().await;
@@ -119,7 +138,7 @@ async fn the_list_is_newest_first() {
 
 /// How many rows the table holds, every person's.
 async fn rows_in(pool: &SqlitePool, table: &str) -> i64 {
-    sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT COUNT(*) FROM {table}")))
+    sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT COUNT(*) FROM \"{table}\"")))
         .fetch_one(pool)
         .await
         .unwrap()

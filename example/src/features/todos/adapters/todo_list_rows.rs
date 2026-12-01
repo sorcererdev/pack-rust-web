@@ -11,16 +11,16 @@ use crate::shared::repo::RepoError;
 // like every id.
 crate::id_newtype!(RowId);
 
-// The path of each id type a reference column keeps, from the type's name: `id_type!(TagId)` is
-// `crate::features::tags::domain::tag::TagId`.
+// The path of each id type a reference column keeps, from the root it refers to and the type's
+// name: `id_type!(Tag: TagId)` is `crate::features::tags::domain::tag::TagId`.
 macro_rules! id_type {
-    (TagId) => {
+    (Tag: TagId) => {
         crate::features::tags::domain::tag::TagId
     };
-    (TagId) => {
+    (Tag: TagId) => {
         crate::features::tags::domain::tag::TagId
     };
-    (TagId) => {
+    (Tag: TagId) => {
         crate::features::tags::domain::tag::TagId
     };
 }
@@ -32,7 +32,7 @@ pub struct TodoListRow {
     pub owner_id: crate::features::accounts::domain::user::UserId,
     pub title: String,
     pub due_on: Option<time::Date>,
-    pub tag_id: id_type!(TagId),
+    pub tag_id: id_type!(Tag: TagId),
 }
 
 /// A row of `items`: one Item, under its row of `todo_lists`.
@@ -43,12 +43,28 @@ pub struct ItemRow {
     pub position: i64,
     pub text: String,
     pub done: bool,
-    pub estimate_amount: Option<i64>,
-    pub estimate_unit: Option<String>,
-    pub estimate_category_id: Option<id_type!(TagId)>,
     pub blocker_kind: Option<String>,
     pub blocker_until_day: Option<time::Date>,
-    pub blocker_waiting_on_tag_id: Option<id_type!(TagId)>,
+    pub blocker_waiting_on_tag_id: Option<id_type!(Tag: TagId)>,
+}
+
+/// A row of `estimates`: one Estimate, under its row of `items`.
+#[derive(Debug, Clone, PartialEq, sqlx::FromRow)]
+pub struct EstimateRow {
+    pub id: RowId,
+    pub item_id: ItemId,
+    pub amount: i64,
+    pub unit: String,
+    pub category_id: id_type!(Tag: TagId),
+}
+
+/// A row of `item_labels`: one value of the list, under its row of `items`.
+#[derive(Debug, Clone, PartialEq, sqlx::FromRow)]
+pub struct ItemLabelsRow {
+    pub id: RowId,
+    pub item_id: ItemId,
+    pub position: i64,
+    pub value: String,
 }
 
 /// A row of `steps`: one Step, under its row of `items`.
@@ -66,6 +82,8 @@ pub struct StepRow {
 pub struct TodoListRows {
     pub todo_lists: TodoListRow,
     pub items: Vec<ItemRow>,
+    pub estimates: Vec<EstimateRow>,
+    pub item_labels: Vec<ItemLabelsRow>,
     pub steps: Vec<StepRow>,
 }
 
@@ -82,6 +100,8 @@ pub fn to_rows(todo_list: &TodoList) -> TodoListRows {
             tag_id: todo_list.tag(),
         },
         items: Vec::new(),
+        estimates: Vec::new(),
+        item_labels: Vec::new(),
         steps: Vec::new(),
     };
     for (item_position, item) in todo_list.items().iter().enumerate() {
@@ -91,9 +111,6 @@ pub fn to_rows(todo_list: &TodoList) -> TodoListRows {
             position: position_of(item_position),
             text: item.text().to_owned(),
             done: item.done(),
-            estimate_amount: item.estimate().map(|estimate| i64::from(estimate.amount())),
-            estimate_unit: item.estimate().map(|estimate| unit_name(estimate.unit())),
-            estimate_category_id: item.estimate().map(|estimate| estimate.category()),
             blocker_kind: item.blocker().map(|blocker| blocker_kind(&blocker)),
             blocker_until_day: match item.blocker() {
                 Some(Blocker::Until { day }) => Some(day),
@@ -104,6 +121,23 @@ pub fn to_rows(todo_list: &TodoList) -> TodoListRows {
                 _ => None,
             },
         });
+        if let Some(estimate) = item.estimate() {
+            rows.estimates.push(EstimateRow {
+                id: RowId::new(),
+                item_id: item.id(),
+                amount: i64::from(estimate.amount()),
+                unit: unit_name(estimate.unit()),
+                category_id: estimate.category(),
+            });
+        }
+        for (label_position, label) in item.labels().iter().enumerate() {
+            rows.item_labels.push(ItemLabelsRow {
+                id: RowId::new(),
+                item_id: item.id(),
+                position: position_of(label_position),
+                value: label.clone(),
+            });
+        }
         for (step_position, step) in item.steps().iter().enumerate() {
             rows.steps.push(StepRow {
                 id: RowId::new(),
@@ -139,6 +173,8 @@ pub fn from_rows(rows: TodoListRows) -> Result<TodoList, RepoError> {
     let TodoListRows {
         todo_lists: root,
         items,
+        estimates,
+        item_labels,
         steps,
     } = rows;
     if let Some(orphan) = items.iter().find(|item| item.list_id != root.id) {
@@ -147,18 +183,26 @@ pub fn from_rows(rows: TodoListRows) -> Result<TodoList, RepoError> {
             orphan.id, orphan.list_id
         )));
     }
-    if let Some(orphan) = steps
+    let item_ids: Vec<ItemId> = items.iter().map(|item| item.id).collect();
+    let orphans = estimates
         .iter()
-        .find(|step| !items.iter().any(|item| item.id == step.item_id))
-    {
-        return Err(RepoError::Corrupt(format!(
-            "steps {}: item_id {} is no row of items",
-            orphan.id, orphan.item_id
-        )));
+        .map(|row| ("estimates", row.id, row.item_id))
+        .chain(
+            item_labels
+                .iter()
+                .map(|row| ("item_labels", row.id, row.item_id)),
+        )
+        .chain(steps.iter().map(|row| ("steps", row.id, row.item_id)));
+    for (table, id, item_id) in orphans {
+        if !item_ids.contains(&item_id) {
+            return Err(RepoError::Corrupt(format!(
+                "{table} {id}: item_id {item_id} is no row of items"
+            )));
+        }
     }
     let items = in_order("items", root.id, items, |item| item.position)?
         .into_iter()
-        .map(|item| item_of(item, &steps))
+        .map(|item| item_of(item, &estimates, &item_labels, &steps))
         .collect::<Result<Vec<Item>, RepoError>>()?;
     return Ok(TodoList::from_parts(
         root.id,
@@ -169,8 +213,24 @@ pub fn from_rows(rows: TodoListRows) -> Result<TodoList, RepoError> {
         items,
     ));
 
-    /// The item a row holds, with its steps in order.
-    fn item_of(row: ItemRow, steps: &[StepRow]) -> Result<Item, RepoError> {
+    /// The item a row holds, with its estimate, blocker, labels and steps.
+    fn item_of(
+        row: ItemRow,
+        estimates: &[EstimateRow],
+        labels: &[ItemLabelsRow],
+        steps: &[StepRow],
+    ) -> Result<Item, RepoError> {
+        let estimate = estimate_of(&row, estimates)?;
+        let blocker = blocker_of(&row)?;
+        let own_labels = labels
+            .iter()
+            .filter(|label| label.item_id == row.id)
+            .cloned()
+            .collect();
+        let labels = in_order("item_labels", row.id, own_labels, |label| label.position)?
+            .into_iter()
+            .map(|label| label.value)
+            .collect();
         let own_steps = steps
             .iter()
             .filter(|step| step.item_id == row.id)
@@ -180,10 +240,8 @@ pub fn from_rows(rows: TodoListRows) -> Result<TodoList, RepoError> {
             .into_iter()
             .map(|step| Step::from_parts(step.text))
             .collect();
-        let estimate = estimate_of(&row)?;
-        let blocker = blocker_of(&row)?;
         Ok(Item::from_parts(
-            row.id, row.text, row.done, estimate, blocker, steps,
+            row.id, row.text, row.done, estimate, blocker, labels, steps,
         ))
     }
 
@@ -205,29 +263,29 @@ pub fn from_rows(rows: TodoListRows) -> Result<TodoList, RepoError> {
         }
     }
 
-    /// An item's estimate: none when both its columns are empty.
-    fn estimate_of(row: &ItemRow) -> Result<Option<Estimate>, RepoError> {
-        match (
-            row.estimate_amount,
-            row.estimate_unit.as_deref(),
-            row.estimate_category_id,
-        ) {
-            (None, None, None) => Ok(None),
-            (Some(amount), Some(unit), Some(category)) => {
-                let amount = u32::try_from(amount).map_err(|_| {
-                    RepoError::Corrupt(format!("items.estimate_amount: {amount} is not a u32"))
-                })?;
-                Ok(Some(Estimate::from_parts(
-                    amount,
-                    time_unit(unit)?,
-                    category,
-                )))
-            }
-            _ => Err(RepoError::Corrupt(format!(
-                "items {}: estimate_amount, estimate_unit and estimate_category_id are not all set or all empty",
-                row.id
-            ))),
-        }
+    /// An item's estimate: its one row in `estimates`, none when it has no row there.
+    fn estimate_of(
+        item: &ItemRow,
+        estimates: &[EstimateRow],
+    ) -> Result<Option<Estimate>, RepoError> {
+        let mut own = estimates.iter().filter(|row| row.item_id == item.id);
+        let (Some(row), None) = (own.next(), own.next()) else {
+            return match estimates.iter().any(|row| row.item_id == item.id) {
+                true => Err(RepoError::Corrupt(format!(
+                    "estimates of {}: more than one row",
+                    item.id
+                ))),
+                false => Ok(None),
+            };
+        };
+        let amount = u32::try_from(row.amount).map_err(|_| {
+            RepoError::Corrupt(format!("estimates.amount: {} is not a u32", row.amount))
+        })?;
+        Ok(Some(Estimate::from_parts(
+            amount,
+            time_unit(&row.unit)?,
+            row.category_id,
+        )))
     }
 
     /// An item's blocker: none when its kind is empty, else the variant its kind names, whose
@@ -265,7 +323,7 @@ pub fn from_rows(rows: TodoListRows) -> Result<TodoList, RepoError> {
             "Minutes" => Ok(TimeUnit::Minutes),
             "Hours" => Ok(TimeUnit::Hours),
             other => Err(RepoError::Corrupt(format!(
-                "items.estimate_unit: {other} is not a TimeUnit"
+                "estimates.unit: {other} is not a TimeUnit"
             ))),
         }
     }
@@ -301,6 +359,7 @@ pub fn full_sample(
         Some(Blocker::WaitingOn {
             tag: blocker_waiting_on_tag,
         }),
+        vec!["outside".to_owned(), "weekend".to_owned()],
         vec![
             Step::from_parts("Choose a colour".to_owned()),
             Step::from_parts("Sand the old paint off".to_owned()),
@@ -314,6 +373,7 @@ pub fn full_sample(
         Some(Blocker::Until {
             day: time::macros::date!(2026 - 12 - 04),
         }),
+        vec!["errand".to_owned()],
         Vec::new(),
     );
     let cleaning = Item::from_parts(
@@ -322,6 +382,7 @@ pub fn full_sample(
         false,
         None,
         None,
+        Vec::new(),
         vec![Step::from_parts("Rinse them in warm water".to_owned())],
     );
     TodoList::from_parts(
@@ -344,6 +405,16 @@ pub fn full_sample(
 pub fn with_last_items_removed(todo_list: &TodoList) -> Result<TodoList, RepoError> {
     let rows = to_rows(todo_list);
     let items = rows.items[..rows.items.len().saturating_sub(1)].to_vec();
+    let estimates = rows
+        .estimates
+        .into_iter()
+        .filter(|row| items.iter().any(|parent| parent.id == row.item_id))
+        .collect::<Vec<_>>();
+    let item_labels = rows
+        .item_labels
+        .into_iter()
+        .filter(|row| items.iter().any(|parent| parent.id == row.item_id))
+        .collect::<Vec<_>>();
     let steps = rows
         .steps
         .into_iter()
@@ -352,8 +423,23 @@ pub fn with_last_items_removed(todo_list: &TodoList) -> Result<TodoList, RepoErr
     from_rows(TodoListRows {
         todo_lists: rows.todo_lists,
         items,
+        estimates,
+        item_labels,
         steps,
     })
+}
+
+/// The same todo list under a fresh id: its parts' rows move with it, and a part with an id
+/// of its own keeps that id. For the tests that one part cannot be in two todo lists.
+#[cfg(test)]
+pub fn copy_with_a_new_id(todo_list: &TodoList) -> Result<TodoList, RepoError> {
+    let mut rows = to_rows(todo_list);
+    let id = TodoListId::new();
+    rows.todo_lists.id = id;
+    for row in &mut rows.items {
+        row.list_id = id;
+    }
+    from_rows(rows)
 }
 
 #[cfg(test)]

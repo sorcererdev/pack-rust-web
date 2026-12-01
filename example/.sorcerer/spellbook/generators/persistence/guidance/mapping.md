@@ -13,7 +13,7 @@ is written too, and you change none of it:
   column, named as the column, in table order, already typed: a type's own id and a link to it
   have that id type (`WorkoutId`), a key the rules added and a link to it are `RowId`, the owner
   is `UserId`, a reference is the referenced root's id type (`ExerciseId`, written
-  `id_type!(ExerciseId)`, a macro in the file that spells out its path), and every other column
+  `id_type!(Exercise: ExerciseId)`, a macro in the file that spells out its path), and every other column
   has its kind's Rust type, in an `Option` when the column may be null;
 - `<Root>Rows`, a field per table named as the table, parents first: the root's row, then a `Vec`
   of rows for each other table (`WorkoutRows { workouts, entries, sets }`);
@@ -96,7 +96,8 @@ Check this before building anything, table by table, parents first.
 ## Values kept inside their holder
 
 An inlined value has one column per part, named `<field>_<part>`: `weight` is `weight_value` and
-`weight_unit`. Nested values compose (`a_b_c`).
+`weight_unit`. Nested values compose (`a_b_c`). An enum's variant columns put the variant in
+between: `blocker: Blocker` with `Until { day }` is `blocker_until_day`.
 
 - To store one, write each part into its column.
 - To read one back, build the value from its columns with `from_parts`.
@@ -109,6 +110,28 @@ An inlined value has one column per part, named `<field>_<part>`: `weight` is `w
   first, then require that variant's columns.
 - A plain enum is a column of the variant's name as written (`"Kg"`). An unknown name is
   `RepoError::Corrupt`: `"sets.weight_unit: Stone is not a Unit"`.
+
+## Values kept in a table of their own
+
+A single value (`weight: Weight`, or an enum with data) can be given its own table on the tables
+screen (`…weight=table`). Its table has an added key (`RowId`), its holder's key as the parent
+column, and the value's columns without the field's prefix: `weights (id, set_id, value, unit)`.
+There is no position: at most one row per holder (`UNIQUE (set_id)`).
+
+- `to_rows` writes one row per holder that has the value. An `Option<Weight>` that is `None`
+  writes no row.
+- `from_rows` finds the holder's row by the parent column. No row is `None` for an optional
+  value, and `RepoError::Corrupt` for a required one (`"weights of 0192…: no row"`). Two rows for
+  one holder are `RepoError::Corrupt` too (`"weights of 0192…: more than one row"`).
+- An enum with data in its own table has a `<type>_kind` column (`load_kind` for `Load`) and the
+  variants' columns, `<variant>_<part>` (`added_kg`), the other variants' columns empty.
+
+## Lists of plain values
+
+A `Vec<String>` (or of another plain kind, or of a plain enum) has a table of its own, named
+`<holder>_<field>` (`item_labels`): an added key (`RowId`), the parent column, `position`, and
+one `value` column. `to_rows` writes one row per value, with a fresh key, in order; `from_rows`
+reads each parent's `value`s in position order, checked as for any list.
 
 ## Types that differ from the column
 

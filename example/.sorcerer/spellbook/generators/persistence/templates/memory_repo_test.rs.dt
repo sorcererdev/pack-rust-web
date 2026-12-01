@@ -1,9 +1,11 @@
 use super::*;
 {= if root.shared =}
-use crate::features::{= root.feature =}::adapters::{= root_ =}_rows::{full_sample, with_last_items_removed};
+use crate::features::{= root.feature =}::adapters::{= root_ =}_rows::{
+    copy_with_a_new_id, full_sample, with_last_items_removed,
+};
 {= else =}
 use crate::features::{= root.feature =}::adapters::{= root_ =}_rows::{
-    from_rows, full_sample, to_rows, with_last_items_removed,
+    copy_with_a_new_id, from_rows, full_sample, with_last_items_removed,
 };
 {= end =}
 
@@ -39,6 +41,26 @@ async fn a_saved_{= root_ =}_reads_back_and_is_replaced_whole() {
     assert_eq!(repo.list({= if not root.shared =}&owner{= end =}).await.unwrap(), vec![smaller]);
     assert!(repo.delete({= if not root.shared =}&owner, {= end =}&{= root_ =}.id()).await.unwrap());
     assert_eq!(repo.find({= if not root.shared =}&owner, {= end =}&{= root_ =}.id()).await.unwrap(), None);
+}
+
+/// SQLite keeps a part's own id once across every {= root_words =}; the memory repository does too.
+#[tokio::test]
+async fn a_part_kept_in_another_{= root_ =}_is_refused() {
+{= if not root.shared =}
+    let owner = UserId::new();
+{= end =}
+    let repo = Memory{= Root =}Repo::default();
+    let {= root_ =} = a_full_sample({= if not root.shared =}owner{= end =});
+    let copy = copy_with_a_new_id(&{= root_ =}).unwrap();
+    repo.save(&{= root_ =}).await.unwrap();
+
+    let saved = repo.save(&copy).await;
+
+    if own_part_ids(&{= root_ =}).is_empty() {
+        assert!(saved.is_ok(), "{saved:?}");
+    } else {
+        assert!(matches!(&saved, Err(RepoError::Conflict(columns)) if columns == &["id"]), "{saved:?}");
+    }
 }
 {= if not root.shared =}
 

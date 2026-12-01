@@ -81,6 +81,29 @@ async fn another_persons_todo_list_is_out_of_reach() {
     );
 }
 
+/// A part's own id is kept once in its table, across every todo list: a copy under a new
+/// id that keeps the parts' ids is refused while the first is stored.
+#[tokio::test]
+async fn a_part_kept_in_another_todo_list_is_refused() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let repo = SqliteTodoListRepo::new(pool.clone());
+    let todo_list = stored_sample(&pool, &user.id).await.unwrap();
+    let copy = copy_with_a_new_id(&todo_list).unwrap();
+
+    let saved = repo.save(&copy).await;
+
+    if crate::features::todos::adapters::memory_todo_list_repo::own_part_ids(&todo_list).is_empty()
+    {
+        assert!(saved.is_ok(), "{saved:?}");
+    } else {
+        assert!(
+            matches!(&saved, Err(RepoError::Conflict(columns)) if columns == &["id"]),
+            "{saved:?}"
+        );
+    }
+}
+
 #[tokio::test]
 async fn deleting_a_todo_list_deletes_its_parts() {
     let pool = db::in_memory().await;
@@ -93,6 +116,8 @@ async fn deleting_a_todo_list_deletes_its_parts() {
     assert_eq!(repo.find(&user.id, &todo_list.id()).await.unwrap(), None);
     assert_eq!(rows_in(&pool, "todo_lists").await, 0, "todo_lists");
     assert_eq!(rows_in(&pool, "items").await, 0, "items");
+    assert_eq!(rows_in(&pool, "estimates").await, 0, "estimates");
+    assert_eq!(rows_in(&pool, "item_labels").await, 0, "item_labels");
     assert_eq!(rows_in(&pool, "steps").await, 0, "steps");
 }
 
@@ -109,8 +134,10 @@ async fn the_list_is_newest_first() {
 
 /// How many rows the table holds, every person's.
 async fn rows_in(pool: &SqlitePool, table: &str) -> i64 {
-    sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT COUNT(*) FROM {table}")))
-        .fetch_one(pool)
-        .await
-        .unwrap()
+    sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+        "SELECT COUNT(*) FROM \"{table}\""
+    )))
+    .fetch_one(pool)
+    .await
+    .unwrap()
 }

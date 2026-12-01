@@ -10,13 +10,13 @@ lines = [
 ]
 
 [tables]
-changes = []
+changes = ["Tag#id=tag_key"]
 
 [[tables.layout]]
 name    = "tags"
 address = "Tag"
 columns = [
-  { name = "id", address = "Tag#id", kind = "ref", role = "id" },
+  { name = "tag_key", address = "Tag#id", kind = "ref", role = "id" },
   { name = "name", address = "Tag.name", kind = "text", role = "value" },
 ]
 

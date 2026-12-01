@@ -78,5 +78,6 @@ judgement     = "inline"
 owner_on      = "root"
 # A part with no id of its own gets a `surrogate` id, made fresh each time the aggregate is saved.
 child_key     = "surrogate"
-# A list keeps its order in a position column.
+# A list keeps its order in a position column. With `false` a list's table has no position, and
+# a `Vec` comes back in no particular order (by its rows' keys, which are fresh on every save).
 ordered_lists = true

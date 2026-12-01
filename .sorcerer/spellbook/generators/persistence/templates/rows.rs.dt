@@ -12,11 +12,11 @@ use crate::shared::repo::RepoError;
 crate::id_newtype!(RowId);
 {= if root.all_references =}
 
-// The path of each id type a reference column keeps, from the type's name: `id_type!(TagId)` is
-// `crate::features::tags::domain::tag::TagId`.
+// The path of each id type a reference column keeps, from the root it refers to and the type's
+// name: `id_type!(Tag: TagId)` is `crate::features::tags::domain::tag::TagId`.
 macro_rules! id_type {
 {= for f in root.all_references =}
-    ({= f.core =}) => {
+    ({= f.target =}: {= f.core =}) => {
         crate::features::{= f.target_feature =}::domain::{= f.target|snake =}::{= f.core =}
     };
 {= end =}
@@ -28,7 +28,7 @@ macro_rules! id_type {
 #[derive(Debug, Clone, PartialEq, sqlx::FromRow)]
 pub struct {= if t.type =}{= t.type =}Row{= else =}{= t.name|pascal =}Row{= end =} {
 {= for c in t.columns =}
-    pub {= c.name =}: {= if c.nullable =}Option<{= end =}{= if c.role == "id" =}{= t.type =}Id{= elif c.role == "surrogate" =}RowId{= elif c.role == "parent" =}{= for p in tables.tables =}{= if p.name == c.target =}{= for k in p.columns =}{= if k.role == "id" =}{= p.type =}Id{= elif k.role == "surrogate" =}RowId{= end =}{= end =}{= end =}{= end =}{= elif c.role == "reference" and c.kind == "ref" =}id_type!({= c.core =}){= else =}{= kinds[c.kind].rust =}{= end =}{= if c.nullable =}>{= end =},
+    pub {= c.name =}: {= if c.nullable =}Option<{= end =}{= if c.role == "id" =}{= t.type =}Id{= elif c.role == "surrogate" =}RowId{= elif c.role == "parent" =}{= for p in tables.tables =}{= if p.name == c.target =}{= for k in p.columns =}{= if k.role == "id" =}{= p.type =}Id{= elif k.role == "surrogate" =}RowId{= end =}{= end =}{= end =}{= end =}{= elif c.role == "reference" and c.kind == "ref" =}id_type!({= c.refers_to =}: {= c.core =}){= else =}{= kinds[c.kind].rust =}{= end =}{= if c.nullable =}>{= end =},
 {= end =}
 }
 {= end =}
@@ -114,6 +114,29 @@ pub fn with_last_items_removed({= root_ =}: &{= Root =}) -> Result<{= Root =}, R
 {= end =}
 {= end =}
     })
+}
+
+/// The same {= root_words =} under a fresh id: its parts' rows move with it, and a part with an id
+/// of its own keeps that id. For the tests that one part cannot be in two {= roots_words =}.
+#[cfg(test)]
+pub fn copy_with_a_new_id({= root_ =}: &{= Root =}) -> Result<{= Root =}, RepoError> {
+    let mut rows = to_rows({= root_ =});
+    let id = {= Root =}Id::new();
+{= for t in tables.tables =}
+{= if not t.parent =}
+{= for c in t.columns =}
+{= if c.role == "id" =}
+    rows.{= t.name =}.{= c.name =} = id;
+{= end =}
+{= end =}
+{= end =}
+{= if t.depth == "1" =}
+    for row in &mut rows.{= t.name =} {
+        row.{= t.parent_column =} = id;
+    }
+{= end =}
+{= end =}
+    from_rows(rows)
 }
 
 #[cfg(test)]

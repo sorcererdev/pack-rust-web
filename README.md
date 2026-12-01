@@ -193,13 +193,14 @@ spellbook tables TodoList
 ```
 
 ```text
-todo_lists   id TEXT, owner_id TEXT → users, title TEXT, due_on TEXT optional, tag_id TEXT → tags
-items        id TEXT, todo_list_id TEXT → todo_lists, position INTEGER, text TEXT, done INTEGER,
-             estimate_amount INTEGER optional, estimate_unit TEXT optional, estimate_category_id TEXT optional → tags,
-             estimate: inline columns · default · not reviewed · alternative: own table
-             blocker_kind TEXT optional, blocker_until_day TEXT optional, blocker_waiting_on_tag_id TEXT optional → tags
-             blocker: inline columns · default · not reviewed · alternative: own table
-steps        id TEXT (surrogate), item_id TEXT → items, position INTEGER, text TEXT
+todo_lists    id TEXT, owner_id TEXT → users, title TEXT, due_on TEXT optional, tag_id TEXT → tags
+items         id TEXT, todo_list_id TEXT → todo_lists, position INTEGER, text TEXT, done INTEGER,
+              estimate_amount INTEGER optional, estimate_unit TEXT optional, estimate_category_id TEXT optional → tags,
+              estimate: inline columns · default · not reviewed · alternative: own table
+              blocker_kind TEXT optional, blocker_until_day TEXT optional, blocker_waiting_on_tag_id TEXT optional → tags
+              blocker: inline columns · default · not reviewed · alternative: own table
+item_labels   id TEXT (surrogate), item_id TEXT → items, position INTEGER, value TEXT
+steps         id TEXT (surrogate), item_id TEXT → items, position INTEGER, text TEXT
 
 record: .sorcerer/spellbook/records/todos.todo_list.toml · none yet
 ```
@@ -228,14 +229,20 @@ spellbook new persistence --set root=TodoList --set tables="TodoList.items.estim
 - `adapters/sqlite_todo_list_repo.rs`: `save` is one transaction (the root's row added or written
   over, the parts' rows removed, then added parent first and in order), `find` reads the root's
   row and then each part's, joined up to the root and ordered by each parent's position, then
-  their own. Every statement names the owner; a part's reaches it through the root's row;
+  their own. Every read and delete names the owner, a part's through its root's row, and a
+  part's rows are written only after the root's row passed the owner check in the same
+  transaction. A reference is not checked against the owner: a use case that takes an id from a
+  person checks that it is theirs. Deleting a root another aggregate points at is refused as
+  `RepoError::InUse`;
 - `adapters/memory_todo_list_repo.rs`: the same promises in memory, for the tests of use cases;
 - the tests beside them, which judge the holes: the rows round trip, every table filled, a missing
   parent or a gap in a list refused, then through SQLite the round trip, a save that replaces the
   parts, a save that fails halfway leaving the stored list whole, another person's list out of
   reach, and delete.
 
-`AppState` gains `todo_list_repo`. Fill the three holes, then `cargo test todos::adapters`.
+A table name must be new to the database: the tables screen refuses a name another aggregate's
+record uses, but not a table `crud` or `auth` made (`tasks`, `users`), which fails when the
+migration runs. `AppState` gains `todo_list_repo`. Fill the three holes, then `cargo test todos::adapters`.
 
 The plan also writes the aggregate's **record**, `.sorcerer/spellbook/records/todos.todo_list.toml`:
 the tables as approved, the changes that made them and the model's shape at the time. Commit it.

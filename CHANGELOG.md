@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Storing an aggregate (needs spellbook 0.12.0; CI installs it from sorcerer revision c93ba8f until it
+Storing an aggregate (needs spellbook 0.12.0; CI installs it from sorcerer revision b8ad07d until it
 is released):
 
 - New generator `persistence`: `spellbook new persistence --set root=TodoList` writes, from the
@@ -23,6 +23,17 @@ is released):
 - A reference column's id type in a row struct is `id_type!(TagId)`, a macro the rows file
   writes from the model's references (now including those inside an enum's variants), keyed by
   the column's `core`: a reference inside a value or an enum kept inline is typed too.
+- A reference column points at the referenced table's key column as approved
+  (`REFERENCES "tags" ("tag_key")`), from the layout's `target_column`, and so does each join; a
+  renamed root key no longer breaks the aggregates that point at it. Table and index names are
+  quoted. `id_type!` is keyed by the root and its id type (`id_type!(Tag: TagId)`).
+- `RepoError::InUse` (in the app's `shared/repo.rs`, with `refused_delete`): a persistence
+  delete refused by a foreign key, a root another aggregate still points at. The memory
+  repository cannot see other aggregates and says so.
+- Saving another person's root id is `Conflict` naming the key and the owner column; a part with
+  its own id still in another aggregate is `Conflict(["id"])`, in SQLite and now in memory too.
+- The rows tests check a missing parent for each table with a parent and a gap for each list. The
+  guide covers values kept in their own table, lists of plain values and variant column names.
 - `model.toml` `[tables]` gains `variant` (a variant's column, `added_kg`) and `names = "snake"`,
   and `tag` filters its field (`{= field|snake =}_kind`), as spellbook c93ba8f requires. The
   templates take each table's `position` and each path step's from the layout.
@@ -33,8 +44,8 @@ is released):
 - `user-scoped-sql` takes an aggregate's `owner_id` as it takes a model's `user_id` (scry's
   `user-scoping` rule and `conventions.md` say so too).
 - The example app gains step 6: a shared `Tag` and the hand-written `todos::TodoList`
-  (`scripts/fixtures/todo_list.rs`, whose items now have an optional estimate and an optional blocker (an enum with data) kept
-  inline, both pointing at a tag, and
+  (`scripts/fixtures/todo_list.rs`, whose items now have an optional estimate kept in its own table and an optional blocker (an enum
+  with data) kept inline, both pointing at a tag, labels (a list of text), and
   ordered steps with no id), both stored, with their holes filled in `scripts/hand_written.patch`.
   `regenerate.sh` checks each record against `scripts/expected/<feature>.<root>.record.toml`,
   with the time a step ran set to one fixed time.
