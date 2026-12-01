@@ -226,3 +226,7 @@ pub enum TodoListError {
     EmptyItem,
     NoSuchItem,
 }
+
+#[cfg(test)]
+#[path = "todo_list_test.rs"]
+mod tests;

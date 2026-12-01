@@ -3,24 +3,27 @@ summary = "A domain model, how it is stored, then its use cases"
 over    = "roots"
 input   = "root"
 
-# Step 1: the start `aggregate` writes is finished by hand (owned parts, references, methods). The
-# check runs the tests beside the domain code. Cargo's test filter matches the module path, and the
-# generated tests live in `features::<feature>::domain::<root>_test`, so this runs exactly those.
+# Step 1: the start `aggregate` writes is finished by hand (owned parts, references, methods). It
+# needs the tests beside it (`<root>_test.rs`, which the starter writes), and the check runs those
+# only: cargo's filter matches the module path `features::<feature>::domain::<root>::tests`, so a
+# root with no tests shows `missing …_test.rs` instead of passing on none, and another root of the
+# feature is not run.
 [[steps]]
 name      = "Domain model"
 generator = "aggregate"
-done      = { exists = ["{= root_file =}"] }
-check     = ["cargo", "test", "--lib", "features::{= root_feature =}::domain"]
+done      = { exists = ["{= root_file =}", "src/features/{= root_feature =}/domain/{= root|snake =}_test.rs"] }
+check     = ["cargo", "test", "--lib", "features::{= root_feature =}::domain::{= root|snake =}::"]
 timeout   = 600
 
 # Step 2: `persistence` writes the port, the migration and both adapters. It is done when the repo
-# port is there and its three holes in the rows file are filled. The check runs the adapter tests
-# (`features::<feature>::adapters::…`), which judge the holes.
+# port is there and its three holes in the rows file are filled. The check runs the tests of the
+# rows file and of both repositories, which judge the holes (several filters after `--` run every
+# test that matches any of them; the feature's route tests are left to step 4).
 [[steps]]
 name      = "Persistence"
 generator = "persistence"
 done      = { exists = ["src/features/{= root_feature =}/ports/{= root|snake =}_repo.rs", "src/features/{= root_feature =}/adapters/{= root|snake =}_rows.rs"], holes = "none" }
-check     = ["cargo", "test", "--lib", "features::{= root_feature =}::adapters"]
+check     = ["cargo", "test", "--lib", "--", "features::{= root_feature =}::adapters::{= root|snake =}_rows::", "features::{= root_feature =}::adapters::sqlite_{= root|snake =}_repo::", "features::{= root_feature =}::adapters::memory_{= root|snake =}_repo::"]
 timeout   = 900
 
 # Step 3: `usecases` writes the service layer: find, list (and create, delete and update when the

@@ -32,10 +32,11 @@ pub async fn create_note(
     user: &UserId,
     input: CreateNoteInput,
 ) -> Result<NoteId, CreateNoteError> {
-    if list_repo.find(user, &input.list).await?.is_none() {
+    let CreateNoteInput { text, list } = input;
+    if list_repo.find(user, &list).await?.is_none() {
         return Err(CreateNoteError::NotYours { field: "list" });
     }
-    let note = Note::new(*user, input.text, input.list);
+    let note = Note::new(*user, text, list);
     note_repo.save(&note).await?;
     Ok(note.id())
 }

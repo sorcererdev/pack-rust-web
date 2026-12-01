@@ -19,25 +19,25 @@ impl Repos {
     }
 
     /// Calls `add_item_todo_list` for `person` on their stored `todo_list` with `input`, and
-    /// checks that it was refused and that the stored todo list did not change: a refusal saves
-    /// nothing. The refusal it gives is the only way to make a `Refusal`.
+    /// checks that it was refused and that the stored todo list did not change: a refusal
+    /// saves nothing.
     async fn refused_and_unchanged(
         &self,
         person: UserId,
         todo_list: &TodoList,
         input: AddItemTodoListInput,
-    ) -> Refusal {
+    ) {
         let answer = self.add_item(person, &todo_list.id(), input).await;
-        let Err(AddItemTodoListError::Refused(error)) = answer else {
-            panic!("add_item was not refused: {answer:?}");
-        };
+        assert!(
+            matches!(answer, Err(AddItemTodoListError::Refused(_))),
+            "add_item was not refused: {answer:?}"
+        );
         let kept = self
             .todo_lists
             .find(&person, &todo_list.id())
             .await
             .unwrap();
         assert_eq!(kept.as_ref(), Some(todo_list), "a refusal saved a change");
-        Refusal(error)
     }
 }
 
@@ -49,9 +49,6 @@ fn assert_saved(kept: Option<TodoList>, stored: &TodoList, expected: &TodoList) 
     let as_expected = &kept == expected || (expected != stored && &kept != stored);
     assert!(as_expected, "kept {kept:?}, expected {expected:?}");
 }
-
-/// One way `add_item` refused, seen through `Repos::refused_and_unchanged`.
-struct Refusal(TodoListError);
 
 /// `add_item_todo_list` does what `TodoList::add_item` does to the stored todo list, and saves just that:
 /// the changed todo list when the method accepts the input, nothing when it refuses it.
@@ -109,22 +106,27 @@ async fn add_item_todo_list_of_another_person_is_not_found() {
     );
 }
 
-/// Each way `add_item` refuses, through `refused_and_unchanged`, so that each refusal is
-/// checked to save nothing. `TodoListError` may hold variants this method never gives
+/// Each way `add_item` refuses saves nothing. The setups are the hole: each a todo list the
+/// hole saved for `person` and an input `add_item` refuses; the test calls the use case on
+/// each, through `refused_and_unchanged`. `TodoListError` may hold variants this method never gives
 /// (EmptyItem, NoSuchItem): the cases are the ones it does.
 #[tokio::test]
 async fn add_item_todo_list_refuses_and_saves_nothing() {
     let repos = Repos::default();
     let person = UserId::new();
 
-    let refusals: Vec<Refusal> = {
+    let cases: Vec<(TodoList, AddItemTodoListInput)> = {
         let todo_list = repos.todo_lists.keep_a_sample(person);
-        let blank = AddItemTodoListInput {
-            text: " ".to_owned(),
-        };
-        vec![repos.refused_and_unchanged(person, &todo_list, blank).await]
+        vec![(
+            todo_list,
+            AddItemTodoListInput {
+                text: " ".to_owned(),
+            },
+        )]
     };
 
-    let refused: Vec<TodoListError> = refusals.into_iter().map(|Refusal(error)| error).collect();
-    assert!(!refused.is_empty(), "no refusal was tried");
+    assert!(!cases.is_empty(), "no refusal was tried");
+    for (todo_list, input) in cases {
+        repos.refused_and_unchanged(person, &todo_list, input).await;
+    }
 }

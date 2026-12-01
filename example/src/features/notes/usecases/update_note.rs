@@ -20,6 +20,9 @@ pub enum UpdateNoteError {
     /// carries the input's field: `NotYours { field: "list" }`.
     #[error("{field} is not one of yours")]
     NotYours { field: &'static str },
+    /// The note refused; nothing was saved.
+    #[error("refused: {0:?}")]
+    Refused(NoteError),
     #[error(transparent)]
     Repo(#[from] RepoError),
 }
@@ -34,11 +37,12 @@ pub async fn update_note(
     id: &NoteId,
     input: UpdateNoteInput,
 ) -> Result<(), UpdateNoteError> {
+    let UpdateNoteInput { text } = input;
     let mut note = note_repo
         .find(user, id)
         .await?
         .ok_or(UpdateNoteError::NotFound)?;
-    note.edit(input.text);
+    note.edit(text).map_err(UpdateNoteError::Refused)?;
     note_repo.save(&note).await?;
     Ok(())
 }

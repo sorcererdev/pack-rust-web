@@ -51,7 +51,11 @@ files = [
   "src/features/notes/usecases/delete_note_test.rs",
   "src/features/notes/usecases/update_note.rs",
   "src/features/notes/usecases/update_note_test.rs",
+  "src/features/notes/usecases/clear_note.rs",
+  "src/features/notes/usecases/tidy_note.rs",
   "src/features/notes/usecases/relink_note.rs",
+  "src/features/notes/usecases/clear_note_test.rs",
+  "src/features/notes/usecases/tidy_note_test.rs",
   "src/features/notes/usecases/relink_note_test.rs",
 ]
 

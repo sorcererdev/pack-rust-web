@@ -9,8 +9,8 @@ use crate::shared::repo::RepoError;
 #[derive(Debug, Clone, PartialEq)]
 pub struct {= item.name|pascal =}{= Root =}Input {
 {= for p in item.params =}
-{= if p.role != "owner" =}
-    pub {= p.name =}: {= if p.role == "reference" and not p.target_part =}{= if p.type != p.core =}Option<{= end =}crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}{= if p.type != p.core =}>{= end =}{= else =}{= p.type =}{= end =},
+{= if p.role != "owner" or p.name != root.owner =}
+    pub {= p.name =}: {= if p.role == "reference" and not p.target_part =}{= if p.optional =}Option<{= end =}crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}{= if p.optional =}>{= end =}{= else =}{= p.type =}{= end =},
 {= end =}
 {= end =}
 }
@@ -48,15 +48,22 @@ pub async fn {= item.name =}_{= root_ =}(
     id: &{= Root =}Id,
     input: {= item.name|pascal =}{= Root =}Input,
 ) -> Result<(), {= item.name|pascal =}{= Root =}Error> {
+    let {= item.name|pascal =}{= Root =}Input {
+{= for p in item.params =}
+{= if p.role != "owner" or p.name != root.owner =}
+        {= p.name =},
+{= end =}
+{= end =}
+    } = input;
 {= for p in item.params =}
 {= if p.role == "reference" and not p.target_part and not p.target_shared =}
-{= if p.type == p.core =}
-    if {= p.name =}_repo.find({= if root.shared =}_user{= else =}user{= end =}, &input.{= p.name =}).await?.is_none() {
+{= if not p.optional =}
+    if {= p.name =}_repo.find({= if root.shared =}_user{= else =}user{= end =}, &{= p.name =}).await?.is_none() {
         return Err({= item.name|pascal =}{= Root =}Error::NotYours { field: "{= p.name =}" });
     }
 {= else =}
-    if let Some(id) = &input.{= p.name =}
-        && {= p.name =}_repo.find({= if root.shared =}_user{= else =}user{= end =}, id).await?.is_none()
+    if let Some(chosen) = &{= p.name =}
+        && {= p.name =}_repo.find({= if root.shared =}_user{= else =}user{= end =}, chosen).await?.is_none()
     {
         return Err({= item.name|pascal =}{= Root =}Error::NotYours { field: "{= p.name =}" });
     }
@@ -69,10 +76,10 @@ pub async fn {= item.name =}_{= root_ =}(
         .ok_or({= item.name|pascal =}{= Root =}Error::NotFound)?;
     {= if item.receiver == "consumes" =}let {= root_ =} = {= end =}{= root_ =}.{= item.name =}(
 {= for p in item.params =}
-{= if p.role == "owner" =}
+{= if p.role == "owner" and p.name == root.owner =}
         *user,
 {= else =}
-        input.{= p.name =},
+        {= p.name =},
 {= end =}
 {= end =}
     ){= if item.error =}

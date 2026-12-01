@@ -37,13 +37,12 @@ pub async fn tick_todo_list(
     id: &TodoListId,
     input: TickTodoListInput,
 ) -> Result<(), TickTodoListError> {
+    let TickTodoListInput { item } = input;
     let mut todo_list = todo_list_repo
         .find(user, id)
         .await?
         .ok_or(TickTodoListError::NotFound)?;
-    todo_list
-        .tick(input.item)
-        .map_err(TickTodoListError::Refused)?;
+    todo_list.tick(item).map_err(TickTodoListError::Refused)?;
     todo_list_repo.save(&todo_list).await?;
     Ok(())
 }

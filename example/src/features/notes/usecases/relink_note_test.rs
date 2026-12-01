@@ -20,21 +20,16 @@ impl Repos {
     }
 
     /// Calls `relink_note` for `person` on their stored `note` with `input`, and
-    /// checks that it was refused and that the stored note did not change: a refusal saves
-    /// nothing. The refusal it gives is the only way to make a `Refusal`.
-    async fn refused_and_unchanged(
-        &self,
-        person: UserId,
-        note: &Note,
-        input: RelinkNoteInput,
-    ) -> Refusal {
+    /// checks that it was refused and that the stored note did not change: a refusal
+    /// saves nothing.
+    async fn refused_and_unchanged(&self, person: UserId, note: &Note, input: RelinkNoteInput) {
         let answer = self.relink(person, &note.id(), input).await;
-        let Err(RelinkNoteError::Refused(error)) = answer else {
-            panic!("relink was not refused: {answer:?}");
-        };
+        assert!(
+            matches!(answer, Err(RelinkNoteError::Refused(_))),
+            "relink was not refused: {answer:?}"
+        );
         let kept = self.notes.find(&person, &note.id()).await.unwrap();
         assert_eq!(kept.as_ref(), Some(note), "a refusal saved a change");
-        Refusal(error)
     }
 }
 
@@ -46,9 +41,6 @@ fn assert_saved(kept: Option<Note>, stored: &Note, expected: &Note) {
     let as_expected = &kept == expected || (expected != stored && &kept != stored);
     assert!(as_expected, "kept {kept:?}, expected {expected:?}");
 }
-
-/// One way `relink` refused, seen through `Repos::refused_and_unchanged`.
-struct Refusal(NoteError);
 
 /// `relink_note` does what `Note::relink` does to the stored note, and saves just that:
 /// the changed note when the method accepts the input, nothing when it refuses it.
@@ -128,25 +120,24 @@ async fn relink_note_refuses_another_persons_list() {
     );
 }
 
-/// Each way `relink` refuses, through `refused_and_unchanged`, so that each refusal is
-/// checked to save nothing. `NoteError` may hold variants this method never gives
-/// (SameList): the cases are the ones it does.
+/// Each way `relink` refuses saves nothing. The setups are the hole: each a note the
+/// hole saved for `person` and an input `relink` refuses; the test calls the use case on
+/// each, through `refused_and_unchanged`. `NoteError` may hold variants this method never gives
+/// (SameList, TooLong): the cases are the ones it does.
 #[tokio::test]
 async fn relink_note_refuses_and_saves_nothing() {
     let repos = Repos::default();
     let person = UserId::new();
 
-    let refusals: Vec<Refusal> = {
+    let cases: Vec<(Note, RelinkNoteInput)> = {
         let list = repos.list.keep_a_sample(person);
         let note = Note::new(person, "Bring the ladder".to_owned(), list.id());
         repos.notes.save(&note).await.unwrap();
-        vec![
-            repos
-                .refused_and_unchanged(person, &note, RelinkNoteInput { list: list.id() })
-                .await,
-        ]
+        vec![(note, RelinkNoteInput { list: list.id() })]
     };
 
-    let refused: Vec<NoteError> = refusals.into_iter().map(|Refusal(error)| error).collect();
-    assert!(!refused.is_empty(), "no refusal was tried");
+    assert!(!cases.is_empty(), "no refusal was tried");
+    for (note, input) in cases {
+        repos.refused_and_unchanged(person, &note, input).await;
+    }
 }

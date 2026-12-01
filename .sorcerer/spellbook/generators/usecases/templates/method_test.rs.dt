@@ -31,16 +31,16 @@ impl Repos {
 {= if item.error_variants =}
 
     /// Calls `{= item.name =}_{= root_ =}` for `person` on their stored `{= root_ =}` with `input`, and
-    /// checks that it was refused and that the stored {= root_words =} did not change: a refusal saves
-    /// nothing. The refusal it gives is the only way to make a `Refusal`.
-    async fn refused_and_unchanged(&self, person: UserId, {= root_ =}: &{= Root =}, input: {= item.name|pascal =}{= Root =}Input) -> Refusal {
+    /// checks that it was refused and that the stored {= root_words =} did not change: a refusal
+    /// saves nothing.
+    async fn refused_and_unchanged(&self, person: UserId, {= root_ =}: &{= Root =}, input: {= item.name|pascal =}{= Root =}Input) {
         let answer = self.{= item.name =}(person, &{= root_ =}.id(), input).await;
-        let Err({= item.name|pascal =}{= Root =}Error::Refused(error)) = answer else {
-            panic!("{= item.name =} was not refused: {answer:?}");
-        };
+        assert!(
+            matches!(answer, Err({= item.name|pascal =}{= Root =}Error::Refused(_))),
+            "{= item.name =} was not refused: {answer:?}"
+        );
         let kept = self.{= roots_ =}.find({= if not root.shared =}&person, {= end =}&{= root_ =}.id()).await.unwrap();
         assert_eq!(kept.as_ref(), Some({= root_ =}), "a refusal saved a change");
-        Refusal(error)
     }
 {= end =}
 }
@@ -58,11 +58,6 @@ fn assert_saved(
     assert!(as_expected, "kept {kept:?}, expected {expected:?}");
 }
 
-{= if item.error_variants =}
-
-/// One way `{= item.name =}` refused, seen through `Repos::refused_and_unchanged`.
-struct Refusal({= item.error =});
-{= end =}
 
 /// `{= item.name =}_{= root_ =}` does what `{= Root =}::{= item.name =}` does to the stored {= root_words =}, and saves just that:
 /// the changed {= root_words =} when the method accepts the input{= if item.error =}, nothing when it refuses it{= end =}.
@@ -74,11 +69,13 @@ async fn {= item.name =}_{= root_ =}_does_what_the_{= root_ =}_does_and_saves_it
     let input = {= item.name|pascal =}{= Root =}Input {
 {= for q in item.params =}
 {= if q.role == "reference" and not q.target_part and not q.target_shared =}
-        {= q.name =}: {= if q.type != q.core =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.type != q.core =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.optional =}){= end =},
 {= elif q.role == "reference" and q.target_part =}
-        {= q.name =}: {= if q.type != q.core =}Some({= end =}{= q.core =}::new(){= if q.type != q.core =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}{= q.core =}::new(){= if q.optional =}){= end =},
 {= elif q.role == "reference" =}
-        {= q.name =}: {= if q.type != q.core =}Some({= end =}crate::features::{= q.target_feature =}::domain::{= q.target|snake =}::{= q.core =}::new(){= if q.type != q.core =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}crate::features::{= q.target_feature =}::domain::{= q.target|snake =}::{= q.core =}::new(){= if q.optional =}){= end =},
+{= elif q.role == "owner" and q.name != root.owner =}
+        {= q.name =}: {= if q.optional =}Some({= end =}UserId::new(){= if q.optional =}){= end =},
 {= elif q.role != "owner" =}
         {= q.name =}: crate::shared::sample::Sample::sample(),
 {= end =}
@@ -94,7 +91,7 @@ async fn {= item.name =}_{= root_ =}_does_what_the_{= root_ =}_does_and_saves_it
     let {= if item.error =}outcome{= else =}expected{= end =} = stored.clone().{= item.name =}(
 {= end =}
 {= for q in item.params =}
-{= if q.role == "owner" =}
+{= if q.role == "owner" and q.name == root.owner =}
         person,
 {= else =}
         copy.{= q.name =},
@@ -149,11 +146,13 @@ async fn {= item.name =}_{= root_ =}_of_{= if root.shared =}a_missing_id{= else 
     let input = {= item.name|pascal =}{= Root =}Input {
 {= for q in item.params =}
 {= if q.role == "reference" and not q.target_part and not q.target_shared =}
-        {= q.name =}: {= if q.type != q.core =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.type != q.core =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.optional =}){= end =},
 {= elif q.role == "reference" and q.target_part =}
-        {= q.name =}: {= if q.type != q.core =}Some({= end =}{= q.core =}::new(){= if q.type != q.core =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}{= q.core =}::new(){= if q.optional =}){= end =},
 {= elif q.role == "reference" =}
-        {= q.name =}: {= if q.type != q.core =}Some({= end =}crate::features::{= q.target_feature =}::domain::{= q.target|snake =}::{= q.core =}::new(){= if q.type != q.core =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}crate::features::{= q.target_feature =}::domain::{= q.target|snake =}::{= q.core =}::new(){= if q.optional =}){= end =},
+{= elif q.role == "owner" and q.name != root.owner =}
+        {= q.name =}: {= if q.optional =}Some({= end =}UserId::new(){= if q.optional =}){= end =},
 {= elif q.role != "owner" =}
         {= q.name =}: crate::shared::sample::Sample::sample(),
 {= end =}
@@ -180,13 +179,15 @@ async fn {= item.name =}_{= root_ =}_refuses_another_persons_{= p.name =}() {
     let input = {= item.name|pascal =}{= Root =}Input {
 {= for q in item.params =}
 {= if q.name == p.name =}
-        {= q.name =}: {= if q.type != q.core =}Some({= end =}repos.{= q.name =}.keep_a_sample(stranger).id(){= if q.type != q.core =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(stranger).id(){= if q.optional =}){= end =},
 {= elif q.role == "reference" and not q.target_part and not q.target_shared =}
-        {= q.name =}: {= if q.type != q.core =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.type != q.core =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.optional =}){= end =},
 {= elif q.role == "reference" and q.target_part =}
-        {= q.name =}: {= if q.type != q.core =}Some({= end =}{= q.core =}::new(){= if q.type != q.core =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}{= q.core =}::new(){= if q.optional =}){= end =},
 {= elif q.role == "reference" =}
-        {= q.name =}: {= if q.type != q.core =}Some({= end =}crate::features::{= q.target_feature =}::domain::{= q.target|snake =}::{= q.core =}::new(){= if q.type != q.core =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}crate::features::{= q.target_feature =}::domain::{= q.target|snake =}::{= q.core =}::new(){= if q.optional =}){= end =},
+{= elif q.role == "owner" and q.name != root.owner =}
+        {= q.name =}: {= if q.optional =}Some({= end =}UserId::new(){= if q.optional =}){= end =},
 {= elif q.role != "owner" =}
         {= q.name =}: crate::shared::sample::Sample::sample(),
 {= end =}
@@ -205,19 +206,22 @@ async fn {= item.name =}_{= root_ =}_refuses_another_persons_{= p.name =}() {
 {= end =}
 {= if item.error_variants =}
 
-/// Each way `{= item.name =}` refuses, through `refused_and_unchanged`, so that each refusal is
-/// checked to save nothing. `{= item.error =}` may hold variants this method never gives
+/// Each way `{= item.name =}` refuses saves nothing. The setups are the hole: each a {= root_words =} the
+/// hole saved for `person` and an input `{= item.name =}` refuses; the test calls the use case on
+/// each, through `refused_and_unchanged`. `{= item.error =}` may hold variants this method never gives
 /// ({= for v in item.error_variants =}{= v.name =}{= if not loop.last =}, {= end =}{= end =}): the cases are the ones it does.
 #[tokio::test]
 async fn {= item.name =}_{= root_ =}_refuses_and_saves_nothing() {
     let repos = Repos::default();
     let person = UserId::new();
 
-    let refusals: Vec<Refusal> = {
-        {= ? refuse_{= item|snake =}: block | set up a saved {= root.name =} and the input for which {= item.name =} refuses, one case per error it can give of{= for v in item.error_variants =} {= v.name =}{= end =}, each one call to repos.refused_and_unchanged =}
+    let cases: Vec<({= Root =}, {= item.name|pascal =}{= Root =}Input)> = {
+        {= ? refuse_{= item|snake =}: block | save a {= root.name =} for person in repos and give it with the input for which {= item.name =} refuses, one pair per error it can give of{= for v in item.error_variants =} {= v.name =}{= end =} =}
     };
 
-    let refused: Vec<{= item.error =}> = refusals.into_iter().map(|Refusal(error)| error).collect();
-    assert!(!refused.is_empty(), "no refusal was tried");
+    assert!(!cases.is_empty(), "no refusal was tried");
+    for ({= root_ =}, input) in cases {
+        repos.refused_and_unchanged(person, &{= root_ =}, input).await;
+    }
 }
 {= end =}

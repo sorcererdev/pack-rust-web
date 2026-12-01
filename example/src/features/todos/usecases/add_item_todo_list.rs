@@ -37,12 +37,13 @@ pub async fn add_item_todo_list(
     id: &TodoListId,
     input: AddItemTodoListInput,
 ) -> Result<(), AddItemTodoListError> {
+    let AddItemTodoListInput { text } = input;
     let mut todo_list = todo_list_repo
         .find(user, id)
         .await?
         .ok_or(AddItemTodoListError::NotFound)?;
     todo_list
-        .add_item(input.text)
+        .add_item(text)
         .map_err(AddItemTodoListError::Refused)?;
     todo_list_repo.save(&todo_list).await?;
     Ok(())

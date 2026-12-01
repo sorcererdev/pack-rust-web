@@ -38,14 +38,15 @@ pub async fn relink_note(
     id: &NoteId,
     input: RelinkNoteInput,
 ) -> Result<(), RelinkNoteError> {
-    if list_repo.find(user, &input.list).await?.is_none() {
+    let RelinkNoteInput { list } = input;
+    if list_repo.find(user, &list).await?.is_none() {
         return Err(RelinkNoteError::NotYours { field: "list" });
     }
     let mut note = note_repo
         .find(user, id)
         .await?
         .ok_or(RelinkNoteError::NotFound)?;
-    note.relink(input.list).map_err(RelinkNoteError::Refused)?;
+    note.relink(list).map_err(RelinkNoteError::Refused)?;
     note_repo.save(&note).await?;
     Ok(())
 }
