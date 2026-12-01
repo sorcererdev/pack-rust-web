@@ -1,0 +1,15 @@
+
+/// The error of a statement that removes rows: a foreign key that refused it means another
+/// table's rows still point at the row, which is `RepoError::InUse`; anything else reads as
+/// `From` says.
+///
+/// Example: deleting a tag that a todo list names gives `InUse("FOREIGN KEY constraint
+/// failed")`; a locked database gives `Storage`.
+pub fn refused_delete(error: sqlx::Error) -> RepoError {
+    match &error {
+        sqlx::Error::Database(database) if database.is_foreign_key_violation() => {
+            RepoError::InUse(database.message().to_string())
+        }
+        _ => RepoError::from(error),
+    }
+}

@@ -71,7 +71,7 @@ fn parts_kept_elsewhere(kept: &[Tag], tag: &Tag) -> bool {
         .any(|stored| own_part_ids(stored).iter().any(|id| ids.contains(id)))
 }
 
-/// The ids of a tag's parts that have ids of their own, each with its table:
+/// The ids of the parts of one tag that have ids of their own, each with its table:
 /// `items 0192…`.
 pub fn own_part_ids(tag: &Tag) -> Vec<String> {
     let TagRows { tags: _ } = to_rows(tag);

@@ -145,6 +145,8 @@ generate crud --set feature=projects --set model=milestone \
 generate aggregate --set root=todo_list --set fields="title:text:unique,owner:user,due_on:date?"
 
 # Step 7: a shared aggregate (no owner: every person reads the same tags) and how it is stored.
+# The app's shared/repo.rs is still the one `app` has always written: persistence adds
+# `RepoError::InUse` and `refused_delete` to it, as it must in an app made by an earlier pack.
 # Each SQL statement of its adapter carries the allow comment for user-scoped-sql.
 generate aggregate --set root=tag --set fields="name:text:unique"
 # Its key column is renamed (tag_key), so every table that points at a tag must name that column.

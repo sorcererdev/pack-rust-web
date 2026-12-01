@@ -38,23 +38,3 @@ async fn a_second_row_with_a_unique_value_is_a_conflict_naming_its_columns() {
     };
     assert_eq!(columns, ["owner", "name"]);
 }
-
-#[tokio::test]
-async fn a_delete_a_foreign_key_refuses_is_in_use() {
-    let pool = crate::shared::db::in_memory().await;
-    for statement in [
-        "CREATE TABLE kinds (id TEXT PRIMARY KEY NOT NULL)",
-        "CREATE TABLE things (kind_id TEXT NOT NULL REFERENCES kinds (id))",
-        "INSERT INTO kinds (id) VALUES ('squat')",
-        "INSERT INTO things (kind_id) VALUES ('squat')",
-    ] {
-        sqlx::query(statement).execute(&pool).await.unwrap();
-    }
-
-    let deleted = sqlx::query("DELETE FROM kinds WHERE id = 'squat'")
-        .execute(&pool)
-        .await
-        .map_err(refused_delete);
-
-    assert!(matches!(deleted, Err(RepoError::InUse(_))), "{deleted:?}");
-}

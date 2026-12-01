@@ -47,9 +47,10 @@ sets       id (added), entry_id, position, reps, weight_value, weight_unit
 `full_sample`, through SQLite too, and check that `from_rows` refuses a part whose parent row is
 missing and a list with a gap in its positions.
 
-A hole is a function's body, so a helper the fill needs is an `fn` inside that body. Write the
-story first and end it with `return …;`, then the helpers below it, each with a one-line doc
-comment (the worked example below does this).
+A hole is a function's body, so a helper the fill needs is an `fn` inside that body, below the
+story, each with a one-line doc comment. Rust allows no item after a block's last expression, so
+only when helpers follow does the story end with `return …;` (the worked examples below do this).
+A body with no helper ends with its value as usual: `cargo clippy` refuses a needless `return`.
 
 ## Reading and building
 
@@ -203,7 +204,89 @@ pub fn to_rows(workout: &Workout) -> WorkoutRows {
 }
 ```
 
-`from_rows` is the same story in reverse: check every part's parent is there, group
-`rows.entries` by `workout_id` and `rows.sets` by `entry_id`, check the order, convert each column
-back (the sections above), and build the sets, then the entries, then the workout, each with
-`from_parts`.
+## Worked example: `from_rows`
+
+The same story in reverse: check every part's parent is there, put each parent's parts in order,
+convert each column back (the sections above), and build the sets, then the entries, then the
+workout, each with `from_parts`.
+
+```rust
+pub fn from_rows(rows: WorkoutRows) -> Result<Workout, RepoError> {
+    let WorkoutRows { workouts: root, entries, sets } = rows;
+    if let Some(orphan) = entries.iter().find(|entry| entry.workout_id != root.id) {
+        return Err(RepoError::Corrupt(format!(
+            "entries {}: workout_id {} is no row of workouts",
+            orphan.id, orphan.workout_id
+        )));
+    }
+    if let Some(orphan) = sets
+        .iter()
+        .find(|set| !entries.iter().any(|entry| entry.id == set.entry_id))
+    {
+        return Err(RepoError::Corrupt(format!(
+            "sets {}: entry_id {} is no row of entries",
+            orphan.id, orphan.entry_id
+        )));
+    }
+    let entries = in_order("entries", root.id, entries, |entry| entry.position)?
+        .into_iter()
+        .map(|entry| entry_of(entry, &sets))
+        .collect::<Result<Vec<Entry>, RepoError>>()?;
+    return Ok(Workout::from_parts(
+        root.id,
+        root.owner_id,
+        root.performed_on,
+        root.notes,
+        entries,
+    ));
+
+    /// The entry a row holds, with its sets in order.
+    fn entry_of(row: EntryRow, sets: &[SetRow]) -> Result<Entry, RepoError> {
+        let own: Vec<SetRow> = sets.iter().filter(|set| set.entry_id == row.id).cloned().collect();
+        let sets = in_order("sets", row.id, own, |set| set.position)?
+            .into_iter()
+            .map(set_of)
+            .collect::<Result<Vec<Set>, RepoError>>()?;
+        Ok(Entry::from_parts(row.exercise_id, sets))
+    }
+
+    /// The set a row holds: `reps` narrowed back to a `u32`, the weight from its two columns.
+    fn set_of(row: SetRow) -> Result<Set, RepoError> {
+        let reps = u32::try_from(row.reps)
+            .map_err(|_| RepoError::Corrupt(format!("sets.reps: {} is not a u32", row.reps)))?;
+        let unit = match row.weight_unit.as_str() {
+            "Kg" => Unit::Kg,
+            "Lb" => Unit::Lb,
+            other => {
+                return Err(RepoError::Corrupt(format!(
+                    "sets.weight_unit: {other} is not a Unit"
+                )));
+            }
+        };
+        Ok(Set::from_parts(reps, Weight::from_parts(row.weight_value, unit)))
+    }
+
+    /// One parent's rows sorted by position, when the positions are 0, 1, 2, …
+    fn in_order<R>(
+        table: &str,
+        parent: impl std::fmt::Display,
+        mut rows: Vec<R>,
+        position: impl Fn(&R) -> i64,
+    ) -> Result<Vec<R>, RepoError> {
+        rows.sort_by_key(&position);
+        let first_wrong = (0..rows.len()).find(|index| position(&rows[*index]) != position_of(*index));
+        match first_wrong {
+            Some(index) => Err(RepoError::Corrupt(format!(
+                "{table} of {parent}: position {index} is missing or repeated"
+            ))),
+            None => Ok(rows),
+        }
+    }
+}
+```
+
+When a table is renamed on the tables screen (`Workout.entries=workout_entries`), the field of
+`WorkoutRows` and the parent column follow the new name (`rows.workout_entries`), while the row
+struct keeps the type's name (`EntryRow`). A link to a part with an id of its own has that id's
+type (`sets.entry_id: EntryId` when `Entry` has `id: EntryId`), and a link to an added key is a
+`RowId`.

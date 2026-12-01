@@ -27,9 +27,15 @@ is released):
   (`REFERENCES "tags" ("tag_key")`), from the layout's `target_column`, and so does each join; a
   renamed root key no longer breaks the aggregates that point at it. Table and index names are
   quoted. `id_type!` is keyed by the root and its id type (`id_type!(Tag: TagId)`).
-- `RepoError::InUse` (in the app's `shared/repo.rs`, with `refused_delete`): a persistence
-  delete refused by a foreign key, a root another aggregate still points at. The memory
-  repository cannot see other aggregates and says so.
+- `RepoError::InUse` and `refused_delete`: a persistence delete refused by a foreign key, a root
+  another aggregate still points at. `persistence` adds them (and their test) to the app's
+  `shared/repo.rs` when it lacks them, so an app made by an earlier pack builds; the `app`
+  template is unchanged. The memory repository cannot see other aggregates and says so.
+- `markers-kept` finds `model`'s domain files by `fn checked(input: `, which only `model` writes,
+  not by `fn from_parts(`: an aggregate's domain file (from `aggregate` or by hand) is no longer
+  flagged, so a new project's `spellbook check` is clean.
+- The guide asks for `return …;` only when helper `fn`s follow the story (clippy refuses a needless
+  one), and has a worked `from_rows`.
 - Saving another person's root id is `Conflict` naming the key and the owner column; a part with
   its own id still in another aggregate is `Conflict(["id"])`, in SQLite and now in memory too.
 - The rows tests check a missing parent for each table with a parent and a gap for each list. The

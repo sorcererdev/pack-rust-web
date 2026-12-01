@@ -171,10 +171,10 @@ why     = "A missing `WHERE user_id = ?` shows one person another's data. A tabl
 [rules.markers-kept]
 files    = "src/features/{feature}/**.rs"
 match    = { any = [
-  { kind = "source_file", regex = "fn from_parts\\(", not = { regex = "// fields\\n" } },
-  { kind = "source_file", regex = "fn from_parts\\(", not = { regex = "// input fields\\n" } },
-  { kind = "source_file", regex = "fn from_parts\\(", not = { regex = "// checks\\n" } },
-  { kind = "source_file", regex = "fn from_parts\\(", not = { regex = "// unique fields\\n" } },
+  { kind = "source_file", regex = "fn checked\\(input: ", not = { regex = "// fields\\n" } },
+  { kind = "source_file", regex = "fn checked\\(input: ", not = { regex = "// input fields\\n" } },
+  { kind = "source_file", regex = "fn checked\\(input: ", not = { regex = "// checks\\n" } },
+  { kind = "source_file", regex = "fn checked\\(input: ", not = { regex = "// unique fields\\n" } },
   { kind = "source_file", regex = "fn sample_input\\(\\) ->", not = { regex = "// sample input fields\\n" } },
   { kind = "source_file", regex = "pub async fn sample\\(", not = { regex = "// fields\\n" } },
   { kind = "source_file", regex = "pub async fn sample\\(", not = { regex = "-- columns\\n" } },

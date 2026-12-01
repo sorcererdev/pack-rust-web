@@ -98,6 +98,27 @@ at     = "end of call AppState in state"
 text   = "{= root_ =}_repo: Arc::new(Sqlite{= Root =}Repo::new(pool.clone()))"
 unless = { matches = "^\\s*{= root_ =}_repo: Arc::new\\(Sqlite{= Root =}Repo::new" }
 
+# A delete a foreign key refuses is `RepoError::InUse`. An app made before persistence has no such
+# variant or `refused_delete` in shared/repo.rs, so the first persistence run adds them (and their
+# test); later runs, and an app that has them, leave the file as it is.
+[[edits]]
+insert   = "src/shared/repo.rs"
+at       = "after last line matching ^    Storage\\(String\\),$"
+template = "repo_in_use_variant.rs.dt"
+unless   = { matches = "^\\s*InUse\\(String\\),$" }
+
+[[edits]]
+insert   = "src/shared/repo.rs"
+at       = ["after function conflicting_columns", "end of file"]
+template = "repo_refused_delete.rs.dt"
+unless   = { matches = "^pub fn refused_delete\\(" }
+
+[[edits]]
+insert   = "src/shared/repo_test.rs"
+at       = "end of file"
+template = "repo_in_use_test.rs.dt"
+unless   = { matches = "^async fn a_delete_a_foreign_key_refuses_is_in_use\\(" }
+
 # The three holes carry the judgement of the mapping; the guide says how to fill them, and the
 # round-trip tests judge the fill.
 [holes.to_rows]

@@ -118,7 +118,7 @@ fn parts_kept_elsewhere(kept: &[{= Root =}], {= root_ =}: &{= Root =}) -> bool {
         .any(|stored| own_part_ids(stored).iter().any(|id| ids.contains(id)))
 }
 
-/// The ids of a {= root_words =}'s parts that have ids of their own, each with its table:
+/// The ids of the parts of one {= root_words =} that have ids of their own, each with its table:
 /// `items 0192…`.
 pub fn own_part_ids({= root_ =}: &{= Root =}) -> Vec<String> {
     let {= Root =}Rows {

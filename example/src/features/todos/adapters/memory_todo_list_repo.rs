@@ -89,7 +89,7 @@ fn parts_kept_elsewhere(kept: &[TodoList], todo_list: &TodoList) -> bool {
         .any(|stored| own_part_ids(stored).iter().any(|id| ids.contains(id)))
 }
 
-/// The ids of a todo list's parts that have ids of their own, each with its table:
+/// The ids of the parts of one todo list that have ids of their own, each with its table:
 /// `items 0192…`.
 pub fn own_part_ids(todo_list: &TodoList) -> Vec<String> {
     let TodoListRows {

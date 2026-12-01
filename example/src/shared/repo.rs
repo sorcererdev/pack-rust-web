@@ -11,13 +11,13 @@ pub enum RepoError {
     /// A stored value no longer reads as the domain type it was written from.
     #[error("stored data does not read back: {0}")]
     Corrupt(String),
-    /// The row cannot be removed while rows of another table point at it (a tag a todo list
-    /// still names, say). It carries the database's message.
-    #[error("still in use: {0}")]
-    InUse(String),
     /// The database failed: down, locked, or the SQL is wrong.
     #[error("storage failed: {0}")]
     Storage(String),
+    /// The row cannot be removed while rows of another table point at it (a tag a todo list still
+    /// names, say). It carries the database's message.
+    #[error("still in use: {0}")]
+    InUse(String),
 }
 
 impl From<sqlx::Error> for RepoError {
@@ -28,21 +28,6 @@ impl From<sqlx::Error> for RepoError {
             }
             _ => RepoError::Storage(error.to_string()),
         }
-    }
-}
-
-/// The error of a statement that removes rows: a foreign key that refused it means another
-/// table's rows still point at the row, which is `RepoError::InUse`; anything else reads as
-/// `From` says.
-///
-/// Example: deleting a tag that a todo list names gives `InUse("FOREIGN KEY constraint
-/// failed")`; a locked database gives `Storage`.
-pub fn refused_delete(error: sqlx::Error) -> RepoError {
-    match &error {
-        sqlx::Error::Database(database) if database.is_foreign_key_violation() => {
-            RepoError::InUse(database.message().to_string())
-        }
-        _ => RepoError::from(error),
     }
 }
 
@@ -64,6 +49,21 @@ pub fn conflicting_columns(message: &str) -> Vec<String> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// The error of a statement that removes rows: a foreign key that refused it means another
+/// table's rows still point at the row, which is `RepoError::InUse`; anything else reads as
+/// `From` says.
+///
+/// Example: deleting a tag that a todo list names gives `InUse("FOREIGN KEY constraint
+/// failed")`; a locked database gives `Storage`.
+pub fn refused_delete(error: sqlx::Error) -> RepoError {
+    match &error {
+        sqlx::Error::Database(database) if database.is_foreign_key_violation() => {
+            RepoError::InUse(database.message().to_string())
+        }
+        _ => RepoError::from(error),
+    }
 }
 
 #[cfg(test)]
