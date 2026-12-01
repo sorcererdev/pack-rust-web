@@ -1,0 +1,1 @@
+<a href="/{= plural_ =}">{= plural|sentence =}</a>

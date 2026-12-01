@@ -1,0 +1,20 @@
+//! The page that edits a {= root_words =}: its form, sent by htmx as a `PUT` to the {= root_words =}'s address.
+
+use askama::Template;
+use askama_web::WebTemplate;
+
+use crate::features::{= root_feature =}::adapters::{= root_ =}_routes::Update{= Root =}Form;
+use crate::features::{= root_feature =}::adapters::pages::{= root_ =}_show::{{= Root =}Options, {= Root =}Problem};
+use crate::features::{= root_feature =}::domain::{= root_ =}::{= Root =}Id;
+use crate::shared::layout::Layout;
+
+#[derive(Template, WebTemplate)]
+#[template(path = "features/{= root_feature =}/adapters/pages/{= root_ =}_edit.html")]
+pub struct {= Root =}EditPage {
+    pub layout: Layout,
+    pub id: {= Root =}Id,
+    /// The stored values at first, what was typed when the form comes back with its messages.
+    pub form: Update{= Root =}Form,
+    pub problem: {= Root =}Problem,
+    pub options: {= Root =}Options,
+}

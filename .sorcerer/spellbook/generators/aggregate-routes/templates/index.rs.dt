@@ -1,0 +1,15 @@
+//! The list of {= if root.shared =}every {= root_words =}{= else =}the person's {= plural|words =}{= end =}, each linking to its page.
+
+use askama::Template;
+use askama_web::WebTemplate;
+
+use crate::features::{= root_feature =}::domain::{= root_ =}::{= Root =};
+use crate::shared::layout::Layout;
+
+#[derive(Template, WebTemplate)]
+#[template(path = "features/{= root_feature =}/adapters/pages/{= plural_ =}_index.html")]
+pub struct {= Plural =}IndexPage {
+    pub layout: Layout,
+    /// Newest first.
+    pub rows: Vec<{= Root =}>,
+}

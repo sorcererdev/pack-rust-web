@@ -1,0 +1,540 @@
+//! The {= root_words =} pages: the list{= if writes != "read-only" =}{= if root.constructor.name =}, the new page{= end =}{= end =}, each {= root_words =}'s page{= if writes != "read-only" =}{= if root.edit =}, its edit page{= end =} and the forms that change it{= end =}.
+//! Each handler calls one use case, never a repository.
+
+use axum::Router;
+{= if writes != "read-only" =}
+use axum::extract::Form;
+{= end =}
+use axum::extract::Path;
+use axum::extract::State;
+{= if writes != "read-only" =}
+use axum::http::StatusCode;
+{= end =}
+use axum::response::IntoResponse;
+{= if writes != "read-only" =}
+use axum::response::Redirect;
+{= end =}
+use axum::response::Response;
+use axum::routing::get;
+{= if writes != "read-only" =}
+use axum::routing::post;
+use serde::Deserialize;
+{= end =}
+
+use crate::app::AppState;
+use crate::features::accounts::adapters::current_user::CurrentUser;
+{= if writes != "read-only" =}
+{= if root.edit =}
+use crate::features::{= root_feature =}::adapters::pages::{= root_ =}_edit::{= Root =}EditPage;
+{= end =}
+{= if root.constructor.name =}
+use crate::features::{= root_feature =}::adapters::pages::{= root_ =}_new::{= Root =}NewPage;
+{= end =}
+use crate::features::{= root_feature =}::adapters::pages::{= root_ =}_show::{= Root =}Problem;
+{= end =}
+use crate::features::{= root_feature =}::adapters::pages::{= root_ =}_show::{{= Root =}Options, {= Root =}ShowPage};
+use crate::features::{= root_feature =}::adapters::pages::{= plural_ =}_index::{= Plural =}IndexPage;
+use crate::features::{= root_feature =}::domain::{= root_ =}::*;
+use crate::features::{= root_feature =}::usecases::find_{= root_ =}::{Find{= Root =}Error, find_{= root_ =}};
+use crate::features::{= root_feature =}::usecases::list_{= root.name|plural|snake =}::list_{= root.name|plural|snake =};
+{= if writes != "read-only" =}
+{= if root.constructor.name =}
+use crate::features::{= root_feature =}::usecases::create_{= root_ =}::{Create{= Root =}Error, Create{= Root =}Input, create_{= root_ =}};
+{= end =}
+{= if root.edit =}
+use crate::features::{= root_feature =}::usecases::update_{= root_ =}::{Update{= Root =}Error, Update{= Root =}Input, update_{= root_ =}};
+{= end =}
+use crate::features::{= root_feature =}::usecases::delete_{= root_ =}::{Delete{= Root =}Error, delete_{= root_ =}};
+{= for m in methods =}
+use crate::features::{= root_feature =}::usecases::{= m.name =}_{= root_ =}::{{= m.name|pascal =}{= Root =}Error, {= m.name|pascal =}{= Root =}Input, {= m.name =}_{= root_ =}};
+{= end =}
+{= end =}
+use crate::shared::error::AppError;
+{= if writes != "read-only" =}
+use crate::shared::form::{self, FieldErrors};
+use crate::shared::htmx;
+{= end =}
+use crate::shared::layout::Layout;
+
+#[cfg(test)]
+#[path = "{= root_ =}_routes_test.rs"]
+mod tests;
+
+/// The {= root_words =} routes, which the feature's router merges.
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/{= plural_ =}", get(show_{= plural_ =}){= if writes != "read-only" =}{= if root.constructor.name =}.post(add_{= root_ =}){= end =}{= end =})
+{= if writes != "read-only" =}
+{= if root.constructor.name =}
+        .route("/{= plural_ =}/new", get(new_{= root_ =}))
+{= end =}
+        .route("/{= plural_ =}/{id}", get(show_{= root_ =}){= if root.edit =}.put(save_{= root_ =}){= end =}.delete(remove_{= root_ =}))
+{= if root.edit =}
+        .route("/{= plural_ =}/{id}/edit", get(edit_{= root_ =}))
+{= end =}
+{= for m in methods =}
+        .route("/{= plural_ =}/{id}/{= m.name =}", post(send_{= m.name =}))
+{= end =}
+{= else =}
+        .route("/{= plural_ =}/{id}", get(show_{= root_ =}))
+{= end =}
+}
+
+/// `GET /{= plural_ =}`: {= if root.shared =}every {= root_words =}{= else =}the person's {= root_words =}s{= end =}, newest first, each linking to its page.
+async fn show_{= plural_ =}(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    layout: Layout,
+) -> Result<Response, AppError> {
+    let rows = list_{= root.name|plural|snake =}(&*state.{= root_ =}_repo, &user.id).await?;
+    Ok({= Plural =}IndexPage { layout, rows }.into_response())
+}
+
+/// `GET /{= plural_ =}/{id}`: the {= root_words =}'s page; `404` when there is none{= if not root.shared =}, or it is another person's{= end =}.
+async fn show_{= root_ =}(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    layout: Layout,
+    Path(id): Path<{= Root =}Id>,
+) -> Result<Response, AppError> {
+    let {= root_ =} = find_{= root_ =}(&*state.{= root_ =}_repo, &user.id, &id).await?;
+    let page = {= root_ =}_page(&state, &user, layout, {= root_ =}{= if writes != "read-only" =}, None{= end =}).await?;
+    Ok(page.into_response())
+}
+
+/// The page of `{= root_ =}`{= if writes != "read-only" =}, with `problem` by the form it is about when a form was refused{= end =}.
+/// The one place the page is put together.
+async fn {= root_ =}_page(
+    state: &AppState,
+    user: &CurrentUser,
+    layout: Layout,
+    {= root_ =}: {= Root =},
+{= if writes != "read-only" =}
+    problem: Option<{= Root =}Problem>,
+{= end =}
+) -> Result<{= Root =}ShowPage, AppError> {
+    let options = {= root_ =}_options(state, user).await?;
+    Ok({= Root =}ShowPage {
+        layout,
+        {= root_ =},
+        options,
+{= if writes != "read-only" =}
+        problem,
+{= end =}
+    })
+}
+
+/// The choices of each `<select>` on the pages, one list per reference to another root: the
+/// person's own rows, or every row of a shared root.
+#[allow(
+    unused_variables,
+    reason = "a root whose forms name no other root reads no list"
+)]
+async fn {= root_ =}_options(state: &AppState, user: &CurrentUser) -> Result<{= Root =}Options, AppError> {
+    Ok({= Root =}Options {
+{= if writes != "read-only" =}
+{= if root.constructor.name =}
+{= for p in root.constructor.params =}
+{= if p.role == "reference" and not p.target_part =}
+        create_{= p.name =}: choices(crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id()),
+{= end =}
+{= end =}
+{= end =}
+{= for m in root.methods =}
+{= if m.edit =}
+{= for p in m.params =}
+{= if p.role == "reference" and not p.target_part =}
+        update_{= p.name =}: choices(crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id()),
+{= end =}
+{= end =}
+{= end =}
+{= end =}
+{= for m in methods =}
+{= for p in m.params =}
+{= if p.role == "reference" and not p.target_part =}
+        {= m.name =}_{= p.name =}: choices(crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id()),
+{= end =}
+{= end =}
+{= end =}
+{= end =}
+    })
+}
+
+/// The options of a `<select>` over `rows`, each shown by its id.
+#[allow(dead_code, reason = "a root whose forms name no other root has no select")]
+fn choices<T, Id: std::fmt::Display>(rows: Vec<T>, id: impl Fn(&T) -> Id) -> crate::shared::form::Choices {
+    crate::shared::form::Choices::new(rows.iter().map(|row| (id(row), id(row).to_string())))
+}
+{= if writes != "read-only" =}
+{= if root.constructor.name =}
+
+/// `GET /{= plural_ =}/new`: the blank form that adds a {= root_words =}; Cancel goes back to the list.
+async fn new_{= root_ =}(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    layout: Layout,
+) -> Result<Response, AppError> {
+    let options = {= root_ =}_options(&state, &user).await?;
+    let page = {= Root =}NewPage {
+        layout,
+        form: Create{= Root =}Form::default(),
+        problem: {= Root =}Problem::default(),
+        options,
+    };
+    Ok(page.into_response())
+}
+
+/// `POST /{= plural_ =}`: makes the {= root_words =} and goes to its page (`303`). A form that does
+/// not read, names a row that is not the person's, or that the {= root_words =} refuses comes back as
+/// the new page with its values and the messages, `422`.
+async fn add_{= root_ =}(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    layout: Layout,
+    Form(form): Form<Create{= Root =}Form>,
+) -> Result<Response, AppError> {
+    let problem = match form.input() {
+        Err(errors) => {= Root =}Problem::invalid("create", errors),
+        Ok(input) => match create_{= root_ =}(
+            &*state.{= root_ =}_repo,
+{= for p in root.constructor.params =}
+{= if p.role == "reference" and not p.target_part and not p.target_shared =}
+            &*state.{= p.target|snake =}_repo,
+{= end =}
+{= end =}
+            &user.id,
+            input,
+        )
+        .await
+        {
+            Ok(id) => return Ok(Redirect::to(&format!("/{= plural_ =}/{id}")).into_response()),
+            Err(Create{= Root =}Error::NotYours { field }) => {= Root =}Problem::not_yours("create", field),
+{= if root.constructor.error =}
+            Err(Create{= Root =}Error::Refused(refused)) => {= Root =}Problem::refused("create", &refused),
+{= end =}
+            Err(Create{= Root =}Error::Repo(error)) => return Err(error.into()),
+        },
+    };
+    let options = {= root_ =}_options(&state, &user).await?;
+    let page = {= Root =}NewPage {
+        layout,
+        form,
+        problem,
+        options,
+    };
+    Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
+}
+
+/// The new page's form as the browser sends it: every field as text.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct Create{= Root =}Form {
+{= for p in root.constructor.params =}
+{= if p.role != "owner" =}
+    pub {= p.name =}: String,
+{= end =}
+{= end =}
+}
+
+impl Create{= Root =}Form {
+    /// The use case's input, or a message for each field that does not read.
+    fn input(&self) -> Result<Create{= Root =}Input, FieldErrors> {
+        let read = (
+{= for p in root.constructor.params =}
+{= if p.role != "owner" =}
+            {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =},
+{= end =}
+{= end =}
+        );
+        match read {
+            (
+{= for p in root.constructor.params =}
+{= if p.role != "owner" =}
+                Ok({= p.name =}),
+{= end =}
+{= end =}
+            ) => Ok(Create{= Root =}Input {
+{= for p in root.constructor.params =}
+{= if p.role != "owner" =}
+                {= p.name =},
+{= end =}
+{= end =}
+            }),
+            (
+{= for p in root.constructor.params =}
+{= if p.role != "owner" =}
+                {= p.name =},
+{= end =}
+{= end =}
+            ) => Err(FieldErrors::from_problems([
+{= for p in root.constructor.params =}
+{= if p.role != "owner" =}
+                ("{= p.name =}", {= p.name =}.err()),
+{= end =}
+{= end =}
+            ])),
+        }
+    }
+}
+{= end =}
+{= for m in root.methods =}
+{= if m.edit =}
+
+/// `GET /{= plural_ =}/{id}/edit`: the form filled in; Cancel goes back to the {= root_words =}'s page.
+/// `404` when there is none{= if not root.shared =}, or it is another person's{= end =}.
+async fn edit_{= root_ =}(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    layout: Layout,
+    Path(id): Path<{= Root =}Id>,
+) -> Result<Response, AppError> {
+    let {= root_ =} = find_{= root_ =}(&*state.{= root_ =}_repo, &user.id, &id).await?;
+    let options = {= root_ =}_options(&state, &user).await?;
+    let page = {= Root =}EditPage {
+        layout,
+        id,
+        form: Update{= Root =}Form::from(&{= root_ =}),
+        problem: {= Root =}Problem::default(),
+        options,
+    };
+    Ok(page.into_response())
+}
+
+/// `PUT /{= plural_ =}/{id}`, sent by htmx from the edit page: saves the changes and answers `200`
+/// with `HX-Redirect` to the {= root_words =}'s page. A form that does not read, names a row that is not
+/// the person's, or that the {= root_words =} refuses comes back as the edit page, `422`; `404` when
+/// there is none{= if not root.shared =}, or it is another person's{= end =}.
+async fn save_{= root_ =}(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    layout: Layout,
+    Path(id): Path<{= Root =}Id>,
+    Form(form): Form<Update{= Root =}Form>,
+) -> Result<Response, AppError> {
+    let problem = match form.input() {
+        Err(errors) => {= Root =}Problem::invalid("update", errors),
+        Ok(input) => match update_{= root_ =}(
+            &*state.{= root_ =}_repo,
+{= for p in m.params =}
+{= if p.role == "reference" and not p.target_part and not p.target_shared =}
+            &*state.{= p.target|snake =}_repo,
+{= end =}
+{= end =}
+            &user.id,
+            &id,
+            input,
+        )
+        .await
+        {
+            Ok(()) => return Ok(htmx::navigate_to(&format!("/{= plural_ =}/{id}"))),
+            Err(Update{= Root =}Error::NotFound) => return Err(AppError::NotFound),
+            Err(Update{= Root =}Error::NotYours { field }) => {= Root =}Problem::not_yours("update", field),
+{= if m.error =}
+            Err(Update{= Root =}Error::Refused(refused)) => {= Root =}Problem::refused("update", &refused),
+{= end =}
+            Err(Update{= Root =}Error::Repo(error)) => return Err(error.into()),
+        },
+    };
+    let options = {= root_ =}_options(&state, &user).await?;
+    let page = {= Root =}EditPage {
+        layout,
+        id,
+        form,
+        problem,
+        options,
+    };
+    Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
+}
+
+/// The edit page's form as the browser sends it: every field as text.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct Update{= Root =}Form {
+{= for p in m.params =}
+{= if p.role != "owner" =}
+    pub {= p.name =}: String,
+{= end =}
+{= end =}
+}
+
+impl Update{= Root =}Form {
+    /// The use case's input, or a message for each field that does not read.
+    fn input(&self) -> Result<Update{= Root =}Input, FieldErrors> {
+        let read = (
+{= for p in m.params =}
+{= if p.role != "owner" =}
+            {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =},
+{= end =}
+{= end =}
+        );
+        match read {
+            (
+{= for p in m.params =}
+{= if p.role != "owner" =}
+                Ok({= p.name =}),
+{= end =}
+{= end =}
+            ) => Ok(Update{= Root =}Input {
+{= for p in m.params =}
+{= if p.role != "owner" =}
+                {= p.name =},
+{= end =}
+{= end =}
+            }),
+            (
+{= for p in m.params =}
+{= if p.role != "owner" =}
+                {= p.name =},
+{= end =}
+{= end =}
+            ) => Err(FieldErrors::from_problems([
+{= for p in m.params =}
+{= if p.role != "owner" =}
+                ("{= p.name =}", {= p.name =}.err()),
+{= end =}
+{= end =}
+            ])),
+        }
+    }
+}
+
+impl From<&{= Root =}> for Update{= Root =}Form {
+    /// The form filled in with the stored {= root_words =}: where editing starts.
+    fn from({= root_ =}: &{= Root =}) -> Update{= Root =}Form {
+        Update{= Root =}Form {
+{= for p in m.params =}
+{= if p.role != "owner" =}
+            {= p.name =}: {= if p.optional =}form::shown_optional(&{= root_ =}.{= p.name =}(), form::shown){= elif p.kind == "bool" =}form::shown_bool(&{= root_ =}.{= p.name =}()){= elif p.kind == "datetime" =}form::shown_datetime(&{= root_ =}.{= p.name =}()){= else =}form::shown(&{= root_ =}.{= p.name =}()){= end =},
+{= end =}
+{= end =}
+        }
+    }
+}
+{= end =}
+{= end =}
+
+/// `DELETE /{= plural_ =}/{id}`, sent by htmx from the {= root_words =}'s page: removes it and answers
+/// `200` with `HX-Redirect` to the list. One that other rows still point at stays, and its page
+/// comes back with the reason, `409`; `404` when there is none{= if not root.shared =}, or it is another person's{= end =}.
+async fn remove_{= root_ =}(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    layout: Layout,
+    Path(id): Path<{= Root =}Id>,
+) -> Result<Response, AppError> {
+    match delete_{= root_ =}(&*state.{= root_ =}_repo, &user.id, &id).await {
+        Ok(()) => Ok(htmx::navigate_to("/{= plural_ =}")),
+        Err(Delete{= Root =}Error::NotFound) => Err(AppError::NotFound),
+        Err(Delete{= Root =}Error::InUse(_)) => {
+            let {= root_ =} = find_{= root_ =}(&*state.{= root_ =}_repo, &user.id, &id).await?;
+            let problem = {= Root =}Problem::in_use();
+            let page = {= root_ =}_page(&state, &user, layout, {= root_ =}, Some(problem)).await?;
+            Ok((StatusCode::CONFLICT, page).into_response())
+        }
+        Err(Delete{= Root =}Error::Repo(error)) => Err(error.into()),
+    }
+}
+{= for m in methods =}
+
+/// `POST /{= plural_ =}/{id}/{= m.name =}`: calls `{= m.name =}` on the {= root_words =} and goes back to its page
+/// (`303`). A form that does not read, names a row that is not the person's, or that the
+/// {= root_words =} refuses comes back as the page with the messages by this form, `422`; `404` when
+/// there is none{= if not root.shared =}, or it is another person's{= end =}.
+async fn send_{= m.name =}(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    layout: Layout,
+    Path(id): Path<{= Root =}Id>,
+    Form(form): Form<{= m.name|pascal =}{= Root =}Form>,
+) -> Result<Response, AppError> {
+    let problem = match form.input() {
+        Err(errors) => {= Root =}Problem::invalid("{= m.name =}", errors),
+        Ok(input) => match {= m.name =}_{= root_ =}(
+            &*state.{= root_ =}_repo,
+{= for p in m.params =}
+{= if p.role == "reference" and not p.target_part and not p.target_shared =}
+            &*state.{= p.target|snake =}_repo,
+{= end =}
+{= end =}
+            &user.id,
+            &id,
+            input,
+        )
+        .await
+        {
+            Ok(()) => return Ok(Redirect::to(&format!("/{= plural_ =}/{id}")).into_response()),
+            Err({= m.name|pascal =}{= Root =}Error::NotFound) => return Err(AppError::NotFound),
+            Err({= m.name|pascal =}{= Root =}Error::NotYours { field }) => {= Root =}Problem::not_yours("{= m.name =}", field),
+{= if m.error =}
+            Err({= m.name|pascal =}{= Root =}Error::Refused(refused)) => {= Root =}Problem::refused("{= m.name =}", &refused),
+{= end =}
+            Err({= m.name|pascal =}{= Root =}Error::Repo(error)) => return Err(error.into()),
+        },
+    };
+    let {= root_ =} = find_{= root_ =}(&*state.{= root_ =}_repo, &user.id, &id).await?;
+    let page = {= root_ =}_page(&state, &user, layout, {= root_ =}, Some(problem)).await?;
+    Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
+}
+
+/// The `{= m.name =}` form as the browser sends it: every field as text.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct {= m.name|pascal =}{= Root =}Form {
+{= for p in m.params =}
+{= if p.role != "owner" =}
+    pub {= p.name =}: String,
+{= end =}
+{= end =}
+}
+
+impl {= m.name|pascal =}{= Root =}Form {
+    /// The use case's input, or a message for each field that does not read.
+    fn input(&self) -> Result<{= m.name|pascal =}{= Root =}Input, FieldErrors> {
+        let read = (
+{= for p in m.params =}
+{= if p.role != "owner" =}
+            {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =},
+{= end =}
+{= end =}
+        );
+        match read {
+            (
+{= for p in m.params =}
+{= if p.role != "owner" =}
+                Ok({= p.name =}),
+{= end =}
+{= end =}
+            ) => Ok({= m.name|pascal =}{= Root =}Input {
+{= for p in m.params =}
+{= if p.role != "owner" =}
+                {= p.name =},
+{= end =}
+{= end =}
+            }),
+            (
+{= for p in m.params =}
+{= if p.role != "owner" =}
+                {= p.name =},
+{= end =}
+{= end =}
+            ) => Err(FieldErrors::from_problems([
+{= for p in m.params =}
+{= if p.role != "owner" =}
+                ("{= p.name =}", {= p.name =}.err()),
+{= end =}
+{= end =}
+            ])),
+        }
+    }
+}
+{= end =}
+{= end =}
+
+impl From<Find{= Root =}Error> for AppError {
+    fn from(error: Find{= Root =}Error) -> AppError {
+        match error {
+            Find{= Root =}Error::NotFound => AppError::NotFound,
+            Find{= Root =}Error::Repo(error) => error.into(),
+        }
+    }
+}

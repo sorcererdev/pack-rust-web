@@ -25,6 +25,23 @@ columns = [
   { name = "list_id", address = "Note.list", kind = "ref", role = "reference" },
 ]
 
+[steps.aggregate-routes]
+at    = "2026-11-27T00:00:00+00:00"
+files = [
+  "src/features/notes/adapters/note_routes.rs",
+  "src/features/notes/adapters/note_routes_test.rs",
+  "src/features/notes/adapters/pages/notes_index.rs",
+  "src/features/notes/adapters/pages/notes_index.html",
+  "src/features/notes/adapters/pages/note_show.rs",
+  "src/features/notes/adapters/pages/note_show.html",
+  "src/features/notes/adapters/pages/note_new.rs",
+  "src/features/notes/adapters/pages/note_new.html",
+  "src/features/notes/adapters/pages/note_edit.rs",
+  "src/features/notes/adapters/pages/note_edit.html",
+  "src/features/notes/adapters/components/note_forms.html",
+  "src/shared/layout/links/notes.html",
+]
+
 [steps.persistence]
 at    = "2026-11-27T00:00:00+00:00"
 files = [

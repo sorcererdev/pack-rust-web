@@ -1,0 +1,47 @@
+{% extends "shared/layout/base.html" %}
+{= if writes != "read-only" =}
+{% import "features/{= root_feature =}/adapters/components/{= root_ =}_forms.html" as forms %}
+{= end =}
+{% block title %}{= Root_words =}{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">{= Root_words =}</h1>
+{= if writes != "read-only" =}
+{= if root.edit =}
+  <al-button variant="outline" slot="action"><a href="/{= plural_ =}/{{ {= root_ =}.id() }}/edit">Edit</a></al-button>
+{= end =}
+  {% let refused = self.refusal_for("delete") %}
+  {% if !refused.is_empty() %}
+  <al-alert variant="destructive" role="alert">{{ refused }}</al-alert>
+  {% endif %}
+{= end =}
+  <dl>
+{= for f in root.values =}
+    <dt>{= f.name|sentence =}</dt>
+    <dd>{= if f.optional =}{% if let Some(value) = {= root_ =}.{= f.name =}() %}{{ value }}{% endif %}{= elif f.many =}{% for value in {= root_ =}.{= f.name =}() %}{{ value }} {% endfor %}{= else =}{{ {= root_ =}.{= f.name =}() }}{= end =}</dd>
+{= end =}
+{= for f in root.references =}
+    <dt>{= f.name|sentence =}</dt>
+    <dd>{= if f.optional =}{% if let Some(value) = {= root_ =}.{= f.name =}() %}{{ value }}{% endif %}{= elif f.many =}{% for value in {= root_ =}.{= f.name =}() %}{{ value }} {% endfor %}{= else =}{{ {= root_ =}.{= f.name =}() }}{= end =}</dd>
+{= end =}
+    <!-- details end -->
+  </dl>
+{= if root.owns =}
+  {= ? layout: block | the parts of the {= root_words =} nested under their parent in the order the model holds them, each method form called beside what it acts on with the id of the part it acts on =}
+{= else =}
+{= if writes != "read-only" =}
+{= for m in methods =}
+  {% call forms::{= m.name =}() %}{% endcall %}
+{= end =}
+{= end =}
+{= end =}
+  <al-stack direction="row" gap="sm">
+{= if writes != "read-only" =}
+    <form hx-delete="/{= plural_ =}/{{ {= root_ =}.id() }}" hx-confirm="Delete this {= root_words =}?" hx-target="main" hx-select="main" hx-swap="outerHTML">
+      <al-button variant="destructive"><button type="submit">Delete</button></al-button>
+    </form>
+{= end =}
+    <a href="/{= plural_ =}">All {= plural|words =}</a>
+  </al-stack>
+</al-card>
+{% endblock %}

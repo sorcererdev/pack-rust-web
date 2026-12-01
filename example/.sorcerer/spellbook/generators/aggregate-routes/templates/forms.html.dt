@@ -1,0 +1,31 @@
+{# The forms that change a {= root_words =}, one macro per method. The {= root_words =}'s page (or its layout) calls each where the method acts, giving the id of the part it acts on when it takes one: {% call forms::relink() %}{% endcall %}. Each posts to the address of the {= root_words =} and the method, and shows its own messages after a refusal. A component: it never extends the layout. #}
+{% import "shared/components/field.html" as field %}
+{= for m in methods =}
+
+{% macro {= m.name =}({= for p in m.params =}{= if p.role == "reference" and p.target_part =}{= p.name =}, {= end =}{= end =}) %}
+<form method="post" action="/{= plural_ =}/{{ {= root_ =}.id() }}/{= m.name =}">
+<al-stack gap="sm">
+  {% let errors = self.errors_for("{= m.name =}") %}
+  {% let refused = self.refusal_for("{= m.name =}") %}
+  {% if !refused.is_empty() %}
+  <al-alert variant="destructive" role="alert">{{ refused }}</al-alert>
+  {% endif %}
+{= for p in m.params =}
+{= if p.role == "reference" and p.target_part =}
+  <input type="hidden" name="{= p.name =}" value="{{ {= p.name =} }}">
+{= elif p.role == "reference" and not p.target_part =}
+  {% call field::select("{= p.name =}", "{= p.name|sentence =}", "", options.{= m.name =}_{= p.name =}, errors) %}{% endcall %}
+{= elif p.role != "value" =}
+{= elif p.kind == "bool" =}
+  {% call field::checkbox("{= p.name =}", "{= p.name|sentence =}", "", errors) %}{% endcall %}
+{= elif p.kind == "" =}
+  {% call field::control("{= p.name =}", "{= p.name|sentence =}", "text", "", errors) %}{% endcall %}
+{= elif p.role == "value" =}
+  {% call field::control("{= p.name =}", "{= p.name|sentence =}", "{= kinds[p.kind].input =}", "", errors) %}{% endcall %}
+{= end =}
+{= end =}
+  <al-button variant="primary"><button type="submit">{= m.name|sentence =}</button></al-button>
+</al-stack>
+</form>
+{% endmacro %}
+{= end =}

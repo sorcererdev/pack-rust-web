@@ -365,6 +365,26 @@ guide is beside the generator). Values that do not matter come from `Sample::sam
 enum derives `Debug` and `PartialEq`. An aggregate stored with an older pack has no
 `keep_a_sample` in its `memory_<root>_repo.rs`: copy it in by hand from a newly generated one.
 
+**Routes and pages.** Then `spellbook new aggregate-routes --set root=Note` writes its plain
+pages, in crud's style, in `adapters/<root>_routes.rs` (merged into the feature's router) and
+`adapters/pages/`. Every handler calls a use case, never a repository (a test reads the file):
+
+| Route | Answer |
+|---|---|
+| `GET /<plural>` | the list, each row linking to its page; a New link when it can be made |
+| `GET /<plural>/new`, `POST /<plural>` | the new page; `303` to the new one's page, or the page again with its messages, `422` |
+| `GET /<plural>/{id}` | its values, its parts (the layout), a form per method, Edit and Delete |
+| `GET /<plural>/{id}/edit`, `PUT /<plural>/{id}` | `hx-put`: `200` and `HX-Redirect` to its page, or the edit page again, `422` |
+| `DELETE /<plural>/{id}` | `hx-delete`: `200` and `HX-Redirect` to the list; `409` with the reason while other rows point at it |
+| `POST /<plural>/{id}/<method>` | `303` back to its page, or the page with the message by that form, `422` |
+
+Another person's id or a missing one is `404`; a write from another site is `403`. New needs a
+constructor and Edit an edit method; a read-only shared root has the list and its page only. Each
+method's form is a macro in `components/<root>_forms.html`. The page's one hole, `layout`, lays
+out the parts under their parent and calls each form beside what it acts on (the guide is beside
+the generator); a root with no parts has none. A `<select>` lists the rows of the root a
+reference points at, shown by id for now.
+
 `--json` prints the same as data. In Neovim the code action "what I read in TodoList" shows the
 screen over the file. `scripts/regenerate.sh` checks a hand-written aggregate against its expected
 screen (`scripts/fixtures/todo_list.rs`, `scripts/expected/todo_list.model.txt`), and a note that
@@ -417,6 +437,7 @@ label, its control, its default and its help.
 | `embed-form` | a model's add form on another page: the form in a card of the page, filled in, coming back to the page |
 | `aggregate` | the start of a domain model: a root type with its id, private fields, getters, `from_parts`, `new` and a `sample()`, to finish in Rust; `spellbook model` reads it back |
 | `usecases` | an aggregate's service layer: create, find, list, delete, update (with an edit method) and one command per ticked method, each scoped to the person and checking owned references, with tests on the in-memory repository; one hole per method, its refusals |
+| `aggregate-routes` | an aggregate's plain pages: list, new, detail (its layout the one hole) and edit, a form per method, the routes that call its use cases, and their tests |
 | `persistence` | how an aggregate is stored, from its approved tables: the migration, the repository port, the rows file with its three holes (and the guide for them), the SQLite and in-memory repositories, their tests; the repository in `AppState`; the aggregate's record |
 | `chart` | a line chart as inline SVG (`shared/chart.rs`) and the component that draws one |
 | `nav-link` | one link in the nav, for a page or a chart that has an address of its own |

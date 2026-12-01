@@ -14,5 +14,6 @@ mod tests;
 // `Router::new().route(...)` into one line that has no place to insert after.
 pub fn routes() -> Router<AppState> {
     Router::new()
-    // routes
+        // routes
+        .merge(crate::features::todos::adapters::todo_list_routes::routes())
 }

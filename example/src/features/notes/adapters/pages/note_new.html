@@ -1,0 +1,22 @@
+{% extends "shared/layout/base.html" %}
+{% import "shared/components/field.html" as field %}
+{% block title %}New note{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">New note</h1>
+  {% if !problem.refused.is_empty() %}
+  <al-alert variant="destructive" role="alert">{{ problem.refused }}</al-alert>
+  {% endif %}
+  {% let errors = problem.errors.clone() %}
+  <form method="post" action="/notes">
+    <al-stack gap="md">
+  {% call field::control("text", "Text", "text", form.text, errors) %}{% endcall %}
+  {% call field::select("list", "List", form.list, options.create_list, errors) %}{% endcall %}
+      <al-stack direction="row" gap="sm">
+        <al-button variant="primary"><button type="submit">Add</button></al-button>
+        <al-button variant="ghost"><a href="/notes">Cancel</a></al-button>
+      </al-stack>
+    </al-stack>
+  </form>
+</al-card>
+{% endblock %}

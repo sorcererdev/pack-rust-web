@@ -86,7 +86,7 @@ message = "SQL belongs in an adapter (adapters/sqlite_*.rs)"
 
 # A handler parses, calls one use case and renders; it never reaches a port or the database itself.
 [rules.routes-call-usecases]
-files   = "src/features/{feature}/adapters/routes.rs"
+files   = "src/features/{feature}/adapters/*routes.rs"
 match   = { any = [
   { kind = "use_declaration", regex = "::ports::" },
   { kind = "use_declaration", regex = "\\bsqlx\\b" },

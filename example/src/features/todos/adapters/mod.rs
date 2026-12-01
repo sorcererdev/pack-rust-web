@@ -4,6 +4,7 @@
 pub mod memory_todo_list_repo;
 pub mod routes;
 pub mod sqlite_todo_list_repo;
+pub mod todo_list_routes;
 pub mod todo_list_rows;
 // spellbook:end modules
 

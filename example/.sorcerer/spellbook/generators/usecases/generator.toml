@@ -109,12 +109,12 @@ on_exists  = "skip"
 when_input = { writes = ["any-signed-in", ""], root_has_edit = ["true"] }
 
 [[edits]]
-create   = "{= dir =}/{= item|snake =}_{= root_ =}.rs"
+create   = "src/features/{= root_feature =}/usecases/{= item|snake =}_{= root|snake =}.rs"
 template = "method.rs.dt"
 each     = "methods"
 
 [[edits]]
-create   = "{= dir =}/{= item|snake =}_{= root_ =}_test.rs"
+create   = "src/features/{= root_feature =}/usecases/{= item|snake =}_{= root|snake =}_test.rs"
 template = "method_test.rs.dt"
 each     = "methods"
 

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **New generator `aggregate-routes`: an aggregate's plain pages.** The list, new page
+  (`POST` then `303`), detail page, edit page (`hx-put`, `200` and `HX-Redirect`), delete
+  (`hx-delete`; `409` while in use) and a `POST /<plural>/{id}/<method>` form per method (`303`
+  back, or `422` with the message by that form), in `adapters/<root>_routes.rs` and its pages. The
+  handlers call only use cases. Another person's id or a missing one is `404`; a cross-site write
+  is `403`; a read-only shared root gets the list and its page only. The detail page's nested
+  layout is its one hole, with `guidance/layout.md`. The route tests cover each of these.
+- `tables.toml`'s kinds gain `typed`, a text the form field accepts (what a route test sends).
+  `shared/form.rs` gains `number::<T>` (a method's own number type), added when it is missing.
+- `routes-call-usecases` checks every `adapters/*routes.rs`, not only `routes.rs`.
+- `scripts/regenerate.sh` writes the routes of Tag (read-only), TodoList (its items laid out by
+  hand) and Note.
+
 - **New generator `usecases`: an aggregate's service layer.** `create_<root>` (from `new`),
   `find_<root>`, `list_<roots>`, `delete_<root>`, `update_<root>` (through `edit`) and one
   `<method>_<root>` per ticked method (find the person's own, call it, save the whole aggregate),
@@ -18,7 +31,7 @@
   more fields is the owner (seven fields: an `allow`, since `self` makes eight arguments only
   without an owner).
 - `scripts/regenerate.sh` stores `Note` and writes the use cases of Tag (read-only), TodoList
-  (`tick` left out, then added) and Note. CI installs sorcerer `s4b` at `1a2bd71`.
+  (`tick` left out, then added) and Note. CI installs sorcerer `s4b` at `9972f45`.
 - The `user-scoped-sql` rule skips the files written for a shared aggregate
   (`except_written_for = "shared"`, read from its record). Shared adapters keep their allow
   comments for now.

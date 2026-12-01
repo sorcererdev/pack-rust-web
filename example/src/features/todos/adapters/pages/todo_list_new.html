@@ -1,0 +1,23 @@
+{% extends "shared/layout/base.html" %}
+{% import "shared/components/field.html" as field %}
+{% block title %}New todo list{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">New todo list</h1>
+  {% if !problem.refused.is_empty() %}
+  <al-alert variant="destructive" role="alert">{{ problem.refused }}</al-alert>
+  {% endif %}
+  {% let errors = problem.errors.clone() %}
+  <form method="post" action="/todo_lists">
+    <al-stack gap="md">
+  {% call field::control("title", "Title", "text", form.title, errors) %}{% endcall %}
+  {% call field::control("due_on", "Due on", "date", form.due_on, errors) %}{% endcall %}
+  {% call field::select("tag", "Tag", form.tag, options.create_tag, errors) %}{% endcall %}
+      <al-stack direction="row" gap="sm">
+        <al-button variant="primary"><button type="submit">Add</button></al-button>
+        <al-button variant="ghost"><a href="/todo_lists">Cancel</a></al-button>
+      </al-stack>
+    </al-stack>
+  </form>
+</al-card>
+{% endblock %}

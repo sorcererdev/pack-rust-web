@@ -1,0 +1,34 @@
+{% extends "shared/layout/base.html" %}
+{% import "shared/components/field.html" as field %}
+{% block title %}New {= root_words =}{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">New {= root_words =}</h1>
+  {% if !problem.refused.is_empty() %}
+  <al-alert variant="destructive" role="alert">{{ problem.refused }}</al-alert>
+  {% endif %}
+  {% let errors = problem.errors.clone() %}
+  <form method="post" action="/{= plural_ =}">
+    <al-stack gap="md">
+{= for p in root.constructor.params =}
+{= if p.role == "reference" and p.target_part =}
+  <input type="hidden" name="{= p.name =}" value="{{ {= p.name =} }}">
+{= elif p.role == "reference" and not p.target_part =}
+  {% call field::select("{= p.name =}", "{= p.name|sentence =}", form.{= p.name =}, options.create_{= p.name =}, errors) %}{% endcall %}
+{= elif p.role != "value" =}
+{= elif p.kind == "bool" =}
+  {% call field::checkbox("{= p.name =}", "{= p.name|sentence =}", form.{= p.name =}, errors) %}{% endcall %}
+{= elif p.kind == "" =}
+  {% call field::control("{= p.name =}", "{= p.name|sentence =}", "text", form.{= p.name =}, errors) %}{% endcall %}
+{= elif p.role == "value" =}
+  {% call field::control("{= p.name =}", "{= p.name|sentence =}", "{= kinds[p.kind].input =}", form.{= p.name =}, errors) %}{% endcall %}
+{= end =}
+{= end =}
+      <al-stack direction="row" gap="sm">
+        <al-button variant="primary"><button type="submit">Add</button></al-button>
+        <al-button variant="ghost"><a href="/{= plural_ =}">Cancel</a></al-button>
+      </al-stack>
+    </al-stack>
+  </form>
+</al-card>
+{% endblock %}

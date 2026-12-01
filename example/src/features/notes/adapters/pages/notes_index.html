@@ -1,0 +1,32 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}Notes{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">Notes</h1>
+  <al-button variant="primary" slot="action"><a href="/notes/new">New note</a></al-button>
+  {% if rows.is_empty() %}
+  <p>No notes yet.</p>
+  {% else %}
+  <al-table striped>
+    <table>
+      <thead>
+        <tr>
+          <th>Text</th>
+          <!-- headers end -->
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr id="note-{{ row.id() }}">
+          <td>{{ row.text() }}</td>
+          <!-- cells end -->
+          <td><a href="/notes/{{ row.id() }}">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </al-table>
+  {% endif %}
+</al-card>
+{% endblock %}

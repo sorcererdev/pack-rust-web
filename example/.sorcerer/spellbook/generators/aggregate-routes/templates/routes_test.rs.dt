@@ -1,0 +1,387 @@
+use super::*;
+use crate::features::accounts::domain::user::UserId;
+use crate::features::{= root_feature =}::adapters::sqlite_{= root_ =}_repo::stored_sample;
+use crate::shared::test::{self, TestApp};
+
+/// The app signed up as a new person, and that person's id.
+async fn signed_in() -> (TestApp, UserId) {
+    let app = TestApp::new().await.signed_up_as("person@example.test").await;
+    let person = app.user_id();
+    (app, person)
+}
+
+/// A second person, saved straight to the database.
+#[allow(dead_code, reason = "a root with no reference to one person's root and no owner asks for no stranger")]
+async fn a_stranger(app: &TestApp) -> UserId {
+    test::a_user_called(&app.pool, "stranger@example.test").await.id
+}
+
+/// The handlers reach data only through the use cases (rule 4): the file names no repository.
+#[test]
+fn the_routes_call_no_repository() {
+    let routes = include_str!("{= root_ =}_routes.rs");
+    assert!(!routes.contains("_repo."), "a handler calls a repository");
+}
+
+#[tokio::test]
+async fn the_list_shows_{= if root.shared =}every_{= root_ =}{= else =}the_persons_own_only{= end =}() {
+    let (app, person) = signed_in().await;
+    let own = stored_sample(&app.pool, &person).await.unwrap();
+{= if not root.shared =}
+    let theirs = stored_sample(&app.pool, &a_stranger(&app).await).await.unwrap();
+{= end =}
+
+    let response = app.get("/{= plural_ =}").await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    assert!(response.body.contains(&format!("/{= plural_ =}/{}", own.id())), "{}", response.body);
+{= if not root.shared =}
+    assert!(!response.body.contains(&theirs.id().to_string()), "{}", response.body);
+{= end =}
+}
+
+#[tokio::test]
+async fn its_page_shows_it{= if writes != "read-only" =}{= if methods =}_and_its_forms{= end =}{= end =}() {
+    let (app, person) = signed_in().await;
+    let stored = stored_sample(&app.pool, &person).await.unwrap();
+
+    let response = app.get(&format!("/{= plural_ =}/{}", stored.id())).await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+{= if writes != "read-only" =}
+{= for m in methods =}
+    assert!(
+        response.body.contains(&format!("action=\"/{= plural_ =}/{}/{= m.name =}\"", stored.id())),
+        "no {= m.name =} form: {}",
+        response.body
+    );
+{= end =}
+{= end =}
+}
+
+/// {= if root.shared =}A missing {= root_words =}{= else =}Another person's {= root_words =}, or a missing one,{= end =} is `404` on every route that names one.
+#[tokio::test]
+async fn {= if root.shared =}a_missing_one_is_404{= else =}another_persons_or_a_missing_one_is_404{= end =}() {
+    let (app, person) = signed_in().await;
+{= if root.shared =}
+    let ids = [{= Root =}Id::new()];
+{= else =}
+    let theirs = stored_sample(&app.pool, &a_stranger(&app).await).await.unwrap();
+    let ids = [theirs.id(), {= Root =}Id::new()];
+{= end =}
+{= if writes != "read-only" =}
+{= for m in root.methods =}
+{= if m.edit =}
+    let update_form = an_update_form(&app, &person).await;
+{= end =}
+{= end =}
+{= for m in methods =}
+    let {= m.name =}_form = a_{= m.name =}_form(&app, &person).await;
+{= end =}
+{= else =}
+    let _ = person;
+{= end =}
+
+    for id in ids {
+        let here = format!("/{= plural_ =}/{id}");
+        assert_eq!(app.get(&here).await.status, 404, "GET {here}");
+{= if writes != "read-only" =}
+        assert_eq!(app.htmx_form("DELETE", &here, &[] as &[(&str, &str)]).await.status, 404, "DELETE {here}");
+{= for m in root.methods =}
+{= if m.edit =}
+        assert_eq!(app.get(&format!("{here}/edit")).await.status, 404, "GET {here}/edit");
+        assert_eq!(app.htmx_form("PUT", &here, &update_form).await.status, 404, "PUT {here}");
+{= end =}
+{= end =}
+{= for m in methods =}
+        let to = format!("{here}/{= m.name =}");
+        assert_eq!(app.post_form(&to, &{= m.name =}_form).await.status, 404, "POST {to}");
+{= end =}
+{= end =}
+    }
+}
+{= if writes != "read-only" =}
+
+/// A write sent from another site's page is refused before any handler runs.
+#[tokio::test]
+async fn a_write_from_another_site_is_403() {
+    let (app, person) = signed_in().await;
+    let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id());
+    let none: &[(&str, &str)] = &[];
+
+{= if root.constructor.name =}
+    assert_eq!(app.form_from_another_site("POST", "/{= plural_ =}", none).await.status, 403);
+{= end =}
+{= if root.edit =}
+    assert_eq!(app.form_from_another_site("PUT", &here, none).await.status, 403);
+{= end =}
+    assert_eq!(app.form_from_another_site("DELETE", &here, none).await.status, 403);
+{= for m in methods =}
+    assert_eq!(app.form_from_another_site("POST", &format!("{here}/{= m.name =}"), none).await.status, 403);
+{= end =}
+}
+{= if root.constructor.name =}
+
+#[tokio::test]
+async fn the_new_page_is_a_plain_form() {
+    let (app, _) = signed_in().await;
+
+    let response = app.get("/{= plural_ =}/new").await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    assert!(response.body.contains("<form method=\"post\" action=\"/{= plural_ =}\">"), "{}", response.body);
+}
+
+#[tokio::test]
+async fn adding_goes_to_the_new_ones_page() {
+    let (app, person) = signed_in().await;
+    let form = a_create_form(&app, &person).await;
+
+    let response = app.post_form("/{= plural_ =}", &form).await;
+
+    assert_eq!(response.status, 303, "{}", response.body);
+    let to = response.header("location").unwrap_or_default();
+    assert!(to.starts_with("/{= plural_ =}/"), "{to}");
+    assert_eq!(app.get(to).await.status, 200);
+}
+
+/// A form that does not read comes back as the new page, with its messages, `422`.
+#[tokio::test]
+async fn adding_an_empty_form_is_422() {
+    let (app, _) = signed_in().await;
+
+    let response = app.post_form("/{= plural_ =}", &[] as &[(&str, &str)]).await;
+
+    assert_eq!(response.status, 422, "{}", response.body);
+    assert!(response.body.contains("New {= root_words =}"), "{}", response.body);
+}
+{= for p in root.constructor.params =}
+{= if p.role == "reference" and not p.target_part and not p.target_shared =}
+
+/// Another person's {= p.target|words =} in the create form is refused like a missing one, `422`.
+#[tokio::test]
+async fn create_with_another_persons_{= p.name =}_is_422() {
+    let (app, person) = signed_in().await;
+    let stranger = a_stranger(&app).await;
+    let theirs = crate::features::{= p.target_feature =}::adapters::sqlite_{= p.target|snake =}_repo::stored_sample(&app.pool, &stranger)
+        .await
+        .unwrap();
+    let form = test::with_field(a_create_form(&app, &person).await, "{= p.name =}", &theirs.id().to_string());
+
+    let response = app.post_form("/{= plural_ =}", &form).await;
+
+    assert_eq!(response.status, 422, "{}", response.body);
+    assert!(response.body.contains(crate::shared::form::NOT_YOURS), "{}", response.body);
+}
+{= end =}
+{= end =}
+
+/// A new page form every rule accepts: each reference a row of the person's.
+#[allow(unused_variables, reason = "a form that names no other root stores nothing")]
+async fn a_create_form(app: &TestApp, person: &UserId) -> Vec<(&'static str, String)> {
+    vec![
+{= for p in root.constructor.params =}
+{= if p.role == "reference" and not p.target_part =}
+        ("{= p.name =}", crate::features::{= p.target_feature =}::adapters::sqlite_{= p.target|snake =}_repo::stored_sample(&app.pool, person).await.unwrap().id().to_string()),
+{= elif p.role == "reference" and p.target_part =}
+        ("{= p.name =}", {= p.core =}::new().to_string()),
+{= elif p.role == "value" and p.kind == "" =}
+        ("{= p.name =}", "5".to_string()),
+{= elif p.role == "value" =}
+        ("{= p.name =}", "{= kinds[p.kind].typed =}".to_string()),
+{= end =}
+{= end =}
+    ]
+}
+{= end =}
+{= for m in root.methods =}
+{= if m.edit =}
+
+#[tokio::test]
+async fn the_edit_page_sends_a_put() {
+    let (app, person) = signed_in().await;
+    let stored = stored_sample(&app.pool, &person).await.unwrap();
+
+    let response = app.get(&format!("/{= plural_ =}/{}/edit", stored.id())).await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    assert!(response.body.contains(&format!("hx-put=\"/{= plural_ =}/{}\"", stored.id())), "{}", response.body);
+}
+
+#[tokio::test]
+async fn saving_answers_hx_redirect_to_its_page() {
+    let (app, person) = signed_in().await;
+    let stored = stored_sample(&app.pool, &person).await.unwrap();
+    let here = format!("/{= plural_ =}/{}", stored.id());
+    let form = an_update_form(&app, &person).await;
+
+    let response = app.htmx_form("PUT", &here, &form).await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    assert_eq!(response.header("hx-redirect"), Some(here.as_str()));
+}
+
+/// A form that does not read comes back as the edit page, with its messages, `422`.
+#[tokio::test]
+async fn saving_an_empty_form_is_422() {
+    let (app, person) = signed_in().await;
+    let stored = stored_sample(&app.pool, &person).await.unwrap();
+
+    let response = app
+        .htmx_form("PUT", &format!("/{= plural_ =}/{}", stored.id()), &[] as &[(&str, &str)])
+        .await;
+
+    assert_eq!(response.status, 422, "{}", response.body);
+    assert!(response.body.contains("Edit {= root_words =}"), "{}", response.body);
+}
+{= for p in m.params =}
+{= if p.role == "reference" and not p.target_part and not p.target_shared =}
+
+/// Another person's {= p.target|words =} in the update form is refused like a missing one, `422`.
+#[tokio::test]
+async fn update_with_another_persons_{= p.name =}_is_422() {
+    let (app, person) = signed_in().await;
+    let stranger = a_stranger(&app).await;
+    let theirs = crate::features::{= p.target_feature =}::adapters::sqlite_{= p.target|snake =}_repo::stored_sample(&app.pool, &stranger)
+        .await
+        .unwrap();
+    let stored = stored_sample(&app.pool, &person).await.unwrap();
+    let form = test::with_field(an_update_form(&app, &person).await, "{= p.name =}", &theirs.id().to_string());
+
+    let response = app.htmx_form("PUT", &format!("/{= plural_ =}/{}", stored.id()), &form).await;
+
+    assert_eq!(response.status, 422, "{}", response.body);
+    assert!(response.body.contains(crate::shared::form::NOT_YOURS), "{}", response.body);
+}
+{= end =}
+{= end =}
+
+/// An edit page form every rule accepts: each reference a row of the person's.
+#[allow(unused_variables, reason = "a form that names no other root stores nothing")]
+async fn an_update_form(app: &TestApp, person: &UserId) -> Vec<(&'static str, String)> {
+    vec![
+{= for p in m.params =}
+{= if p.role == "reference" and not p.target_part =}
+        ("{= p.name =}", crate::features::{= p.target_feature =}::adapters::sqlite_{= p.target|snake =}_repo::stored_sample(&app.pool, person).await.unwrap().id().to_string()),
+{= elif p.role == "reference" and p.target_part =}
+        ("{= p.name =}", {= p.core =}::new().to_string()),
+{= elif p.role == "value" and p.kind == "" =}
+        ("{= p.name =}", "5".to_string()),
+{= elif p.role == "value" =}
+        ("{= p.name =}", "{= kinds[p.kind].typed =}".to_string()),
+{= end =}
+{= end =}
+    ]
+}
+{= end =}
+{= end =}
+
+#[tokio::test]
+async fn deleting_answers_hx_redirect_to_the_list() {
+    let (app, person) = signed_in().await;
+    let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id());
+
+    let response = app.htmx_form("DELETE", &here, &[] as &[(&str, &str)]).await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    assert_eq!(response.header("hx-redirect"), Some("/{= plural_ =}"));
+    assert_eq!(app.get(&here).await.status, 404);
+}
+
+/// One that other rows still point at stays, and its page says why, `409`.
+#[tokio::test]
+async fn deleting_one_in_use_is_409() {
+    let (app, person) = signed_in().await;
+    let stored = stored_sample(&app.pool, &person).await.unwrap();
+    test::a_row_naming(&app.pool, "{= root.name|snake|plural =}", &stored.id().to_string()).await;
+    let here = format!("/{= plural_ =}/{}", stored.id());
+
+    let response = app.htmx_form("DELETE", &here, &[] as &[(&str, &str)]).await;
+
+    assert_eq!(response.status, 409, "{}", response.body);
+    assert_eq!(app.get(&here).await.status, 200);
+}
+{= for m in methods =}
+
+/// The {= m.name =} form goes back to the page (`303`), or, when the {= root_words =} refuses it, shows the
+/// page again with the refusal by the form (`422`): the sample input does not know the
+/// aggregate's parts, so either may be right; the use case's tests judge which.
+#[tokio::test]
+async fn {= m.name =}_goes_back_to_the_page_or_shows_its_refusal() {
+    let (app, person) = signed_in().await;
+    let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id());
+    let form = a_{= m.name =}_form(&app, &person).await;
+
+    let response = app.post_form(&format!("{here}/{= m.name =}"), &form).await;
+
+    match response.status {
+        303 => assert_eq!(response.header("location"), Some(here.as_str())),
+        422 => assert!(response.body.contains("role=\"alert\""), "{}", response.body),
+        status => panic!("{status}: {}", response.body),
+    }
+}
+
+/// A {= m.name =} form that does not read shows the page again, `422`.
+#[tokio::test]
+async fn sending_an_empty_{= m.name =}_form_is_422() {
+    let (app, person) = signed_in().await;
+    let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id());
+
+    let response = app.post_form(&format!("{here}/{= m.name =}"), &[] as &[(&str, &str)]).await;
+
+    assert_eq!(response.status, 422, "{}", response.body);
+}
+{= for p in m.params =}
+{= if p.role == "reference" and not p.target_part and not p.target_shared =}
+
+/// Another person's {= p.target|words =} in the {= m.name =} form is refused like a missing one, `422`.
+#[tokio::test]
+async fn {= m.name =}_with_another_persons_{= p.name =}_is_422() {
+    let (app, person) = signed_in().await;
+    let stranger = a_stranger(&app).await;
+    let theirs = crate::features::{= p.target_feature =}::adapters::sqlite_{= p.target|snake =}_repo::stored_sample(&app.pool, &stranger)
+        .await
+        .unwrap();
+    let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id());
+    let form = test::with_field(a_{= m.name =}_form(&app, &person).await, "{= p.name =}", &theirs.id().to_string());
+
+    let response = app.post_form(&format!("{here}/{= m.name =}"), &form).await;
+
+    assert_eq!(response.status, 422, "{}", response.body);
+    assert!(response.body.contains(crate::shared::form::NOT_YOURS), "{}", response.body);
+}
+{= end =}
+{= end =}
+
+/// A {= m.name =} form every rule accepts: each reference a row of the person's, each part a fresh id.
+#[allow(unused_variables, reason = "a form that names no other root stores nothing")]
+async fn a_{= m.name =}_form(app: &TestApp, person: &UserId) -> Vec<(&'static str, String)> {
+    vec![
+{= for p in m.params =}
+{= if p.role == "reference" and not p.target_part =}
+        ("{= p.name =}", crate::features::{= p.target_feature =}::adapters::sqlite_{= p.target|snake =}_repo::stored_sample(&app.pool, person).await.unwrap().id().to_string()),
+{= elif p.role == "reference" and p.target_part =}
+        ("{= p.name =}", {= p.core =}::new().to_string()),
+{= elif p.role == "value" and p.kind == "" =}
+        ("{= p.name =}", "5".to_string()),
+{= elif p.role == "value" =}
+        ("{= p.name =}", "{= kinds[p.kind].typed =}".to_string()),
+{= end =}
+{= end =}
+    ]
+}
+{= end =}
+{= else =}
+
+/// A read-only {= root_words =} has no form: nothing adds, changes or deletes one.
+#[tokio::test]
+async fn it_cannot_be_changed() {
+    let (app, person) = signed_in().await;
+    let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id());
+
+    assert_eq!(app.post_form("/{= plural_ =}", &[] as &[(&str, &str)]).await.status, 405);
+    assert_eq!(app.htmx_form("DELETE", &here, &[] as &[(&str, &str)]).await.status, 405);
+    let page = app.get(&here).await.body;
+    assert!(!page.contains("hx-delete") && !page.contains("/edit"), "{page}");
+}
+{= end =}

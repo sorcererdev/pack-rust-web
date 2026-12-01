@@ -4,6 +4,7 @@
 pub mod memory_tag_repo;
 pub mod routes;
 pub mod sqlite_tag_repo;
+pub mod tag_routes;
 pub mod tag_rows;
 // spellbook:end modules
 

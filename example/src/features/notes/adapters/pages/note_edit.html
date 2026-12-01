@@ -1,0 +1,21 @@
+{% extends "shared/layout/base.html" %}
+{% import "shared/components/field.html" as field %}
+{% block title %}Edit note{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">Edit note</h1>
+  {% if !problem.refused.is_empty() %}
+  <al-alert variant="destructive" role="alert">{{ problem.refused }}</al-alert>
+  {% endif %}
+  {% let errors = problem.errors.clone() %}
+  <form hx-put="/notes/{{ id }}" hx-target="main" hx-select="main" hx-swap="outerHTML">
+    <al-stack gap="md">
+  {% call field::control("text", "Text", "text", form.text, errors) %}{% endcall %}
+      <al-stack direction="row" gap="sm">
+        <al-button variant="primary"><button type="submit">Save</button></al-button>
+        <al-button variant="ghost"><a href="/notes/{{ id }}">Cancel</a></al-button>
+      </al-stack>
+    </al-stack>
+  </form>
+</al-card>
+{% endblock %}

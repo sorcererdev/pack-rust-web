@@ -1,0 +1,91 @@
+<!-- This guide is the project's to edit. It is read by whoever fills the `layout` hole of an
+aggregate's detail page (a person, or a model asked to fill it): change it when your pages follow
+other habits, and the next fill follows them. -->
+
+# Laying out an aggregate's detail page
+
+The detail page (`adapters/pages/<root>_show.html`) is written except for one hole, `layout`,
+between the root's values (the `<dl>`) and the Delete button. The hole is askama HTML: the
+aggregate's parts, and the forms that change them. Everything else on the page, and every route,
+is written and judged by the route tests; you change none of it.
+
+What you have in the template:
+
+- the root, under its snake_case name (`workout`), read through its getters:
+  `workout.entries()`, `entry.sets()`, `set.reps()`. A getter returns what the struct holds:
+  `&[Entry]` for a list, `Option<…>` for an optional part, a value for a plain field;
+- `forms`, the macros of `components/<root>_forms.html`: one per method the use cases step
+  wrote (`forms::add_entry`, `forms::log_set`). Each form posts to `/<plural>/<id>/<method>`, shows its own messages after a refusal,
+  and comes back to this page.
+
+## The rules
+
+1. **Parts under their parent, in the model's order.** A list (`Vec<Entry>`) is a list on the
+   page, in the order the aggregate holds it; a part's own parts sit inside it (an entry's sets
+   in a table inside that entry). Never sort or filter: the order is the aggregate's. The root's
+   own values are already shown above the hole: do not repeat them.
+2. **Each method's form beside what it acts on.** A macro's arguments are only the ids of the
+   parts with an id of their own that the method takes (`entry: EntryId`); everything else
+   (a number, a text, a place in a list, a reference to another root) is a field of the form
+   the person fills in, and a reference to another root is a `<select>` of its rows already.
+   - A method that takes a part's id (`log_set(entry, …)`) is called once per such part,
+     inside it, with its id: `{% call forms::log_set(entry.id()) %}{% endcall %}`. With two
+     ids, give them in the method's order.
+   - A method that takes no part's id (`add_entry(exercise)`) is called once, after the list
+     it adds to: `{% call forms::add_entry() %}{% endcall %}`.
+   - A part with no id of its own (a `Set`) is reached by its parent's id and its place:
+     `remove_set(entry, position)` is called once per entry, under that entry's sets, and the
+     person types the place. It is not called once per set.
+
+   Call every macro the forms file has; the route tests look for each form's `action`.
+3. **The app's components.** Lay things out with the `al-` elements the other pages use:
+   `<al-stack gap="sm">` for a column, `<al-card>` for a part that stands alone (its heading an
+   `<h2 slot="header">`, an `<h3>` one level further in), `<al-table>` around a `<table>` of plain
+   values.
+4. **Values as their getters give them.** A plain value shows as `{{ set.reps() }}`; an optional
+   one as `{% if let Some(value) = entry.note() %}{{ value }}{% endif %}`; a value of your own
+   type through its own getters (`{{ set.weight().value() }} {{ set.weight().unit() }}`). A
+   reference to another root shows as its id (`{{ entry.exercise() }}`): the page has no other
+   root's rows to name it by.
+5. **No htmx.** No `hx-` attribute in the hole: the forms are plain posts and the page is a plain
+   page. The Delete button below the hole is the page's only htmx.
+6. **An empty list says so**, at every level: `{% if workout.entries().is_empty() %}<p>No
+   entries yet.</p>{% endif %}`, and the same for an entry with no sets.
+
+## Example
+
+`Workout` owns `entries: Vec<Entry>`; an `Entry` has `exercise: ExerciseId` and
+`sets: Vec<Set>`; a `Set` has `reps: u32` and `weight: f64`. Its methods are
+`add_entry(exercise)` and `log_set(entry, reps, weight)`. The hole is:
+
+```html
+<al-stack gap="md">
+  {% if workout.entries().is_empty() %}
+  <p>No entries yet.</p>
+  {% endif %}
+  {% for entry in workout.entries() %}
+  <al-card>
+    <h2 slot="header">{{ entry.exercise() }}</h2>
+    {% if entry.sets().is_empty() %}
+    <p>No sets yet.</p>
+    {% endif %}
+    <al-table>
+      <table>
+        <thead><tr><th>Reps</th><th>Weight</th></tr></thead>
+        <tbody>
+          {% for set in entry.sets() %}
+          <tr><td>{{ set.reps() }}</td><td>{{ set.weight() }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </al-table>
+    {% call forms::log_set(entry.id()) %}{% endcall %}
+  </al-card>
+  {% endfor %}
+  {% call forms::add_entry() %}{% endcall %}
+</al-stack>
+```
+
+`log_set` sits inside each entry, given that entry's id (its hidden `entry` field); `add_entry`
+sits once, under the list. A part with no id of its own (a `Set`) has no hidden field: a method
+that acts on one by its place (`position: usize`) asks for that place as a number in its form.

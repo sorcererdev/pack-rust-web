@@ -1,0 +1,30 @@
+{# The forms that change a todo list, one macro per method. The todo list's page (or its layout) calls each where the method acts, giving the id of the part it acts on when it takes one: {% call forms::relink() %}{% endcall %}. Each posts to the address of the todo list and the method, and shows its own messages after a refusal. A component: it never extends the layout. #}
+{% import "shared/components/field.html" as field %}
+
+{% macro add_item() %}
+<form method="post" action="/todo_lists/{{ todo_list.id() }}/add_item">
+<al-stack gap="sm">
+  {% let errors = self.errors_for("add_item") %}
+  {% let refused = self.refusal_for("add_item") %}
+  {% if !refused.is_empty() %}
+  <al-alert variant="destructive" role="alert">{{ refused }}</al-alert>
+  {% endif %}
+  {% call field::control("text", "Text", "text", "", errors) %}{% endcall %}
+  <al-button variant="primary"><button type="submit">Add item</button></al-button>
+</al-stack>
+</form>
+{% endmacro %}
+
+{% macro tick(item, ) %}
+<form method="post" action="/todo_lists/{{ todo_list.id() }}/tick">
+<al-stack gap="sm">
+  {% let errors = self.errors_for("tick") %}
+  {% let refused = self.refusal_for("tick") %}
+  {% if !refused.is_empty() %}
+  <al-alert variant="destructive" role="alert">{{ refused }}</al-alert>
+  {% endif %}
+  <input type="hidden" name="item" value="{{ item }}">
+  <al-button variant="primary"><button type="submit">Tick</button></al-button>
+</al-stack>
+</form>
+{% endmacro %}

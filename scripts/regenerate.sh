@@ -193,6 +193,13 @@ generate usecases --set root=todos::TodoList --set methods=add_item
 check_left_out todos.todo_list tick
 generate usecases --set root=todos::TodoList --set methods=tick
 generate usecases --set root=notes::Note
+
+# Step 11: routes and pages, plain pages that call only the use cases. Tag is read-only: its list
+# and its page. TodoList's page lays its items out by hand (the layout hole, in
+# hand_written.patch), each with its tick form; Note has no parts, so its page needs no layout.
+generate aggregate-routes --set root=Tag --set writes=read-only
+generate aggregate-routes --set root=todos::TodoList
+generate aggregate-routes --set root=notes::Note
 fix_record_times
 step spellbook sync
 
@@ -204,7 +211,7 @@ fi
 
 # The holes, filled by hand: each model's invariants, the home page's tagline, the project page
 # and the hours trend (their use cases, handlers and pages), how Tag, TodoList and Note map to
-# rows, and the refusals of each method's use case.
+# rows, the refusals of each method's use case, and how a todo list's page lays out its items.
 step patch -p1 --quiet --input "$pack/scripts/hand_written.patch"
 step spellbook sync
 step cargo fmt

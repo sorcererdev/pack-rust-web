@@ -1,0 +1,16 @@
+{# The forms that change a note, one macro per method. The note's page (or its layout) calls each where the method acts, giving the id of the part it acts on when it takes one: {% call forms::relink() %}{% endcall %}. Each posts to the address of the note and the method, and shows its own messages after a refusal. A component: it never extends the layout. #}
+{% import "shared/components/field.html" as field %}
+
+{% macro relink() %}
+<form method="post" action="/notes/{{ note.id() }}/relink">
+<al-stack gap="sm">
+  {% let errors = self.errors_for("relink") %}
+  {% let refused = self.refusal_for("relink") %}
+  {% if !refused.is_empty() %}
+  <al-alert variant="destructive" role="alert">{{ refused }}</al-alert>
+  {% endif %}
+  {% call field::select("list", "List", "", options.relink_list, errors) %}{% endcall %}
+  <al-button variant="primary"><button type="submit">Relink</button></al-button>
+</al-stack>
+</form>
+{% endmacro %}

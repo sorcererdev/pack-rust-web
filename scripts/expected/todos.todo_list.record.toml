@@ -88,6 +88,21 @@ columns = [
   { name = "text", address = "TodoList.items.steps.text", kind = "text", role = "value" },
 ]
 
+[steps.aggregate-routes]
+at    = "2026-11-27T00:00:00+00:00"
+files = [
+  "src/features/todos/adapters/todo_list_routes.rs",
+  "src/features/todos/adapters/todo_list_routes_test.rs",
+  "src/features/todos/adapters/pages/todo_lists_index.rs",
+  "src/features/todos/adapters/pages/todo_lists_index.html",
+  "src/features/todos/adapters/pages/todo_list_show.rs",
+  "src/features/todos/adapters/pages/todo_list_show.html",
+  "src/features/todos/adapters/pages/todo_list_new.rs",
+  "src/features/todos/adapters/pages/todo_list_new.html",
+  "src/features/todos/adapters/components/todo_list_forms.html",
+  "src/shared/layout/links/todo_lists.html",
+]
+
 [steps.persistence]
 at    = "2026-11-27T00:00:00+00:00"
 files = [

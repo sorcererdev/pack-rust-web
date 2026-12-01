@@ -266,6 +266,15 @@ impl Choices {
     }
 }
 
+/// A number of the type a method takes (`u32`, `i64`, `f64`, …), read from its field.
+///
+/// Example: `number::<u32>("12")` is `Ok(12)`; `number::<u32>("-1")` is `Enter a number`.
+pub fn number<T: FromStr>(typed: &str) -> Result<T, String> {
+    typed
+        .trim()
+        .parse()
+        .map_err(|_| "Enter a number".to_string())
+}
 #[cfg(test)]
 #[path = "form_test.rs"]
 mod tests;

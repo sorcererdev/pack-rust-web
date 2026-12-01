@@ -1,0 +1,123 @@
+name        = "Aggregate routes"
+summary     = "Plain pages for a stored aggregate: its list, new, detail and edit pages, a form per method, and their route tests; every handler calls a use case"
+description = "From an aggregate with its use cases (run the use cases step first), adapters/ROOT_routes.rs and its pages, in crud's style: GET /PLURAL (the list, each row linking to its page, a New link), GET /PLURAL/new and POST /PLURAL (303 to the new one's page, or the new page again, 422), GET /PLURAL/{id} (the detail page: its values, the nested layout, a form per method, Edit and Delete), GET /PLURAL/{id}/edit and PUT /PLURAL/{id} (hx-put: 200 and HX-Redirect, or the edit page again, 422), DELETE /PLURAL/{id} (hx-delete: 200 and HX-Redirect to the list, or the page with the reason, 409) and POST /PLURAL/{id}/METHOD (303 back to the page, or the page with the message by that form, 422). Another person's id or a missing one is 404; a write from another site is 403. New and POST need a constructor, Edit and PUT an edit method; a read-only shared root gets the list and the detail page only. The detail page's nested layout (the parts under their parent, each method's form beside what it acts on) is the one hole, filled by hand or by a model with the guide beside this file; a root with no parts needs none. The handlers reach data only through the use cases: a test checks the routes file names no repository."
+language    = "rust"
+examples    = ["spellbook new aggregate-routes --set root=Note", "spellbook new aggregate-routes --set root=Workout --set plural=workouts"]
+
+[inputs.root]
+type   = "enum"
+one_of = "roots"
+label  = "Root"
+help   = "The stored aggregate whose pages these are, such as Workout. Run its use cases step first."
+
+[inputs.writes]
+type       = "enum"
+choices    = ["any-signed-in", "read-only"]
+default    = "any-signed-in"
+label      = "Who may change it"
+help       = "As chosen for the use cases; change it there. Read-only gets the list and the detail page only."
+asked_when = { root_shared = "true" }
+remember   = true
+
+[inputs.methods]
+type     = "picks"
+of       = "root"
+from     = "methods"
+unless   = "edit"
+remember = true
+label    = "Methods"
+help     = "The methods with a form on the detail page: the ones the use cases step wrote."
+
+[inputs.plural]
+type    = "ident"
+default = "{= root|plural|snake =}"
+label   = "Plural"
+help    = "The address and the list's name, such as workouts."
+
+[notes]
+after = [
+  "Fill the layout hole in {= root_ =}_show.html, if it has one (the guide is beside the generator), then cargo test --lib features::{= root_feature =}::adapters::{= root_ =}_routes.",
+]
+
+[derive]
+Root        = "{= root|pascal =}"
+root_       = "{= root|snake =}"
+root_words  = "{= root|words =}"
+Root_words  = "{= root|sentence =}"
+plural_     = "{= plural|snake =}"
+Plural      = "{= plural|pascal =}"
+Plural_words = "{= plural|sentence =}"
+dir         = "src/features/{= root_feature =}/adapters"
+
+[[edits]]
+create   = "{= dir =}/{= root_ =}_routes.rs"
+template = "routes.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/{= root_ =}_routes_test.rs"
+template = "routes_test.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/pages/{= plural_ =}_index.rs"
+template = "index.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/pages/{= plural_ =}_index.html"
+template = "index.html.dt"
+
+[[edits]]
+create   = "{= dir =}/pages/{= root_ =}_show.rs"
+template = "show.rs.dt"
+
+[[edits]]
+create   = "{= dir =}/pages/{= root_ =}_show.html"
+template = "show.html.dt"
+
+[[edits]]
+create     = "{= dir =}/pages/{= root_ =}_new.rs"
+template   = "new.rs.dt"
+when_input = { writes = ["any-signed-in", ""], root_has_constructor = ["true"] }
+
+[[edits]]
+create     = "{= dir =}/pages/{= root_ =}_new.html"
+template   = "new.html.dt"
+when_input = { writes = ["any-signed-in", ""], root_has_constructor = ["true"] }
+
+[[edits]]
+create     = "{= dir =}/pages/{= root_ =}_edit.rs"
+template   = "edit.rs.dt"
+when_input = { writes = ["any-signed-in", ""], root_has_edit = ["true"] }
+
+[[edits]]
+create     = "{= dir =}/pages/{= root_ =}_edit.html"
+template   = "edit.html.dt"
+when_input = { writes = ["any-signed-in", ""], root_has_edit = ["true"] }
+
+# One form per method, each an askama macro the detail page (or its layout) calls where the
+# method acts.
+[[edits]]
+create     = "{= dir =}/components/{= root_ =}_forms.html"
+template   = "forms.html.dt"
+when_input = { writes = ["any-signed-in", ""] }
+
+# The link to the list, in the nav (the `nav` region of shared/layout/nav.html).
+[[edits]]
+create   = "src/shared/layout/links/{= plural_ =}.html"
+template = "nav_link.html.dt"
+
+# The feature's router takes this aggregate's routes.
+[[edits]]
+insert = "{= dir =}/routes.rs"
+at     = "after marker // routes"
+text   = "        .merge(crate::features::{= root_feature =}::adapters::{= root_ =}_routes::routes())"
+unless = { matches = "::{= root_ =}_routes::routes\\(\\)" }
+
+# A method's number field reads into the method's own number type (`reps: u32`).
+[[edits]]
+insert   = "src/shared/form.rs"
+at       = ["before first line matching ^#\\[cfg\\(test\\)\\]", "end of file"]
+template = "form_number.rs.dt"
+unless   = { matches = "^pub fn number<" }
+
+[holes.layout]
+guide = "layout"
