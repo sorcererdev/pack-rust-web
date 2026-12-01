@@ -51,6 +51,29 @@ check_tables_fixture() {
   spellbook tables todos::TodoList | diff - "$pack/scripts/expected/todo_list.tables.txt"
 }
 
+# The checklist of the aggregate sequence for the step 8 fixture (scripts/expected/), before
+# persistence has run (the domain model is there, its check has not run, and persistence waits for
+# it) ...
+check_steps_before_persistence() {
+  spellbook steps aggregate --set root=todos::TodoList | diff - "$pack/scripts/expected/todo_list.before_persistence.steps.txt"
+}
+
+# ... and after its holes are filled, with both steps' checks run (`cargo test --lib` over
+# features::todos::domain and features::todos::adapters, so this also proves those filters match the
+# generated test modules). The checks write their results into the records, which the example does
+# not keep: the records are put back, and the times on the screen are masked.
+check_steps_after_persistence() {
+  local saved
+  saved="$(mktemp -d)"
+  cp .sorcerer/spellbook/records/*.toml "$saved"
+  step in_time 1800 spellbook steps aggregate --set root=todos::TodoList --check >/dev/null
+  spellbook steps aggregate --set root=todos::TodoList \
+    | sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+(Z|[+-][0-9:]+)/<time>/g' \
+    | diff - "$pack/scripts/expected/todo_list.after_persistence.steps.txt"
+  cp "$saved"/*.toml .sorcerer/spellbook/records/
+  rm -rf "$saved"
+}
+
 # Each aggregate's record (what was approved, and the shape it was approved for) is what
 # scripts/expected/<feature>.<root>.record.toml says.
 check_records() {
@@ -157,6 +180,7 @@ generate persistence --set root=Tag --set tables="Tag#id=tag_key" --set timestam
 # under a rename.
 generate feature --set feature=todos
 cp "$pack/scripts/fixtures/todo_list.rs" src/features/todos/domain/todo_list.rs
+check_steps_before_persistence
 generate persistence --set root=todos::TodoList \
   --set tables="TodoList.items.estimate=table,TodoList.items#parent=list_id" \
   --set timestamp=20261127000500
@@ -188,5 +212,6 @@ check_aggregate_starter
 check_model_fixture
 check_tables_fixture
 check_records
+check_steps_after_persistence
 replace_example
 echo "example/ regenerated and green"

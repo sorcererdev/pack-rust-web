@@ -1,0 +1,5 @@
+Aggregate   todos · TodoList
+
+  ◐ 1  Domain model  todo_list.rs
+         check not run
+  ○ 2  Persistence   waits for step 1

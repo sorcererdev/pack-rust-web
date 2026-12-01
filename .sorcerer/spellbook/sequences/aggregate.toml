@@ -1,0 +1,24 @@
+name    = "Aggregate"
+summary = "A domain model, then how it is stored"
+over    = "roots"
+input   = "root"
+
+# Step 1: the start `aggregate` writes is finished by hand (owned parts, references, methods). The
+# check runs the tests beside the domain code. Cargo's test filter matches the module path, and the
+# generated tests live in `features::<feature>::domain::<root>_test`, so this runs exactly those.
+[[steps]]
+name      = "Domain model"
+generator = "aggregate"
+done      = { exists = ["{= root_file =}"] }
+check     = ["cargo", "test", "--lib", "features::{= root_feature =}::domain"]
+timeout   = 600
+
+# Step 2: `persistence` writes the port, the migration and both adapters. It is done when the repo
+# port is there and its three holes in the rows file are filled. The check runs the adapter tests
+# (`features::<feature>::adapters::…`), which judge the holes.
+[[steps]]
+name      = "Persistence"
+generator = "persistence"
+done      = { exists = ["src/features/{= root_feature =}/ports/{= root|snake =}_repo.rs", "src/features/{= root_feature =}/adapters/{= root|snake =}_rows.rs"], holes = "none" }
+check     = ["cargo", "test", "--lib", "features::{= root_feature =}::adapters"]
+timeout   = 900
