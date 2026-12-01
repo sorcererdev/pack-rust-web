@@ -6,7 +6,9 @@
   model (`aggregate`) and step 2 Persistence (`persistence`), each with a check that runs its
   generated tests (`cargo test --lib features::<feature>::domain` and `::adapters`).
   `spellbook steps aggregate --set root=<Root>` shows where a root stands. Needs a spellbook with
-  sequences (not in 0.10.0); the records now carry `shared`.
+  sequences (not in 0.10.0); the records now carry `shared`. Step 3, Use cases (`usecases`): done
+  when find and list are written, every method is written or left out (`<method> new` otherwise),
+  the `refuse_…` holes are filled and `cargo test --lib features::<feature>::usecases` passed.
 - **New generator `usecases`: an aggregate's service layer.** `create_<root>` (from `new`),
   `find_<root>`, `list_<roots>`, `delete_<root>`, `update_<root>` (through `edit`) and one
   `<method>_<root>` per ticked method (find the person's own, call it, save the whole aggregate),
