@@ -12,8 +12,8 @@
   each method's refusals are one hole, `refuse_<method>`, with `guidance/refusals.md`. Writes
   `src/shared/sample.rs` (`Sample`, a value of each plain type for the tests) once per app.
 - `persistence`'s in-memory repository gains `keep_a_sample` (a full sample, kept), which the use
-  case tests start from. **Apps stored with an older pack** lack it: add it by hand (as the
-  generated one) before running `usecases`.
+  case tests start from. **Apps stored with an older pack** lack it: copy it into each
+  `memory_<root>_repo.rs` by hand (as a newly generated one has it) before running `usecases`.
 - The `aggregate` starter's `edit` gets its `too_many_arguments` exception right when one of 7 or
   more fields is the owner (seven fields: an `allow`, since `self` makes eight arguments only
   without an owner).

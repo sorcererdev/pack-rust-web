@@ -362,7 +362,8 @@ refusals are its one hole, `refuse_<method>`: set up a stored aggregate and an i
 through the test's `refused_and_unchanged`, which checks the stored aggregate did not change (the
 guide is beside the generator). Values that do not matter come from `Sample::sample()`
 (`src/shared/sample.rs`); a value type of your own needs an `impl Sample` there. A method's error
-enum derives `Debug` and `PartialEq`.
+enum derives `Debug` and `PartialEq`. An aggregate stored with an older pack has no
+`keep_a_sample` in its `memory_<root>_repo.rs`: copy it in by hand from a newly generated one.
 
 `--json` prints the same as data. In Neovim the code action "what I read in TodoList" shows the
 screen over the file. `scripts/regenerate.sh` checks a hand-written aggregate against its expected
