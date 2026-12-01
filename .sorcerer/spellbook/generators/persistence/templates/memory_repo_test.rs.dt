@@ -43,6 +43,21 @@ async fn a_saved_{= root_ =}_reads_back_and_is_replaced_whole() {
     assert_eq!(repo.find({= if not root.shared =}&owner, {= end =}&{= root_ =}.id()).await.unwrap(), None);
 }
 
+#[tokio::test]
+async fn a_kept_sample_is_found() {
+{= if not root.shared =}
+    let owner = UserId::new();
+{= end =}
+    let repo = Memory{= Root =}Repo::default();
+
+    let kept = repo.keep_a_sample({= if not root.shared =}owner{= end =});
+
+    assert_eq!(
+        repo.find({= if not root.shared =}&owner, {= end =}&kept.id()).await.unwrap(),
+        Some(kept)
+    );
+}
+
 /// SQLite keeps a part's own id once across every {= root_words =}; the memory repository does too.
 #[tokio::test]
 async fn a_part_kept_in_another_{= root_ =}_is_refused() {

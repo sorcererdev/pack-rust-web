@@ -33,6 +33,16 @@ async fn a_saved_todo_list_reads_back_and_is_replaced_whole() {
     assert_eq!(repo.find(&owner, &todo_list.id()).await.unwrap(), None);
 }
 
+#[tokio::test]
+async fn a_kept_sample_is_found() {
+    let owner = UserId::new();
+    let repo = MemoryTodoListRepo::default();
+
+    let kept = repo.keep_a_sample(owner);
+
+    assert_eq!(repo.find(&owner, &kept.id()).await.unwrap(), Some(kept));
+}
+
 /// SQLite keeps a part's own id once across every todo list; the memory repository does too.
 #[tokio::test]
 async fn a_part_kept_in_another_todo_list_is_refused() {

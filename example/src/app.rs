@@ -13,6 +13,8 @@ use tower_sessions_sqlx_store::SqliteStore;
 
 use crate::features::accounts::adapters::sqlite_user_repo::SqliteUserRepo;
 use crate::features::accounts::ports::user_repo::UserRepo;
+use crate::features::notes::adapters::sqlite_note_repo::SqliteNoteRepo;
+use crate::features::notes::ports::note_repo::NoteRepo;
 use crate::features::projects::adapters::sqlite_milestone_repo::SqliteMilestoneRepo;
 use crate::features::projects::adapters::sqlite_project_repo::SqliteProjectRepo;
 use crate::features::projects::ports::milestone_repo::MilestoneRepo;
@@ -39,6 +41,7 @@ pub struct AppState {
     pub milestone_repo: Arc<dyn MilestoneRepo>,
     pub tag_repo: Arc<dyn TagRepo>,
     pub todo_list_repo: Arc<dyn TodoListRepo>,
+    pub note_repo: Arc<dyn NoteRepo>,
 }
 
 /// The state the server runs with: each port gets its SQLite adapter over the one pool.
@@ -51,6 +54,7 @@ pub fn state(pool: &SqlitePool, clock: Arc<dyn Clock>) -> AppState {
         milestone_repo: Arc::new(SqliteMilestoneRepo::new(pool.clone())),
         tag_repo: Arc::new(SqliteTagRepo::new(pool.clone())),
         todo_list_repo: Arc::new(SqliteTodoListRepo::new(pool.clone())),
+        note_repo: Arc::new(SqliteNoteRepo::new(pool.clone())),
     }
 }
 

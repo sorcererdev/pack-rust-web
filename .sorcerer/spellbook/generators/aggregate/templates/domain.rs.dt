@@ -93,8 +93,15 @@ impl {= Root =} {
     /// checks here (make it return a `Result` and refuse what the {= root|words =} may not hold),
     /// since nothing else stands between a person's input and the stored {= root|words =}.
     {= for f in fields =}
-    {= if loop.index == "7" =}
+    {= if loop.index == "8" =}
     #[expect(
+        clippy::too_many_arguments,
+        reason = "edit takes every field but the owner, as the struct holds them"
+    )]
+    {= elif loop.index == "7" and loop.last =}
+    // Seven fields are eight arguments with `self` when none is the owner (too many), and seven
+    // when one is (not too many): an `expect` would fail for one of the two, so this allows.
+    #[allow(
         clippy::too_many_arguments,
         reason = "edit takes every field but the owner, as the struct holds them"
     )]

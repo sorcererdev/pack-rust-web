@@ -335,11 +335,41 @@ spellbook model TodoList       # what spellbook read: fields, owner, references,
 spellbook model src/features/todos/domain/todo_list.rs   # the same, by file; says why when a file is not an aggregate
 ```
 
+**Use cases.** Once an aggregate is stored, `spellbook new usecases --set root=Note` writes its
+service layer: the functions the routes call, never a repository. One file each under
+`src/features/<feature>/usecases/`, each doc beginning `A command:` or `A query:`:
+
+- `create_<root>` from the constructor (none when the root has no `new`), `find_<root>`,
+  `list_<roots>`, `delete_<root>` (`InUse` while other rows point at it), `update_<root>` through
+  the edit method (none without one);
+- one `<method>_<root>` for each method you tick: find the person's own, call the method, save
+  the whole aggregate. A refusal (`Refused(<the method's error>)`) saves nothing.
+
+Every use case takes `user: &UserId` and reaches only that person's aggregates; another person's
+id is `NotFound`, as a missing one is. Each reference in the input to a root that is one person's
+(`Note.list` → `TodoList`) is looked up for the same person first: another person's, or a missing
+one, is `NotYours { field: "list" }` and nothing is saved. A reference to a shared root needs no
+check (the foreign key refuses a missing one); a part's id (`tick(item: ItemId)`) is the method's
+own business. A shared root is asked `Who may change it`: anyone signed in, or no one
+(`read-only`: find and list only). The answer and the methods you leave unticked are kept in the
+aggregate's record, so a rerun offers only new methods and shows the left-out ones unticked; files
+already there are skipped.
+
+The tests run against the in-memory repository (`keep_a_sample` keeps a full sample in it): each
+method use case does what the method does to the stored aggregate and saves just that; another
+person's aggregate and another person's reference are refused and change nothing. A method's
+refusals are its one hole, `refuse_<method>`: set up a stored aggregate and an input it refuses,
+through the test's `refused_and_unchanged`, which checks the stored aggregate did not change (the
+guide is beside the generator). Values that do not matter come from `Sample::sample()`
+(`src/shared/sample.rs`); a value type of your own needs an `impl Sample` there. A method's error
+enum derives `Debug` and `PartialEq`.
+
 `--json` prints the same as data. In Neovim the code action "what I read in TodoList" shows the
 screen over the file. `scripts/regenerate.sh` checks a hand-written aggregate against its expected
 screen (`scripts/fixtures/todo_list.rs`, `scripts/expected/todo_list.model.txt`), and a note that
 points at a list its owner also has (`scripts/fixtures/note.rs`, `scripts/expected/note.model.txt`):
-an owned reference, with `new`, `edit` and `relink`, which can refuse.
+an owned reference, with `new`, `edit` and `relink`, which can refuse. Both are stored and get
+their use cases; Tag gets read-only ones.
 
 **How an aggregate is stored.** `model.toml`'s `[tables]` section holds the conventions the
 persistence step lays tables out by: a type's table is its snake_case plural (`Set` is `sets`), a
@@ -385,6 +415,7 @@ label, its control, its default and its help.
 | `add-unique` | one field of a crud's model made unique: the index's migration, the field in `UNIQUE`, two tests |
 | `embed-form` | a model's add form on another page: the form in a card of the page, filled in, coming back to the page |
 | `aggregate` | the start of a domain model: a root type with its id, private fields, getters, `from_parts`, `new` and a `sample()`, to finish in Rust; `spellbook model` reads it back |
+| `usecases` | an aggregate's service layer: create, find, list, delete, update (with an edit method) and one command per ticked method, each scoped to the person and checking owned references, with tests on the in-memory repository; one hole per method, its refusals |
 | `persistence` | how an aggregate is stored, from its approved tables: the migration, the repository port, the rows file with its three holes (and the guide for them), the SQLite and in-memory repositories, their tests; the repository in `AppState`; the aggregate's record |
 | `chart` | a line chart as inline SVG (`shared/chart.rs`) and the component that draws one |
 | `nav-link` | one link in the nav, for a page or a chart that has an address of its own |

@@ -16,6 +16,7 @@ pub mod ids;
 pub mod layout;
 pub mod paging;
 pub mod repo;
+pub mod sample;
 pub mod sessions;
 pub mod signed_in;
 pub mod test;

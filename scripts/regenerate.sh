@@ -66,6 +66,15 @@ check_records() {
   done
 }
 
+# The record of `root` remembers that `method` was left out of its use cases.
+check_left_out() {
+  local record=".sorcerer/spellbook/records/$1.toml"
+  grep -A1 -F '[choices.methods]' "$record" | grep -qF "left_out = [\"$2\"]" || {
+    echo "regenerate: $record does not remember $2 as left out" >&2
+    exit 1
+  }
+}
+
 # A record keeps the time each step ran, which changes with every run: it is set to one fixed time,
 # so the example is the same each run (as the timestamps are).
 fix_record_times() {
@@ -170,9 +179,21 @@ fix_record_times
 
 # Step 9: a note, finished by hand (scripts/fixtures/note.rs), which points at a todo list that
 # the same person owns: an owned reference. It has `new`, `edit` and a method that can refuse. It
-# is not stored yet.
+# is stored after the todo list it points at.
 generate feature --set feature=notes
 cp "$pack/scripts/fixtures/note.rs" src/features/notes/domain/note.rs
+generate persistence --set root=notes::Note --set timestamp=20261127000600
+
+# Step 10: the use cases, the service layer the routes will call. Tag is shared and read-only: only
+# find and list. TodoList's `tick` is left out at first, which its record remembers; the rerun
+# ticks it and writes only its files (the lifecycle files are there, so they are skipped). Note
+# checks that the list in its input is the person's own.
+generate usecases --set root=Tag --set writes=read-only
+generate usecases --set root=todos::TodoList --set methods=add_item
+check_left_out todos.todo_list tick
+generate usecases --set root=todos::TodoList --set methods=tick
+generate usecases --set root=notes::Note
+fix_record_times
 step spellbook sync
 
 if [ "$mode" = "--raw" ]; then
@@ -182,7 +203,8 @@ if [ "$mode" = "--raw" ]; then
 fi
 
 # The holes, filled by hand: each model's invariants, the home page's tagline, the project page
-# and the hours trend (their use cases, handlers and pages), and how Tag and TodoList map to rows.
+# and the hours trend (their use cases, handlers and pages), how Tag, TodoList and Note map to
+# rows, and the refusals of each method's use case.
 step patch -p1 --quiet --input "$pack/scripts/hand_written.patch"
 step spellbook sync
 step cargo fmt

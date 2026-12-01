@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- **New generator `usecases`: an aggregate's service layer.** `create_<root>` (from `new`),
+  `find_<root>`, `list_<roots>`, `delete_<root>`, `update_<root>` (through `edit`) and one
+  `<method>_<root>` per ticked method (find the person's own, call it, save the whole aggregate),
+  each a command or a query taking `user: &UserId`. Every one is scoped to that person, and each
+  reference in the input to one person's root is checked to be theirs (`NotYours`); a refusal
+  saves nothing. A shared root is asked who may change it (`read-only`: find and list only). Left
+  out methods and the answer are remembered in the record. Tests run on the in-memory repository;
+  each method's refusals are one hole, `refuse_<method>`, with `guidance/refusals.md`. Writes
+  `src/shared/sample.rs` (`Sample`, a value of each plain type for the tests) once per app.
+- `persistence`'s in-memory repository gains `keep_a_sample` (a full sample, kept), which the use
+  case tests start from. **Apps stored with an older pack** lack it: add it by hand (as the
+  generated one) before running `usecases`.
+- The `aggregate` starter's `edit` gets its `too_many_arguments` exception right when one of 7 or
+  more fields is the owner (seven fields: an `allow`, since `self` makes eight arguments only
+  without an owner).
+- `scripts/regenerate.sh` stores `Note` and writes the use cases of Tag (read-only), TodoList
+  (`tick` left out, then added) and Note. CI installs sorcerer `s4b` at `1a2bd71`.
+- The `user-scoped-sql` rule skips the files written for a shared aggregate
+  (`except_written_for = "shared"`, read from its record). Shared adapters keep their allow
+  comments for now.
+
 - **`model.toml` names the constructor and the edit method** (`constructor = "new"`, `edit =
   "edit"`), which the use cases step will read. The `aggregate` starter writes `pub fn edit(&mut
   self, <every field but the owner>)` beside `new`, with a test. Needs a spellbook that reads the

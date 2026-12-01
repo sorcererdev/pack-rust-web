@@ -1,14 +1,16 @@
 Root        TodoList                src/features/todos/domain/todo_list.rs
   fields    title: String, due_on: Option<time::Date>
   owner     owner → User
-  refers    tag → Tag   (tags)
+  constructor new(owner, title, due_on, tag)
+  refers    tag → Tag   (tags · shared)
   owns      items: many Item (ordered)
               fields text: String, done: bool, labels: Vec<String>
               owns   estimate: optional Estimate
                 fields amount: u32
                 owns   unit: one of Minutes, Hours
-                refers category → Tag   (tags)
+                refers category → Tag   (tags · shared)
               owns   blocker: optional one of Until(…), WaitingOn(…)
               owns   steps: many Step (ordered)
                 fields text: String
-  methods   add_item(text)   tick(item)
+  methods   add_item(text) · refuses EmptyItem, NoSuchItem
+            tick(item) · refuses EmptyItem, NoSuchItem

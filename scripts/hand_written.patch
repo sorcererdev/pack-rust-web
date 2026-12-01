@@ -1,3 +1,77 @@
+diff --git a/src/features/notes/adapters/note_rows.rs b/src/features/notes/adapters/note_rows.rs
+index 465acfb..26e0be0 100644
+--- a/src/features/notes/adapters/note_rows.rs
++++ b/src/features/notes/adapters/note_rows.rs
+@@ -39,18 +39,27 @@ pub struct NoteRows {
+ /// list in its order. A part's row carries its parent's key and, in a list, its place from 0
+ /// (`position_of`).
+ pub fn to_rows(note: &Note) -> NoteRows {
+-    todo!(
+-        "hole to_rows: the rows of one aggregate, parents first, each part with its parent key and its position (guide: .sorcerer/spellbook/generators/persistence/guidance/mapping.md)"
+-    )
++    NoteRows {
++        notes: NoteRow {
++            id: note.id(),
++            owner_id: note.owner(),
++            text: note.text().to_owned(),
++            list_id: note.list(),
++        },
++    }
+ }
+ 
+ /// The note the rows hold, built back with `from_parts`. A stored value that does not
+ /// read as its field's type, a part whose parent row is missing, or a list whose positions are not
+ /// 0, 1, 2, … is `RepoError::Corrupt`, naming the table and the row.
+ pub fn from_rows(rows: NoteRows) -> Result<Note, RepoError> {
+-    todo!(
+-        "hole from_rows: the aggregate the rows hold, each value checked as it is read back (guide: .sorcerer/spellbook/generators/persistence/guidance/mapping.md)"
+-    )
++    let row = rows.notes;
++    Ok(Note::from_parts(
++        row.id,
++        row.owner_id,
++        row.text,
++        row.list_id,
++    ))
+ }
+ 
+ /// A list index as the position column keeps it, for `to_rows` and for the order `from_rows`
+@@ -69,8 +78,11 @@ pub fn full_sample(
+     owner: crate::features::accounts::domain::user::UserId,
+     note_list: crate::features::todos::domain::todo_list::TodoListId,
+ ) -> Note {
+-    todo!(
+-        "hole full_sample: one aggregate using every part of the model, built with from_parts from the arguments and fresh values (guide: .sorcerer/spellbook/generators/persistence/guidance/mapping.md)"
++    Note::from_parts(
++        NoteId::new(),
++        owner,
++        "Bring the ladder".to_owned(),
++        note_list,
+     )
+ }
+ 
+diff --git a/src/features/notes/usecases/relink_note_test.rs b/src/features/notes/usecases/relink_note_test.rs
+index 0f636cc..73a5814 100644
+--- a/src/features/notes/usecases/relink_note_test.rs
++++ b/src/features/notes/usecases/relink_note_test.rs
+@@ -137,9 +137,14 @@ async fn relink_note_refuses_and_saves_nothing() {
+     let person = UserId::new();
+ 
+     let refusals: Vec<Refusal> = {
+-        todo!(
+-            "hole refuse_relink: set up a saved Note and the input for which relink refuses, one case per error it can give of SameList, each one call to repos.refused_and_unchanged (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
+-        )
++        let list = repos.list.keep_a_sample(person);
++        let note = Note::new(person, "Bring the ladder".to_owned(), list.id());
++        repos.notes.save(&note).await.unwrap();
++        vec![
++            repos
++                .refused_and_unchanged(person, &note, RelinkNoteInput { list: list.id() })
++                .await,
++        ]
+     };
+ 
+     let refused: Vec<NoteError> = refusals.into_iter().map(|Refusal(error)| error).collect();
 diff --git a/src/features/projects/adapters/routes.rs b/src/features/projects/adapters/routes.rs
 index 1284239..627b792 100644
 --- a/src/features/projects/adapters/routes.rs
@@ -685,6 +759,48 @@ index 9e17a53..332f724 100644
      )
  }
  
+diff --git a/src/features/todos/usecases/add_item_todo_list_test.rs b/src/features/todos/usecases/add_item_todo_list_test.rs
+index 7d643c8..98c8641 100644
+--- a/src/features/todos/usecases/add_item_todo_list_test.rs
++++ b/src/features/todos/usecases/add_item_todo_list_test.rs
+@@ -118,9 +118,11 @@ async fn add_item_todo_list_refuses_and_saves_nothing() {
+     let person = UserId::new();
+ 
+     let refusals: Vec<Refusal> = {
+-        todo!(
+-            "hole refuse_add_item: set up a saved TodoList and the input for which add_item refuses, one case per error it can give of EmptyItem NoSuchItem, each one call to repos.refused_and_unchanged (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
+-        )
++        let todo_list = repos.todo_lists.keep_a_sample(person);
++        let blank = AddItemTodoListInput {
++            text: " ".to_owned(),
++        };
++        vec![repos.refused_and_unchanged(person, &todo_list, blank).await]
+     };
+ 
+     let refused: Vec<TodoListError> = refusals.into_iter().map(|Refusal(error)| error).collect();
+diff --git a/src/features/todos/usecases/tick_todo_list_test.rs b/src/features/todos/usecases/tick_todo_list_test.rs
+index f662f3e..3ab195e 100644
+--- a/src/features/todos/usecases/tick_todo_list_test.rs
++++ b/src/features/todos/usecases/tick_todo_list_test.rs
+@@ -118,9 +118,15 @@ async fn tick_todo_list_refuses_and_saves_nothing() {
+     let person = UserId::new();
+ 
+     let refusals: Vec<Refusal> = {
+-        todo!(
+-            "hole refuse_tick: set up a saved TodoList and the input for which tick refuses, one case per error it can give of EmptyItem NoSuchItem, each one call to repos.refused_and_unchanged (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
+-        )
++        let todo_list = repos.todo_lists.keep_a_sample(person);
++        let missing = TickTodoListInput {
++            item: ItemId::new(),
++        };
++        vec![
++            repos
++                .refused_and_unchanged(person, &todo_list, missing)
++                .await,
++        ]
+     };
+ 
+     let refused: Vec<TodoListError> = refusals.into_iter().map(|Refusal(error)| error).collect();
 diff --git a/src/shared/pages/home.html b/src/shared/pages/home.html
 index 577b408..157cb52 100644
 --- a/src/shared/pages/home.html
