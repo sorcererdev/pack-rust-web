@@ -16,6 +16,8 @@
     <dd>{{ note.list() }}</dd>
     <!-- details end -->
   </dl>
+  {% call forms::clear() %}{% endcall %}
+  {% call forms::tidy() %}{% endcall %}
   {% call forms::relink() %}{% endcall %}
   <al-stack direction="row" gap="sm">
     <form hx-delete="/notes/{{ note.id() }}" hx-confirm="Delete this note?" hx-target="main" hx-select="main" hx-swap="outerHTML">

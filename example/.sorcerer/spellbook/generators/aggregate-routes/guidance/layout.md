@@ -24,20 +24,21 @@ What you have in the template:
    page, in the order the aggregate holds it; a part's own parts sit inside it (an entry's sets
    in a table inside that entry). Never sort or filter: the order is the aggregate's. The root's
    own values are already shown above the hole: do not repeat them.
-2. **Each method's form beside what it acts on.** A macro's arguments are only the ids of the
-   parts with an id of their own that the method takes (`entry: EntryId`); everything else
-   (a number, a text, a place in a list, a reference to another root) is a field of the form
-   the person fills in, and a reference to another root is a `<select>` of its rows already.
+2. **Each method's form beside what it acts on.** A macro's arguments are the ids of the parts
+   with an id of their own that the method takes (`entry: EntryId`) and the places in a list it
+   takes (`position: usize`), in the method's order; they are the form's hidden fields. Everything
+   else (a number, a text, a reference to another root) is a field the person fills in, and a
+   reference to another root is a `<select>` of its rows already.
    - A method that takes a part's id (`log_set(entry, …)`) is called once per such part,
-     inside it, with its id: `{% call forms::log_set(entry.id()) %}{% endcall %}`. With two
-     ids, give them in the method's order.
+     inside it, with its id: `{% call forms::log_set(entry.id()) %}{% endcall %}`.
    - A method that takes no part's id (`add_entry(exercise)`) is called once, after the list
      it adds to: `{% call forms::add_entry() %}{% endcall %}`.
-   - A part with no id of its own (a `Set`) is reached by its parent's id and its place:
-     `remove_set(entry, position)` is called once per entry, under that entry's sets, and the
-     person types the place. It is not called once per set.
+   - A part with no id of its own (a `Set`) is reached by its parent's id and its place, counted
+     from 0: `remove_set(entry, position)` is called once per set, beside it, with
+     `{% call forms::remove_set(entry.id(), loop.index0) %}{% endcall %}`.
 
-   Call every macro the forms file has; the route tests look for each form's `action`.
+   Call every macro the forms file has; the route tests look for each form's `action`. A
+   read-only root has no forms file: lay out its parts and call nothing.
 3. **The app's components.** Lay things out with the `al-` elements the other pages use:
    `<al-stack gap="sm">` for a column, `<al-card>` for a part that stands alone (its heading an
    `<h2 slot="header">`, an `<h3>` one level further in), `<al-table>` around a `<table>` of plain

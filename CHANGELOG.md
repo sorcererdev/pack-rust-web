@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Review fixes for the pages:
+  - an error variant with data no longer stops `aggregate-routes`;
+  - a method with no parameters, or only optional and bool ones, builds clean and is tested by
+    sending each field a text it refuses, not an empty form;
+  - the PUT test reads the saved values back;
+  - a part's id and a place in a list (`usize`) are hidden fields the layout gives;
+  - the in-use delete test names the approved table and key (`a_row_naming`);
+  - the read-only test covers PUT and the method routes;
+  - an unreadable PUT for another person's id is 404.
+  - README: known limits.
+
 - Review fixes for the use cases and the sequence:
   - a method with no parameters builds clean (the use case takes its input apart);
   - a refusal hole only sets up: it gives `(aggregate, input)` pairs and the test calls the use

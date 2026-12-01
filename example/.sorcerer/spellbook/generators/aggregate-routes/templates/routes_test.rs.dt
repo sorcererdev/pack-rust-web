@@ -1,6 +1,13 @@
 use super::*;
 use crate::features::accounts::domain::user::UserId;
 use crate::features::{= root_feature =}::adapters::sqlite_{= root_ =}_repo::stored_sample;
+{= for m in root.methods =}
+{= if m.edit =}
+{= if writes != "read-only" =}
+use crate::features::{= root_feature =}::ports::{= root_ =}_repo::{= Root =}Repo;
+{= end =}
+{= end =}
+{= end =}
 use crate::shared::test::{self, TestApp};
 
 /// The app signed up as a new person, and that person's id.
@@ -11,7 +18,7 @@ async fn signed_in() -> (TestApp, UserId) {
 }
 
 /// A second person, saved straight to the database.
-#[allow(dead_code, reason = "a root with no reference to one person's root and no owner asks for no stranger")]
+#[allow(dead_code, reason = "a shared root with no reference to one person's root asks for no stranger")]
 async fn a_stranger(app: &TestApp) -> UserId {
     test::a_user_called(&app.pool, "stranger@example.test").await.id
 }
@@ -145,16 +152,26 @@ async fn adding_goes_to_the_new_ones_page() {
     assert_eq!(app.get(to).await.status, 200);
 }
 
-/// A form that does not read comes back as the new page, with its messages, `422`.
-#[tokio::test]
-async fn adding_an_empty_form_is_422() {
-    let (app, _) = signed_in().await;
+{= for p in root.constructor.params =}
+{= if p.role != "owner" or p.name != root.owner =}
+{= if p.role != "value" or p.kind != "" =}
+{= if not p.optional or p.kind != "text" =}
 
-    let response = app.post_form("/{= plural_ =}", &[] as &[(&str, &str)]).await;
+/// A create form whose `{= p.name =}` does not read comes back with its message, `422`.
+#[tokio::test]
+async fn create_with_a_bad_{= p.name =}_is_422() {
+    let (app, person) = signed_in().await;
+    let bad = "{= if p.role == "value" =}{= kinds[p.kind].bad =}{= else =}nonsense{= end =}";
+    let form = test::with_field(a_create_form(&app, &person).await, "{= p.name =}", bad);
+
+    let response = app.post_form("/{= plural_ =}", &form).await;
 
     assert_eq!(response.status, 422, "{}", response.body);
-    assert!(response.body.contains("New {= root_words =}"), "{}", response.body);
 }
+{= end =}
+{= end =}
+{= end =}
+{= end =}
 {= for p in root.constructor.params =}
 {= if p.role == "reference" and not p.target_part and not p.target_shared =}
 
@@ -185,6 +202,10 @@ async fn a_create_form(app: &TestApp, person: &UserId) -> Vec<(&'static str, Str
         ("{= p.name =}", crate::features::{= p.target_feature =}::adapters::sqlite_{= p.target|snake =}_repo::stored_sample(&app.pool, person).await.unwrap().id().to_string()),
 {= elif p.role == "reference" and p.target_part =}
         ("{= p.name =}", {= p.core =}::new().to_string()),
+{= elif p.role == "owner" and p.name != root.owner =}
+        ("{= p.name =}", person.to_string()),
+{= elif p.type == "usize" =}
+        ("{= p.name =}", "0".to_string()),
 {= elif p.role == "value" and p.kind == "" =}
         ("{= p.name =}", "5".to_string()),
 {= elif p.role == "value" =}
@@ -219,21 +240,48 @@ async fn saving_answers_hx_redirect_to_its_page() {
 
     assert_eq!(response.status, 200, "{}", response.body);
     assert_eq!(response.header("hx-redirect"), Some(here.as_str()));
+    let saved = crate::features::{= root_feature =}::adapters::sqlite_{= root_ =}_repo::Sqlite{= Root =}Repo::new(app.pool.clone())
+        .find({= if not root.shared =}&person, {= end =}&stored.id())
+        .await
+        .unwrap()
+        .unwrap();
+    let shown = Update{= Root =}Form::from(&saved);
+{= for p in m.params =}
+{= if p.role != "owner" or p.name != root.owner =}
+    assert_eq!(shown.{= p.name =}, sent(&form, "{= p.name =}"), "{= p.name =} was not saved");
+{= end =}
+{= end =}
 }
 
-/// A form that does not read comes back as the edit page, with its messages, `422`.
-#[tokio::test]
-async fn saving_an_empty_form_is_422() {
-    let (app, person) = signed_in().await;
-    let stored = stored_sample(&app.pool, &person).await.unwrap();
+/// The value `form` sends for the field `name`.
+fn sent(form: &[(&'static str, String)], name: &str) -> String {
+    form.iter()
+        .find(|(field, _)| *field == name)
+        .map(|(_, value)| value.clone())
+        .unwrap_or_default()
+}
 
-    let response = app
-        .htmx_form("PUT", &format!("/{= plural_ =}/{}", stored.id()), &[] as &[(&str, &str)])
-        .await;
+{= for p in m.params =}
+{= if p.role != "owner" or p.name != root.owner =}
+{= if p.role != "value" or p.kind != "" =}
+{= if not p.optional or p.kind != "text" =}
+
+/// A update form whose `{= p.name =}` does not read comes back with its message, `422`.
+#[tokio::test]
+async fn update_with_a_bad_{= p.name =}_is_422() {
+    let (app, person) = signed_in().await;
+    let bad = "{= if p.role == "value" =}{= kinds[p.kind].bad =}{= else =}nonsense{= end =}";
+    let stored = stored_sample(&app.pool, &person).await.unwrap();
+    let form = test::with_field(an_update_form(&app, &person).await, "{= p.name =}", bad);
+
+    let response = app.htmx_form("PUT", &format!("/{= plural_ =}/{}", stored.id()), &form).await;
 
     assert_eq!(response.status, 422, "{}", response.body);
-    assert!(response.body.contains("Edit {= root_words =}"), "{}", response.body);
 }
+{= end =}
+{= end =}
+{= end =}
+{= end =}
 {= for p in m.params =}
 {= if p.role == "reference" and not p.target_part and not p.target_shared =}
 
@@ -265,6 +313,10 @@ async fn an_update_form(app: &TestApp, person: &UserId) -> Vec<(&'static str, St
         ("{= p.name =}", crate::features::{= p.target_feature =}::adapters::sqlite_{= p.target|snake =}_repo::stored_sample(&app.pool, person).await.unwrap().id().to_string()),
 {= elif p.role == "reference" and p.target_part =}
         ("{= p.name =}", {= p.core =}::new().to_string()),
+{= elif p.role == "owner" and p.name != root.owner =}
+        ("{= p.name =}", person.to_string()),
+{= elif p.type == "usize" =}
+        ("{= p.name =}", "0".to_string()),
 {= elif p.role == "value" and p.kind == "" =}
         ("{= p.name =}", "5".to_string()),
 {= elif p.role == "value" =}
@@ -293,7 +345,9 @@ async fn deleting_answers_hx_redirect_to_the_list() {
 async fn deleting_one_in_use_is_409() {
     let (app, person) = signed_in().await;
     let stored = stored_sample(&app.pool, &person).await.unwrap();
-    test::a_row_naming(&app.pool, "{= root.name|snake|plural =}", &stored.id().to_string()).await;
+    crate::features::{= root_feature =}::adapters::sqlite_{= root_ =}_repo::a_row_naming(&app.pool, &stored.id())
+        .await
+        .unwrap();
     let here = format!("/{= plural_ =}/{}", stored.id());
 
     let response = app.htmx_form("DELETE", &here, &[] as &[(&str, &str)]).await;
@@ -321,16 +375,27 @@ async fn {= m.name =}_goes_back_to_the_page_or_shows_its_refusal() {
     }
 }
 
-/// A {= m.name =} form that does not read shows the page again, `422`.
-#[tokio::test]
-async fn sending_an_empty_{= m.name =}_form_is_422() {
-    let (app, person) = signed_in().await;
-    let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id());
+{= for p in m.params =}
+{= if p.role != "owner" or p.name != root.owner =}
+{= if p.role != "value" or p.kind != "" =}
+{= if not p.optional or p.kind != "text" =}
 
-    let response = app.post_form(&format!("{here}/{= m.name =}"), &[] as &[(&str, &str)]).await;
+/// A {= m.name =} form whose `{= p.name =}` does not read comes back with its message, `422`.
+#[tokio::test]
+async fn {= m.name =}_with_a_bad_{= p.name =}_is_422() {
+    let (app, person) = signed_in().await;
+    let bad = "{= if p.role == "value" =}{= kinds[p.kind].bad =}{= else =}nonsense{= end =}";
+    let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id());
+    let form = test::with_field(a_{= m.name =}_form(&app, &person).await, "{= p.name =}", bad);
+
+    let response = app.post_form(&format!("{here}/{= m.name =}"), &form).await;
 
     assert_eq!(response.status, 422, "{}", response.body);
 }
+{= end =}
+{= end =}
+{= end =}
+{= end =}
 {= for p in m.params =}
 {= if p.role == "reference" and not p.target_part and not p.target_shared =}
 
@@ -362,6 +427,10 @@ async fn a_{= m.name =}_form(app: &TestApp, person: &UserId) -> Vec<(&'static st
         ("{= p.name =}", crate::features::{= p.target_feature =}::adapters::sqlite_{= p.target|snake =}_repo::stored_sample(&app.pool, person).await.unwrap().id().to_string()),
 {= elif p.role == "reference" and p.target_part =}
         ("{= p.name =}", {= p.core =}::new().to_string()),
+{= elif p.role == "owner" and p.name != root.owner =}
+        ("{= p.name =}", person.to_string()),
+{= elif p.type == "usize" =}
+        ("{= p.name =}", "0".to_string()),
 {= elif p.role == "value" and p.kind == "" =}
         ("{= p.name =}", "5".to_string()),
 {= elif p.role == "value" =}
@@ -381,6 +450,11 @@ async fn it_cannot_be_changed() {
 
     assert_eq!(app.post_form("/{= plural_ =}", &[] as &[(&str, &str)]).await.status, 405);
     assert_eq!(app.htmx_form("DELETE", &here, &[] as &[(&str, &str)]).await.status, 405);
+    assert_eq!(app.htmx_form("PUT", &here, &[] as &[(&str, &str)]).await.status, 405);
+{= for m in methods =}
+    let status = app.post_form(&format!("{here}/{= m.name =}"), &[] as &[(&str, &str)]).await.status;
+    assert!(status == 404 || status == 405, "POST {here}/{= m.name =}: {status}");
+{= end =}
     let page = app.get(&here).await.body;
     assert!(!page.contains("hx-delete") && !page.contains("/edit"), "{page}");
 }

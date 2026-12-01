@@ -469,6 +469,15 @@ step 3 shows `<method> new`, step 4 waits; run the use cases step again (it offe
 method), fill its `refuse_…` hole, and the checklist is done again. Its page gets no form for
 the new method yet: the routes step does not add one to files it already wrote.
 
+**Known limits** of the use cases and pages:
+- A method that takes a part's id (`tick(item)`) has its refusals tested, but its accepted path
+  only loosely: the generated tests give a fresh id, which the method refuses, and the route test
+  accepts the page again or its refusal. Write a test by hand for the accepted path.
+- A method added to the domain after the routes step has no form or route: step 3 shows it as new
+  and offers it, but the routes step does not add to files it already wrote, and step 4 shows done
+  again once step 3 is. Add its route and form by hand, or delete the routes files and run the step
+  again.
+
 An aggregate's root table carries the owner column (`owner_id`, from the root's `owner: UserId`
 field). The `user-scoped-sql` rule takes `owner_id` as it takes a model's `user_id`; an owner field
 named otherwise gives a column the rule does not know, so rename the column to `owner_id` on the

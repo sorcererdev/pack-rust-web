@@ -16,7 +16,7 @@ async fn signed_in() -> (TestApp, UserId) {
 /// A second person, saved straight to the database.
 #[allow(
     dead_code,
-    reason = "a root with no reference to one person's root and no owner asks for no stranger"
+    reason = "a shared root with no reference to one person's root asks for no stranger"
 )]
 async fn a_stranger(app: &TestApp) -> UserId {
     test::a_user_called(&app.pool, "stranger@example.test")
@@ -179,15 +179,40 @@ async fn adding_goes_to_the_new_ones_page() {
     assert_eq!(app.get(to).await.status, 200);
 }
 
-/// A form that does not read comes back as the new page, with its messages, `422`.
+/// A create form whose `title` does not read comes back with its message, `422`.
 #[tokio::test]
-async fn adding_an_empty_form_is_422() {
-    let (app, _) = signed_in().await;
+async fn create_with_a_bad_title_is_422() {
+    let (app, person) = signed_in().await;
+    let bad = " ";
+    let form = test::with_field(a_create_form(&app, &person).await, "title", bad);
 
-    let response = app.post_form("/todo_lists", &[] as &[(&str, &str)]).await;
+    let response = app.post_form("/todo_lists", &form).await;
 
     assert_eq!(response.status, 422, "{}", response.body);
-    assert!(response.body.contains("New todo list"), "{}", response.body);
+}
+
+/// A create form whose `due_on` does not read comes back with its message, `422`.
+#[tokio::test]
+async fn create_with_a_bad_due_on_is_422() {
+    let (app, person) = signed_in().await;
+    let bad = "27/11/2026";
+    let form = test::with_field(a_create_form(&app, &person).await, "due_on", bad);
+
+    let response = app.post_form("/todo_lists", &form).await;
+
+    assert_eq!(response.status, 422, "{}", response.body);
+}
+
+/// A create form whose `tag` does not read comes back with its message, `422`.
+#[tokio::test]
+async fn create_with_a_bad_tag_is_422() {
+    let (app, person) = signed_in().await;
+    let bad = "nonsense";
+    let form = test::with_field(a_create_form(&app, &person).await, "tag", bad);
+
+    let response = app.post_form("/todo_lists", &form).await;
+
+    assert_eq!(response.status, 422, "{}", response.body);
 }
 
 /// A new page form every rule accepts: each reference a row of the person's.
@@ -230,7 +255,9 @@ async fn deleting_answers_hx_redirect_to_the_list() {
 async fn deleting_one_in_use_is_409() {
     let (app, person) = signed_in().await;
     let stored = stored_sample(&app.pool, &person).await.unwrap();
-    test::a_row_naming(&app.pool, "todo_lists", &stored.id().to_string()).await;
+    crate::features::todos::adapters::sqlite_todo_list_repo::a_row_naming(&app.pool, &stored.id())
+        .await
+        .unwrap();
     let here = format!("/todo_lists/{}", stored.id());
 
     let response = app.htmx_form("DELETE", &here, &[] as &[(&str, &str)]).await;
@@ -264,18 +291,18 @@ async fn add_item_goes_back_to_the_page_or_shows_its_refusal() {
     }
 }
 
-/// A add_item form that does not read shows the page again, `422`.
+/// A add_item form whose `text` does not read comes back with its message, `422`.
 #[tokio::test]
-async fn sending_an_empty_add_item_form_is_422() {
+async fn add_item_with_a_bad_text_is_422() {
     let (app, person) = signed_in().await;
+    let bad = " ";
     let here = format!(
         "/todo_lists/{}",
         stored_sample(&app.pool, &person).await.unwrap().id()
     );
+    let form = test::with_field(a_add_item_form(&app, &person).await, "text", bad);
 
-    let response = app
-        .post_form(&format!("{here}/add_item"), &[] as &[(&str, &str)])
-        .await;
+    let response = app.post_form(&format!("{here}/add_item"), &form).await;
 
     assert_eq!(response.status, 422, "{}", response.body);
 }
@@ -314,18 +341,18 @@ async fn tick_goes_back_to_the_page_or_shows_its_refusal() {
     }
 }
 
-/// A tick form that does not read shows the page again, `422`.
+/// A tick form whose `item` does not read comes back with its message, `422`.
 #[tokio::test]
-async fn sending_an_empty_tick_form_is_422() {
+async fn tick_with_a_bad_item_is_422() {
     let (app, person) = signed_in().await;
+    let bad = "nonsense";
     let here = format!(
         "/todo_lists/{}",
         stored_sample(&app.pool, &person).await.unwrap().id()
     );
+    let form = test::with_field(a_tick_form(&app, &person).await, "item", bad);
 
-    let response = app
-        .post_form(&format!("{here}/tick"), &[] as &[(&str, &str)])
-        .await;
+    let response = app.post_form(&format!("{here}/tick"), &form).await;
 
     assert_eq!(response.status, 422, "{}", response.body);
 }

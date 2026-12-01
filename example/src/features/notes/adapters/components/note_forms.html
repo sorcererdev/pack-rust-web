@@ -1,5 +1,33 @@
-{# The forms that change a note, one macro per method. The note's page (or its layout) calls each where the method acts, giving the id of the part it acts on when it takes one: {% call forms::relink() %}{% endcall %}. Each posts to the address of the note and the method, and shows its own messages after a refusal. A component: it never extends the layout. #}
+{# The forms that change a note, one macro per method. The note's page (or its layout) calls each where the method acts, giving the id of the part it acts on, and its place in its list, when it takes them: {% call forms::relink() %}{% endcall %}. Each posts to the address of the note and the method, and shows its own messages after a refusal. A component: it never extends the layout. #}
 {% import "shared/components/field.html" as field %}
+
+{% macro clear() %}
+<form method="post" action="/notes/{{ note.id() }}/clear">
+<al-stack gap="sm">
+  {% let errors = self.errors_for("clear") %}
+  {% let refused = self.refusal_for("clear") %}
+  {% if !refused.is_empty() %}
+  <al-alert variant="destructive" role="alert">{{ refused }}</al-alert>
+  {% endif %}
+  <al-button variant="primary"><button type="submit">Clear</button></al-button>
+</al-stack>
+</form>
+{% endmacro %}
+
+{% macro tidy() %}
+<form method="post" action="/notes/{{ note.id() }}/tidy">
+<al-stack gap="sm">
+  {% let errors = self.errors_for("tidy") %}
+  {% let refused = self.refusal_for("tidy") %}
+  {% if !refused.is_empty() %}
+  <al-alert variant="destructive" role="alert">{{ refused }}</al-alert>
+  {% endif %}
+  {% call field::checkbox("shout", "Shout", "", errors) %}{% endcall %}
+  {% call field::control("suffix", "Suffix", "text", "", errors) %}{% endcall %}
+  <al-button variant="primary"><button type="submit">Tidy</button></al-button>
+</al-stack>
+</form>
+{% endmacro %}
 
 {% macro relink() %}
 <form method="post" action="/notes/{{ note.id() }}/relink">

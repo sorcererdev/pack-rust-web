@@ -184,19 +184,27 @@ pub struct CreateTodoListForm {
 impl CreateTodoListForm {
     /// The use case's input, or a message for each field that does not read.
     fn input(&self) -> Result<CreateTodoListInput, FieldErrors> {
-        let read = (
-            form::text(&self.title),
-            form::optional(&self.due_on, form::date),
-            form::id::<crate::features::tags::domain::tag::TagId>(&self.tag),
-        );
-        match read {
-            (Ok(title), Ok(due_on), Ok(tag)) => Ok(CreateTodoListInput { title, due_on, tag }),
-            (title, due_on, tag) => Err(FieldErrors::from_problems([
-                ("title", title.err()),
-                ("due_on", due_on.err()),
-                ("tag", tag.err()),
-            ])),
+        let problems = FieldErrors::from_problems([
+            ("title", form::text(&self.title).err()),
+            ("due_on", form::optional(&self.due_on, form::date).err()),
+            (
+                "tag",
+                form::id::<crate::features::tags::domain::tag::TagId>(&self.tag).err(),
+            ),
+        ]);
+        match self.parsed() {
+            Some(input) if problems.is_empty() => Ok(input),
+            _ => Err(problems),
         }
+    }
+
+    /// The input, when every field reads.
+    fn parsed(&self) -> Option<CreateTodoListInput> {
+        Some(CreateTodoListInput {
+            title: form::text(&self.title).ok()?,
+            due_on: form::optional(&self.due_on, form::date).ok()?,
+            tag: form::id::<crate::features::tags::domain::tag::TagId>(&self.tag).ok()?,
+        })
     }
 }
 
@@ -271,11 +279,18 @@ pub struct AddItemTodoListForm {
 impl AddItemTodoListForm {
     /// The use case's input, or a message for each field that does not read.
     fn input(&self) -> Result<AddItemTodoListInput, FieldErrors> {
-        let read = (form::text(&self.text),);
-        match read {
-            (Ok(text),) => Ok(AddItemTodoListInput { text }),
-            (text,) => Err(FieldErrors::from_problems([("text", text.err())])),
+        let problems = FieldErrors::from_problems([("text", form::text(&self.text).err())]);
+        match self.parsed() {
+            Some(input) if problems.is_empty() => Ok(input),
+            _ => Err(problems),
         }
+    }
+
+    /// The input, when every field reads.
+    fn parsed(&self) -> Option<AddItemTodoListInput> {
+        Some(AddItemTodoListInput {
+            text: form::text(&self.text).ok()?,
+        })
     }
 }
 
@@ -326,11 +341,18 @@ pub struct TickTodoListForm {
 impl TickTodoListForm {
     /// The use case's input, or a message for each field that does not read.
     fn input(&self) -> Result<TickTodoListInput, FieldErrors> {
-        let read = (form::id::<ItemId>(&self.item),);
-        match read {
-            (Ok(item),) => Ok(TickTodoListInput { item }),
-            (item,) => Err(FieldErrors::from_problems([("item", item.err())])),
+        let problems = FieldErrors::from_problems([("item", form::id::<ItemId>(&self.item).err())]);
+        match self.parsed() {
+            Some(input) if problems.is_empty() => Ok(input),
+            _ => Err(problems),
         }
+    }
+
+    /// The input, when every field reads.
+    fn parsed(&self) -> Option<TickTodoListInput> {
+        Some(TickTodoListInput {
+            item: form::id::<ItemId>(&self.item).ok()?,
+        })
     }
 }
 

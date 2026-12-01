@@ -16,7 +16,7 @@ async fn signed_in() -> (TestApp, UserId) {
 /// A second person, saved straight to the database.
 #[allow(
     dead_code,
-    reason = "a root with no reference to one person's root and no owner asks for no stranger"
+    reason = "a shared root with no reference to one person's root asks for no stranger"
 )]
 async fn a_stranger(app: &TestApp) -> UserId {
     test::a_user_called(&app.pool, "stranger@example.test")
@@ -84,6 +84,12 @@ async fn it_cannot_be_changed() {
     );
     assert_eq!(
         app.htmx_form("DELETE", &here, &[] as &[(&str, &str)])
+            .await
+            .status,
+        405
+    );
+    assert_eq!(
+        app.htmx_form("PUT", &here, &[] as &[(&str, &str)])
             .await
             .status,
         405

@@ -235,7 +235,7 @@ fn create_refusal_text(error: &{= root.constructor.error =}) -> String {
 {= if root.constructor.error_variants =}
     match error {
 {= for v in root.constructor.error_variants =}
-        {= root.constructor.error =}::{= v.name =}{= if v.has_data =} {{ .. }}{= end =} => "{= v.name|sentence =}.",
+        {= root.constructor.error =}::{= v.name =}{= if v.has_data =} { .. }{= end =} => "{= v.name|sentence =}.",
 {= end =}
     }
     .to_string()
@@ -250,7 +250,7 @@ fn create_refusal_text(error: &{= root.constructor.error =}) -> String {
 #[serde(default)]
 pub struct Create{= Root =}Form {
 {= for p in root.constructor.params =}
-{= if p.role != "owner" =}
+{= if p.role != "owner" or p.name != root.owner =}
     pub {= p.name =}: String,
 {= end =}
 {= end =}
@@ -259,41 +259,28 @@ pub struct Create{= Root =}Form {
 impl Create{= Root =}Form {
     /// The use case's input, or a message for each field that does not read.
     fn input(&self) -> Result<Create{= Root =}Input, FieldErrors> {
-        let read = (
+        let problems = FieldErrors::from_problems([
 {= for p in root.constructor.params =}
-{= if p.role != "owner" =}
-            {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =},
+{= if p.role != "owner" or p.name != root.owner =}
+            ("{= p.name =}", {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =}.err()),
 {= end =}
 {= end =}
-        );
-        match read {
-            (
-{= for p in root.constructor.params =}
-{= if p.role != "owner" =}
-                Ok({= p.name =}),
-{= end =}
-{= end =}
-            ) => Ok(Create{= Root =}Input {
-{= for p in root.constructor.params =}
-{= if p.role != "owner" =}
-                {= p.name =},
-{= end =}
-{= end =}
-            }),
-            (
-{= for p in root.constructor.params =}
-{= if p.role != "owner" =}
-                {= p.name =},
-{= end =}
-{= end =}
-            ) => Err(FieldErrors::from_problems([
-{= for p in root.constructor.params =}
-{= if p.role != "owner" =}
-                ("{= p.name =}", {= p.name =}.err()),
-{= end =}
-{= end =}
-            ])),
+        ]);
+        match self.parsed() {
+            Some(input) if problems.is_empty() => Ok(input),
+            _ => Err(problems),
         }
+    }
+
+    /// The input, when every field reads.
+    fn parsed(&self) -> Option<Create{= Root =}Input> {
+        Some(Create{= Root =}Input {
+{= for p in root.constructor.params =}
+{= if p.role != "owner" or p.name != root.owner =}
+            {= p.name =}: {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =}.ok()?,
+{= end =}
+{= end =}
+        })
     }
 }
 {= end =}
@@ -331,6 +318,8 @@ async fn save_{= root_ =}(
     Path(id): Path<{= Root =}Id>,
     Form(form): Form<Update{= Root =}Form>,
 ) -> Result<Response, AppError> {
+    // Another person's id, or a missing one, is 404 before the form is read.
+    find_{= root_ =}(&*state.{= root_ =}_repo, &user.id, &id).await?;
     let problem = match form.input() {
         Err(errors) => {= Root =}Problem::invalid("update", errors),
         Ok(input) => match update_{= root_ =}(
@@ -372,7 +361,7 @@ fn update_refusal_text(error: &{= m.error =}) -> String {
 {= if m.error_variants =}
     match error {
 {= for v in m.error_variants =}
-        {= m.error =}::{= v.name =}{= if v.has_data =} {{ .. }}{= end =} => "{= v.name|sentence =}.",
+        {= m.error =}::{= v.name =}{= if v.has_data =} { .. }{= end =} => "{= v.name|sentence =}.",
 {= end =}
     }
     .to_string()
@@ -387,7 +376,7 @@ fn update_refusal_text(error: &{= m.error =}) -> String {
 #[serde(default)]
 pub struct Update{= Root =}Form {
 {= for p in m.params =}
-{= if p.role != "owner" =}
+{= if p.role != "owner" or p.name != root.owner =}
     pub {= p.name =}: String,
 {= end =}
 {= end =}
@@ -396,41 +385,28 @@ pub struct Update{= Root =}Form {
 impl Update{= Root =}Form {
     /// The use case's input, or a message for each field that does not read.
     fn input(&self) -> Result<Update{= Root =}Input, FieldErrors> {
-        let read = (
+        let problems = FieldErrors::from_problems([
 {= for p in m.params =}
-{= if p.role != "owner" =}
-            {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =},
+{= if p.role != "owner" or p.name != root.owner =}
+            ("{= p.name =}", {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =}.err()),
 {= end =}
 {= end =}
-        );
-        match read {
-            (
-{= for p in m.params =}
-{= if p.role != "owner" =}
-                Ok({= p.name =}),
-{= end =}
-{= end =}
-            ) => Ok(Update{= Root =}Input {
-{= for p in m.params =}
-{= if p.role != "owner" =}
-                {= p.name =},
-{= end =}
-{= end =}
-            }),
-            (
-{= for p in m.params =}
-{= if p.role != "owner" =}
-                {= p.name =},
-{= end =}
-{= end =}
-            ) => Err(FieldErrors::from_problems([
-{= for p in m.params =}
-{= if p.role != "owner" =}
-                ("{= p.name =}", {= p.name =}.err()),
-{= end =}
-{= end =}
-            ])),
+        ]);
+        match self.parsed() {
+            Some(input) if problems.is_empty() => Ok(input),
+            _ => Err(problems),
         }
+    }
+
+    /// The input, when every field reads.
+    fn parsed(&self) -> Option<Update{= Root =}Input> {
+        Some(Update{= Root =}Input {
+{= for p in m.params =}
+{= if p.role != "owner" or p.name != root.owner =}
+            {= p.name =}: {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =}.ok()?,
+{= end =}
+{= end =}
+        })
     }
 }
 
@@ -439,7 +415,7 @@ impl From<&{= Root =}> for Update{= Root =}Form {
     fn from({= root_ =}: &{= Root =}) -> Update{= Root =}Form {
         Update{= Root =}Form {
 {= for p in m.params =}
-{= if p.role != "owner" =}
+{= if p.role != "owner" or p.name != root.owner =}
             {= p.name =}: {= if p.optional =}form::shown_optional(&{= root_ =}.{= p.name =}(), form::shown){= elif p.kind == "bool" =}form::shown_bool(&{= root_ =}.{= p.name =}()){= elif p.kind == "datetime" =}form::shown_datetime(&{= root_ =}.{= p.name =}()){= else =}form::shown(&{= root_ =}.{= p.name =}()){= end =},
 {= end =}
 {= end =}
@@ -518,7 +494,7 @@ fn {= m.name =}_refusal_text(error: &{= m.error =}) -> String {
 {= if m.error_variants =}
     match error {
 {= for v in m.error_variants =}
-        {= m.error =}::{= v.name =}{= if v.has_data =} {{ .. }}{= end =} => "{= v.name|sentence =}.",
+        {= m.error =}::{= v.name =}{= if v.has_data =} { .. }{= end =} => "{= v.name|sentence =}.",
 {= end =}
     }
     .to_string()
@@ -533,7 +509,7 @@ fn {= m.name =}_refusal_text(error: &{= m.error =}) -> String {
 #[serde(default)]
 pub struct {= m.name|pascal =}{= Root =}Form {
 {= for p in m.params =}
-{= if p.role != "owner" =}
+{= if p.role != "owner" or p.name != root.owner =}
     pub {= p.name =}: String,
 {= end =}
 {= end =}
@@ -542,41 +518,28 @@ pub struct {= m.name|pascal =}{= Root =}Form {
 impl {= m.name|pascal =}{= Root =}Form {
     /// The use case's input, or a message for each field that does not read.
     fn input(&self) -> Result<{= m.name|pascal =}{= Root =}Input, FieldErrors> {
-        let read = (
+        let problems = FieldErrors::from_problems([
 {= for p in m.params =}
-{= if p.role != "owner" =}
-            {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =},
+{= if p.role != "owner" or p.name != root.owner =}
+            ("{= p.name =}", {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =}.err()),
 {= end =}
 {= end =}
-        );
-        match read {
-            (
-{= for p in m.params =}
-{= if p.role != "owner" =}
-                Ok({= p.name =}),
-{= end =}
-{= end =}
-            ) => Ok({= m.name|pascal =}{= Root =}Input {
-{= for p in m.params =}
-{= if p.role != "owner" =}
-                {= p.name =},
-{= end =}
-{= end =}
-            }),
-            (
-{= for p in m.params =}
-{= if p.role != "owner" =}
-                {= p.name =},
-{= end =}
-{= end =}
-            ) => Err(FieldErrors::from_problems([
-{= for p in m.params =}
-{= if p.role != "owner" =}
-                ("{= p.name =}", {= p.name =}.err()),
-{= end =}
-{= end =}
-            ])),
+        ]);
+        match self.parsed() {
+            Some(input) if problems.is_empty() => Ok(input),
+            _ => Err(problems),
         }
+    }
+
+    /// The input, when every field reads.
+    fn parsed(&self) -> Option<{= m.name|pascal =}{= Root =}Input> {
+        Some({= m.name|pascal =}{= Root =}Input {
+{= for p in m.params =}
+{= if p.role != "owner" or p.name != root.owner =}
+            {= p.name =}: {= if p.optional =}form::optional(&self.{= p.name =}, {= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}){= else =}{= if p.role == "reference" and not p.target_part =}form::id::<crate::features::{= p.target_feature =}::domain::{= p.target|snake =}::{= p.core =}>{= elif p.role == "reference" and p.target_part =}form::id::<{= p.core =}>{= elif p.role == "owner" =}form::id::<crate::features::accounts::domain::user::UserId>{= elif p.kind == "int" or p.kind == "float" or p.kind == "" =}form::number::<{= p.core =}>{= else =}{= kinds[p.kind].parse =}{= end =}(&self.{= p.name =}){= end =}.ok()?,
+{= end =}
+{= end =}
+        })
     }
 }
 {= end =}

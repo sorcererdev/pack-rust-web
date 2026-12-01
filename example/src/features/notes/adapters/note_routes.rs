@@ -21,6 +21,7 @@ use crate::features::notes::adapters::pages::note_show::NoteProblem;
 use crate::features::notes::adapters::pages::note_show::{NoteOptions, NoteShowPage};
 use crate::features::notes::adapters::pages::notes_index::NotesIndexPage;
 use crate::features::notes::domain::note::*;
+use crate::features::notes::usecases::clear_note::{ClearNoteError, ClearNoteInput, clear_note};
 use crate::features::notes::usecases::create_note::{
     CreateNoteError, CreateNoteInput, create_note,
 };
@@ -30,6 +31,7 @@ use crate::features::notes::usecases::list_notes::list_notes;
 use crate::features::notes::usecases::relink_note::{
     RelinkNoteError, RelinkNoteInput, relink_note,
 };
+use crate::features::notes::usecases::tidy_note::{TidyNoteError, TidyNoteInput, tidy_note};
 use crate::features::notes::usecases::update_note::{
     UpdateNoteError, UpdateNoteInput, update_note,
 };
@@ -52,6 +54,8 @@ pub fn routes() -> Router<AppState> {
             get(show_note).put(save_note).delete(remove_note),
         )
         .route("/notes/{id}/edit", get(edit_note))
+        .route("/notes/{id}/clear", post(send_clear))
+        .route("/notes/{id}/tidy", post(send_tidy))
         .route("/notes/{id}/relink", post(send_relink))
 }
 
@@ -193,17 +197,26 @@ pub struct CreateNoteForm {
 impl CreateNoteForm {
     /// The use case's input, or a message for each field that does not read.
     fn input(&self) -> Result<CreateNoteInput, FieldErrors> {
-        let read = (
-            form::text(&self.text),
-            form::id::<crate::features::todos::domain::todo_list::TodoListId>(&self.list),
-        );
-        match read {
-            (Ok(text), Ok(list)) => Ok(CreateNoteInput { text, list }),
-            (text, list) => Err(FieldErrors::from_problems([
-                ("text", text.err()),
-                ("list", list.err()),
-            ])),
+        let problems = FieldErrors::from_problems([
+            ("text", form::text(&self.text).err()),
+            (
+                "list",
+                form::id::<crate::features::todos::domain::todo_list::TodoListId>(&self.list).err(),
+            ),
+        ]);
+        match self.parsed() {
+            Some(input) if problems.is_empty() => Ok(input),
+            _ => Err(problems),
         }
+    }
+
+    /// The input, when every field reads.
+    fn parsed(&self) -> Option<CreateNoteInput> {
+        Some(CreateNoteInput {
+            text: form::text(&self.text).ok()?,
+            list: form::id::<crate::features::todos::domain::todo_list::TodoListId>(&self.list)
+                .ok()?,
+        })
     }
 }
 
@@ -238,12 +251,17 @@ async fn save_note(
     Path(id): Path<NoteId>,
     Form(form): Form<UpdateNoteForm>,
 ) -> Result<Response, AppError> {
+    // Another person's id, or a missing one, is 404 before the form is read.
+    find_note(&*state.note_repo, &user.id, &id).await?;
     let problem = match form.input() {
         Err(errors) => NoteProblem::invalid("update", errors),
         Ok(input) => match update_note(&*state.note_repo, &user.id, &id, input).await {
             Ok(()) => return Ok(htmx::navigate_to(&format!("/notes/{id}"))),
             Err(UpdateNoteError::NotFound) => return Err(AppError::NotFound),
             Err(UpdateNoteError::NotYours { field }) => NoteProblem::not_yours("update", field),
+            Err(UpdateNoteError::Refused(refused)) => {
+                NoteProblem::refused("update", update_refusal_text(&refused))
+            }
             Err(UpdateNoteError::Repo(error)) => return Err(error.into()),
         },
     };
@@ -258,6 +276,15 @@ async fn save_note(
     Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
 }
 
+/// What the note said when it refused, as a sentence the page shows by the form.
+fn update_refusal_text(error: &NoteError) -> String {
+    match error {
+        NoteError::SameList => "Same list.",
+        NoteError::TooLong { .. } => "Too long.",
+    }
+    .to_string()
+}
+
 /// The edit page's form as the browser sends it: every field as text.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
@@ -268,11 +295,18 @@ pub struct UpdateNoteForm {
 impl UpdateNoteForm {
     /// The use case's input, or a message for each field that does not read.
     fn input(&self) -> Result<UpdateNoteInput, FieldErrors> {
-        let read = (form::text(&self.text),);
-        match read {
-            (Ok(text),) => Ok(UpdateNoteInput { text }),
-            (text,) => Err(FieldErrors::from_problems([("text", text.err())])),
+        let problems = FieldErrors::from_problems([("text", form::text(&self.text).err())]);
+        match self.parsed() {
+            Some(input) if problems.is_empty() => Ok(input),
+            _ => Err(problems),
         }
+    }
+
+    /// The input, when every field reads.
+    fn parsed(&self) -> Option<UpdateNoteInput> {
+        Some(UpdateNoteInput {
+            text: form::text(&self.text).ok()?,
+        })
     }
 }
 
@@ -304,6 +338,119 @@ async fn remove_note(
             Ok((StatusCode::CONFLICT, page).into_response())
         }
         Err(DeleteNoteError::Repo(error)) => Err(error.into()),
+    }
+}
+
+/// `POST /notes/{id}/clear`: calls `clear` on the note and goes back to its page
+/// (`303`). A form that does not read, names a row that is not the person's, or that the
+/// note refuses comes back as the page with the messages by this form, `422`; `404` when
+/// there is none, or it is another person's.
+async fn send_clear(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    layout: Layout,
+    Path(id): Path<NoteId>,
+    Form(form): Form<ClearNoteForm>,
+) -> Result<Response, AppError> {
+    let problem = match form.input() {
+        Err(errors) => NoteProblem::invalid("clear", errors),
+        Ok(input) => match clear_note(&*state.note_repo, &user.id, &id, input).await {
+            Ok(()) => return Ok(Redirect::to(&format!("/notes/{id}")).into_response()),
+            Err(ClearNoteError::NotFound) => return Err(AppError::NotFound),
+            Err(ClearNoteError::NotYours { field }) => NoteProblem::not_yours("clear", field),
+            Err(ClearNoteError::Repo(error)) => return Err(error.into()),
+        },
+    };
+    let note = find_note(&*state.note_repo, &user.id, &id).await?;
+    let page = note_page(&state, &user, layout, note, Some(problem)).await?;
+    Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
+}
+
+/// The `clear` form as the browser sends it: every field as text.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct ClearNoteForm {}
+
+impl ClearNoteForm {
+    /// The use case's input, or a message for each field that does not read.
+    fn input(&self) -> Result<ClearNoteInput, FieldErrors> {
+        let problems = FieldErrors::from_problems([]);
+        match self.parsed() {
+            Some(input) if problems.is_empty() => Ok(input),
+            _ => Err(problems),
+        }
+    }
+
+    /// The input, when every field reads.
+    fn parsed(&self) -> Option<ClearNoteInput> {
+        Some(ClearNoteInput {})
+    }
+}
+
+/// `POST /notes/{id}/tidy`: calls `tidy` on the note and goes back to its page
+/// (`303`). A form that does not read, names a row that is not the person's, or that the
+/// note refuses comes back as the page with the messages by this form, `422`; `404` when
+/// there is none, or it is another person's.
+async fn send_tidy(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    layout: Layout,
+    Path(id): Path<NoteId>,
+    Form(form): Form<TidyNoteForm>,
+) -> Result<Response, AppError> {
+    let problem = match form.input() {
+        Err(errors) => NoteProblem::invalid("tidy", errors),
+        Ok(input) => match tidy_note(&*state.note_repo, &user.id, &id, input).await {
+            Ok(()) => return Ok(Redirect::to(&format!("/notes/{id}")).into_response()),
+            Err(TidyNoteError::NotFound) => return Err(AppError::NotFound),
+            Err(TidyNoteError::NotYours { field }) => NoteProblem::not_yours("tidy", field),
+            Err(TidyNoteError::Refused(refused)) => {
+                NoteProblem::refused("tidy", tidy_refusal_text(&refused))
+            }
+            Err(TidyNoteError::Repo(error)) => return Err(error.into()),
+        },
+    };
+    let note = find_note(&*state.note_repo, &user.id, &id).await?;
+    let page = note_page(&state, &user, layout, note, Some(problem)).await?;
+    Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
+}
+
+/// What the note said when it refused, as a sentence the page shows by the form.
+fn tidy_refusal_text(error: &NoteError) -> String {
+    match error {
+        NoteError::SameList => "Same list.",
+        NoteError::TooLong { .. } => "Too long.",
+    }
+    .to_string()
+}
+
+/// The `tidy` form as the browser sends it: every field as text.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct TidyNoteForm {
+    pub shout: String,
+    pub suffix: String,
+}
+
+impl TidyNoteForm {
+    /// The use case's input, or a message for each field that does not read.
+    fn input(&self) -> Result<TidyNoteInput, FieldErrors> {
+        let problems = FieldErrors::from_problems([
+            ("shout", form::boolean(&self.shout).err()),
+            ("suffix", form::optional(&self.suffix, form::text).err()),
+        ]);
+        match self.parsed() {
+            Some(input) if problems.is_empty() => Ok(input),
+            _ => Err(problems),
+        }
+    }
+
+    /// The input, when every field reads.
+    fn parsed(&self) -> Option<TidyNoteInput> {
+        Some(TidyNoteInput {
+            shout: form::boolean(&self.shout).ok()?,
+            suffix: form::optional(&self.suffix, form::text).ok()?,
+        })
     }
 }
 
@@ -347,6 +494,7 @@ async fn send_relink(
 fn relink_refusal_text(error: &NoteError) -> String {
     match error {
         NoteError::SameList => "Same list.",
+        NoteError::TooLong { .. } => "Too long.",
     }
     .to_string()
 }
@@ -361,13 +509,22 @@ pub struct RelinkNoteForm {
 impl RelinkNoteForm {
     /// The use case's input, or a message for each field that does not read.
     fn input(&self) -> Result<RelinkNoteInput, FieldErrors> {
-        let read = (form::id::<
-            crate::features::todos::domain::todo_list::TodoListId,
-        >(&self.list),);
-        match read {
-            (Ok(list),) => Ok(RelinkNoteInput { list }),
-            (list,) => Err(FieldErrors::from_problems([("list", list.err())])),
+        let problems = FieldErrors::from_problems([(
+            "list",
+            form::id::<crate::features::todos::domain::todo_list::TodoListId>(&self.list).err(),
+        )]);
+        match self.parsed() {
+            Some(input) if problems.is_empty() => Ok(input),
+            _ => Err(problems),
         }
+    }
+
+    /// The input, when every field reads.
+    fn parsed(&self) -> Option<RelinkNoteInput> {
+        Some(RelinkNoteInput {
+            list: form::id::<crate::features::todos::domain::todo_list::TodoListId>(&self.list)
+                .ok()?,
+        })
     }
 }
 
