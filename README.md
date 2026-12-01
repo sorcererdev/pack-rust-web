@@ -358,7 +358,7 @@ check has passed on those files. The checks are `cargo test --lib features::<fea
 `features::<feature>::adapters`. `spellbook steps aggregate --set root=TodoList --check` runs them
 and keeps the result in the aggregate's record; a later edit to a file a step covers shows
 `files changed since the check`. The editor's "run check" only runs after `spellbook trust`, which
-lists the commands it would run (they come from this pack's sequence file). `scripts/regenerate.sh`
+lists the commands it would run (they come from this pack's sequence file); trust keeps a digest of them, so run it again after a command changes. `scripts/regenerate.sh`
 compares the screen before and after persistence with `scripts/expected/todo_list.*_persistence.steps.txt`.
 This needs spellbook with sequences (CI installs the sorcerer revision that has them).
 
