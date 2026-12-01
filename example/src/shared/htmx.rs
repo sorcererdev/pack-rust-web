@@ -76,6 +76,16 @@ pub fn local_path(to: &str) -> Option<&str> {
     (on_this_site && !unsafe_character && !encoded_slash).then_some(to)
 }
 
+/// Sends htmx's browser on to `to`: `200` with `HX-Redirect`, which htmx follows
+/// with a full page load before it swaps anything. What a `PUT` or `DELETE` that htmx sent
+/// answers on success; a `303` would not do, since `fetch` follows it itself and htmx would swap
+/// the page it lands on into the form.
+///
+/// Example: after an edit, `navigate_to("/projects/7")` shows the project's page.
+pub fn navigate_to(to: &str) -> Response {
+    let target = HeaderValue::from_str(to).unwrap_or_else(|_| HeaderValue::from_static("/"));
+    (StatusCode::OK, [("HX-Redirect", target)]).into_response()
+}
 #[cfg(test)]
 #[path = "htmx_test.rs"]
 mod tests;

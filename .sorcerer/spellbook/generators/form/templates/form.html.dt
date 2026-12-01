@@ -1,33 +1,10 @@
-{# The {= model|words =} form as a table row: each field in its cell, and the form element the fields belong to in the last one. A component: it never extends the layout. #}
-{% import "shared/components/field.html" as field %}
-<tr id="{{ row_id }}">
-  {= for f in fields =}
-  <td>
-    {= if f.kind == "ref" =}
-    {% call field::select(form_id, "{= f.name =}_id", "{= f.name|sentence =}", form.{= f.name =}_id, options.{= f.name =}, errors) %}{% endcall %}
-    {= elif f.kind == "bool" =}
-    {% call field::checkbox(form_id, "{= f.name =}", "{= f.name|sentence =}", form.{= f.name =}, errors) %}{% endcall %}
-    {= elif f.kind == "text" and f.name == "notes" or f.kind == "text" and f.name == "description" =}
-    {% call field::textarea(form_id, "{= f.name =}", "{= f.name|sentence =}", form.{= f.name =}, errors) %}{% endcall %}
-    {= else =}
-    {% call field::control(form_id, "{= f.name =}", "{= f.name|sentence =}", "{= kinds[f.kind].input =}", form.{= f.name =}, errors) %}{% endcall %}
-    {= end =}
-  </td>
-  {= end =}
-  <!-- fields end -->
-  <td>
-    {% if method == "put" %}
-    <form id="{{ form_id }}" hx-put="{{ action }}" hx-target="closest tr" hx-swap="outerHTML">
-      <al-button variant="primary"><button type="submit">Save</button></al-button>
-      <a href="">Cancel</a>
-    </form>
-    {% else %}
-    <form id="{{ form_id }}" method="post" action="{{ action }}" hx-post="{{ action }}" hx-target="closest tr" hx-swap="outerHTML">
-      {% if !form.return_to.is_empty() %}
-      <input type="hidden" name="return_to" value="{{ form.return_to }}">
-      {% endif %}
-      <al-button variant="primary"><button type="submit">Add</button></al-button>
-    </form>
-    {% endif %}
-  </td>
-</tr>
+{# The {= model|words =} form: Add posts it as a plain form; Save sends it as a PUT by htmx, whose answer either sends the browser on (HX-Redirect) or is the edit page again, whose main element replaces this page's. The fields and buttons are {= model_ =}_fields.html. A component: it never extends the layout. #}
+{% if sends == Sends::Put %}
+<form hx-put="{{ action }}" hx-target="main" hx-select="main" hx-swap="outerHTML">
+  {% include "{= fields_path =}" %}
+</form>
+{% else %}
+<form method="post" action="{{ action }}">
+  {% include "{= fields_path =}" %}
+</form>
+{% endif %}

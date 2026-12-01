@@ -3,6 +3,10 @@
 {% block content %}
 <al-card>
   <h1 slot="header">Milestones</h1>
+  <al-button variant="primary" slot="action"><a href="/milestones/new">New milestone</a></al-button>
+  {% if listing.rows.is_empty() %}
+  <p>No milestones yet.</p>
+  {% else %}
   <al-table striped>
     <table>
       <thead>
@@ -14,14 +18,20 @@
           <th></th>
         </tr>
       </thead>
-      <tbody id="milestones">
-        {% include "features/projects/adapters/components/milestone_form.html" %}
+      <tbody>
         {% for milestone in listing.rows %}
-        {% include "features/projects/adapters/components/milestone_row.html" %}
+        <tr id="milestone-{{ milestone.id }}">
+          <td>{{ options.project.label_of(milestone.project_id) }}</td>
+          <td>{{ crate::shared::cell::text(milestone.title) }}</td>
+          <td>{{ crate::shared::cell::text(milestone.due_on) }}</td>
+          <!-- cells end -->
+          <td><a href="/milestones/{{ milestone.id }}">View</a></td>
+        </tr>
         {% endfor %}
       </tbody>
     </table>
   </al-table>
+  {% endif %}
   {% include "shared/components/pagination.html" %}
 </al-card>
 {% endblock %}

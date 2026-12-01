@@ -26,3 +26,18 @@ async fn delete_{= model_ =}_of_another_person_is_not_found() {
     assert!(matches!(deleted, Err(Delete{= Model =}Error::NotFound)), "{deleted:?}");
     assert_eq!(repo.get(&user.id, stored.id).await.unwrap(), Some(stored));
 }
+
+/// A row of another table that names it, with no `ON DELETE CASCADE`, keeps it.
+#[tokio::test]
+async fn delete_{= model_ =}_that_other_rows_name_is_in_use() {
+    let pool = db::in_memory().await;
+    let user = test::a_user(&pool).await;
+    let repo = Sqlite{= Model =}Repo::new(pool.clone());
+    let stored = sample(&pool, &user.id).await.unwrap();
+    test::a_row_naming(&pool, "{= plural_ =}", &stored.id.to_string()).await;
+
+    let deleted = delete_{= model_ =}(&repo, &user.id, stored.id).await;
+
+    assert!(matches!(deleted, Err(Delete{= Model =}Error::InUse)), "{deleted:?}");
+    assert_eq!(repo.get(&user.id, stored.id).await.unwrap(), Some(stored));
+}

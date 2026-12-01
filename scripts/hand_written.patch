@@ -1,59 +1,17 @@
-diff --git a/src/features/projects/adapters/pages/project_show.html b/src/features/projects/adapters/pages/project_show.html
-index 14542c8..7664d6e 100644
---- a/src/features/projects/adapters/pages/project_show.html
-+++ b/src/features/projects/adapters/pages/project_show.html
-@@ -3,7 +3,13 @@
- {% block content %}
- <al-card>
-   <h1 slot="header">Project</h1>
--  <!-- hole content: the page's content, alder-ui elements with real controls inside -->
-+  <dl>
-+    <dt>Name</dt>
-+    <dd>{{ crate::shared::cell::text(project.name) }}</dd>
-+    <dt>Notes</dt>
-+    <dd>{{ crate::shared::cell::text(project.notes) }}</dd>
-+  </dl>
-+  <p><a href="/projects">All projects</a> · <a href="/tasks">Tasks</a></p>
-   <al-table>
-     <table>
-       <tbody>
-diff --git a/src/features/projects/adapters/pages/project_show.rs b/src/features/projects/adapters/pages/project_show.rs
-index 730c073..f0ea025 100644
---- a/src/features/projects/adapters/pages/project_show.rs
-+++ b/src/features/projects/adapters/pages/project_show.rs
-@@ -3,16 +3,18 @@
- use askama::Template;
- use askama_web::WebTemplate;
- 
-+use crate::features::projects::domain::project::Project;
- use crate::features::tasks::adapters::components::task_form::TaskForm;
- use crate::features::tasks::adapters::components::task_form::TaskFormOptions;
- use crate::features::tasks::adapters::components::task_form::TaskFormRow;
- use crate::shared::layout::Layout;
- 
--/// Add a field for each thing the template shows.
-+/// One project: its name and notes, and the form that adds a task to it.
- #[derive(Template, WebTemplate)]
- #[template(path = "features/projects/adapters/pages/project_show.html")]
- pub struct ProjectShowPage {
-     pub layout: Layout,
-+    pub project: Project,
-     pub task_form: TaskFormRow,
- }
- 
 diff --git a/src/features/projects/adapters/routes.rs b/src/features/projects/adapters/routes.rs
-index a53ffad..2c695b6 100644
+index 1284239..627b792 100644
 --- a/src/features/projects/adapters/routes.rs
 +++ b/src/features/projects/adapters/routes.rs
-@@ -12,6 +12,7 @@ use crate::features::projects::adapters::components::project_form::ProjectFormOp
- use crate::features::projects::adapters::components::project_form::ProjectFormRow;
- use crate::features::projects::adapters::components::project_row::ProjectRow;
+@@ -15,7 +15,7 @@ use crate::features::projects::adapters::pages::milestone_show::MilestoneShowPag
  use crate::features::projects::adapters::pages::milestones_index::MilestonesIndexPage;
+ use crate::features::projects::adapters::pages::project_edit::ProjectEditPage;
+ use crate::features::projects::adapters::pages::project_new::ProjectNewPage;
+-use crate::features::projects::adapters::pages::project_show::ProjectShowPage;
 +use crate::features::projects::adapters::pages::project_show::{self, ProjectShowPage};
  use crate::features::projects::adapters::pages::projects_index::ProjectsIndexPage;
+ use crate::features::projects::domain::milestone::Milestone;
  use crate::features::projects::domain::milestone::MilestoneId;
- use crate::features::projects::domain::milestone::MilestoneInput;
-@@ -39,6 +40,8 @@ use crate::features::projects::usecases::update_milestone::UpdateMilestoneError;
+@@ -45,6 +45,8 @@ use crate::features::projects::usecases::update_milestone::UpdateMilestoneError;
  use crate::features::projects::usecases::update_milestone::update_milestone;
  use crate::features::projects::usecases::update_project::UpdateProjectError;
  use crate::features::projects::usecases::update_project::update_project;
@@ -61,103 +19,69 @@ index a53ffad..2c695b6 100644
 +use crate::features::tasks::usecases::task_form_choices::task_form_choices;
  use crate::shared::error::AppError;
  use crate::shared::htmx;
- use crate::shared::htmx::HxRequest;
-@@ -260,16 +263,25 @@ impl From<DeleteProjectError> for AppError {
-     }
+ use crate::shared::layout::Layout;
+@@ -173,9 +175,9 @@ async fn show_project(
+     Ok(page.into_response())
  }
  
--/// `GET /projects/{id}`.
-+/// `GET /projects/{id}`: the project, with the form that adds a task to it and comes back here.
- async fn show_project(
-     State(state): State<AppState>,
-     user: CurrentUser,
-     layout: Layout,
--    hx: HxRequest,
-+    Path(id): Path<ProjectId>,
- ) -> Result<Response, AppError> {
--    todo!(
--        "hole body: call one use case for the user, then render a page or a component, or redirect"
--    )
-+    let project = find_project(state.project_repo.as_ref(), &user.id, id)
-+        .await?
-+        .ok_or(AppError::NotFound)?;
-+    let options =
+-/// The page of `project`, with `problem` above its fields when a delete was refused. The
+-/// one place the page is put together, so a form added to it (`spellbook new embed-form`) is
+-/// filled in here.
++/// The page of `project`, with `problem` above its fields when a delete was refused, and the
++/// form that adds a task to it and comes back here. The one place the page is put together, so
++/// a form added to it (`spellbook new embed-form`) is filled in here.
+ async fn project_show_page(
+     state: &AppState,
+     user: &CurrentUser,
+@@ -184,11 +186,16 @@ async fn project_show_page(
+     problem: Option<&'static str>,
+ ) -> Result<ProjectShowPage, AppError> {
+     let options = project_form_options(state, user).await?;
++    let task_options =
 +        TaskFormOptions::from(task_form_choices(state.project_repo.as_ref(), &user.id).await?);
-+    let task_form = project_show::task_form_row(options, id, &format!("/projects/{id}"));
-+    let page = ProjectShowPage {
-+        layout,
-+        project,
++    let here = format!("/projects/{}", project.id);
++    let task_form = project_show::task_form(task_options, project.id, &here);
+     Ok(ProjectShowPage {
+         layout,
+         project,
+         options,
+         problem,
 +        task_form,
-+    };
-+    Ok(page.into_response())
+     })
  }
  
- /// `GET /milestones`: the person's milestones, newest first, a page at a time
 diff --git a/src/features/projects/adapters/routes_test.rs b/src/features/projects/adapters/routes_test.rs
-index 3793bec..6b3fa34 100644
+index e0cfa8f..255c82f 100644
 --- a/src/features/projects/adapters/routes_test.rs
 +++ b/src/features/projects/adapters/routes_test.rs
-@@ -242,18 +242,54 @@ async fn show_project_answers() {
-         .await
-         .signed_up_as("someone@example.test")
-         .await;
-+    let project = sqlite_project_repo::sample(&app.pool, &app.user_id())
-+        .await
-+        .unwrap();
- 
--    let response = app
--        .request("GET", &crate::shared::test::fill_path("/projects/{id}"))
-+    let response = app.get(&format!("/projects/{}", project.id)).await;
+@@ -785,3 +785,27 @@ async fn page_2_of_milestones_shows_the_rows_after_the_first_page() {
+         "{second}"
+     );
+ }
 +
-+    assert_eq!(response.status, 200, "{}", response.body);
-+    assert!(response.body.contains(&project.name), "{}", response.body);
-+}
-+
-+/// The project page hosts the add-task form: it posts to `/tasks`, comes back to the page, and
-+/// has the project chosen.
++/// The project page hosts the add-task form: a plain post to `/tasks`, which comes back to the
++/// page, with the project chosen.
 +#[tokio::test]
 +async fn the_project_page_adds_a_task_to_its_project() {
 +    let app = TestApp::new()
 +        .await
 +        .signed_up_as("someone@example.test")
-         .await;
++        .await;
 +    let project = sqlite_project_repo::sample(&app.pool, &app.user_id())
 +        .await
 +        .unwrap();
 +    let here = format!("/projects/{}", project.id);
- 
--    // A path's {id} is a fresh one that no row has, so 404 is an answer; 400 and 5xx are not.
++
 +    let response = app.get(&here).await;
 +
 +    assert_eq!(response.status, 200, "{}", response.body);
 +    let returns = format!(r#"name="return_to" value="{here}""#);
 +    let chosen = format!(r#"value="{}" selected"#, project.id);
-     assert!(
--        response.status != 400 && response.status < 500,
--        "{} {}",
--        response.status,
-+        response.body.contains(r#"hx-post="/tasks""#),
-+        "{}",
-         response.body
-     );
++    let form = r#"<form method="post" action="/tasks">"#;
++    assert!(response.body.contains(form), "{}", response.body);
 +    assert!(response.body.contains(&returns), "{}", response.body);
 +    assert!(response.body.contains(&chosen), "{}", response.body);
 +}
-+
-+#[tokio::test]
-+async fn another_persons_project_page_is_not_found() {
-+    let ana = TestApp::new().await.signed_up_as("ana@example.test").await;
-+    let theirs = sqlite_project_repo::sample(&ana.pool, &ana.user_id())
-+        .await
-+        .unwrap();
-+    let ben = ana.signed_up_as("ben@example.test").await;
-+
-+    let response = ben.get(&format!("/projects/{}", theirs.id)).await;
-+
-+    assert_eq!(response.status, 404);
- }
- 
- /// `app` and a new milestone form every rule accepts: the fields of a sample row, whose
 diff --git a/src/features/projects/domain/milestone.rs b/src/features/projects/domain/milestone.rs
 index 78e8272..8120888 100644
 --- a/src/features/projects/domain/milestone.rs
@@ -278,24 +202,26 @@ index cb21a7a..9df960b 100644
 +    pub chart: LineChart,
  }
 diff --git a/src/features/tasks/adapters/routes.rs b/src/features/tasks/adapters/routes.rs
-index 5c3c37c..5db8698 100644
+index d60a65c..57ead65 100644
 --- a/src/features/tasks/adapters/routes.rs
 +++ b/src/features/tasks/adapters/routes.rs
-@@ -3,11 +3,13 @@
+@@ -3,6 +3,7 @@
  
  use crate::app::AppState;
  use crate::features::accounts::adapters::current_user::CurrentUser;
 +use crate::features::tasks::adapters::components::hours_trend::HoursTrend;
  use crate::features::tasks::adapters::components::task_form::TaskForm;
  use crate::features::tasks::adapters::components::task_form::TaskFormOptions;
- use crate::features::tasks::adapters::components::task_form::TaskFormRow;
- use crate::features::tasks::adapters::components::task_row::TaskRow;
+ use crate::features::tasks::adapters::components::task_form::TaskFormView;
+@@ -10,6 +11,7 @@ use crate::features::tasks::adapters::pages::task_edit::TaskEditPage;
+ use crate::features::tasks::adapters::pages::task_new::TaskNewPage;
+ use crate::features::tasks::adapters::pages::task_show::TaskShowPage;
  use crate::features::tasks::adapters::pages::tasks_index::TasksIndexPage;
 +use crate::features::tasks::adapters::pages::tasks_trend::TasksTrendPage;
+ use crate::features::tasks::domain::task::Task;
  use crate::features::tasks::domain::task::TaskId;
  use crate::features::tasks::domain::task::TaskInput;
- use crate::features::tasks::usecases::create_task::CreateTaskError;
-@@ -15,6 +17,9 @@ use crate::features::tasks::usecases::create_task::create_task;
+@@ -18,6 +20,9 @@ use crate::features::tasks::usecases::create_task::create_task;
  use crate::features::tasks::usecases::delete_task::DeleteTaskError;
  use crate::features::tasks::usecases::delete_task::delete_task;
  use crate::features::tasks::usecases::find_task::find_task;
@@ -305,7 +231,15 @@ index 5c3c37c..5db8698 100644
  use crate::features::tasks::usecases::list_tasks::ListTasksError;
  use crate::features::tasks::usecases::list_tasks::list_tasks;
  use crate::features::tasks::usecases::task_form_choices::TaskFormChoices;
-@@ -247,9 +252,23 @@ async fn show_hours_trend(
+@@ -26,7 +31,6 @@ use crate::features::tasks::usecases::update_task::UpdateTaskError;
+ use crate::features::tasks::usecases::update_task::update_task;
+ use crate::shared::error::AppError;
+ use crate::shared::htmx;
+-use crate::shared::htmx::HxRequest;
+ use crate::shared::layout::Layout;
+ use crate::shared::paging::PageQuery;
+ use axum::Router;
+@@ -313,9 +317,23 @@ async fn show_hours_trend(
      State(state): State<AppState>,
      user: CurrentUser,
      layout: Layout,

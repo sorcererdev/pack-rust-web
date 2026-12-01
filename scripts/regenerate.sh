@@ -117,11 +117,8 @@ generate feature --set feature=tasks
 generate crud --set feature=tasks --set model=task --set plural=tasks \
   --set fields="project:ref:projects,title:text,due_on:date,hours:float" --set timestamp=20261127000200
 
-# Step 3: the page of one project, from the granular generators (which keeps them exercised): the
-# page starts from crud's find_project, so no use case of its own.
-generate endpoint --set feature=projects --set method=get --set "path=/projects/{id}" --set parameters=some --set handler=show_project
-generate page --set feature=projects --set page=project_show --set title=Project
-# The add-task form on the project page, which keeps the project and comes back to the page.
+# Step 3: the add-task form on crud's project page, which keeps the project and comes back to
+# the page.
 generate embed-form --set feature=projects --set page=project_show --set model=task \
   --set plural=tasks --set fixed=project --set model_feature=tasks
 
@@ -145,8 +142,8 @@ generate crud --set feature=projects --set model=milestone --set plural=mileston
 generate aggregate --set root=todo_list --set fields="title:text:unique,owner:user,due_on:date?"
 
 # Step 7: a shared aggregate (no owner: every person reads the same tags) and how it is stored.
-# The app's shared/repo.rs is still the one `app` has always written: persistence adds
-# `RepoError::InUse` and `refused_delete` to it, as it must in an app made by an earlier pack.
+# shared/repo.rs has `RepoError::InUse` and `refused_delete` already (`model` added them through
+# repo-in-use in step 1), so persistence leaves it as it is.
 # Each SQL statement of its adapter carries the allow comment for user-scoped-sql.
 generate aggregate --set root=tag --set fields="name:text:unique"
 # Its key column is renamed (tag_key), so every table that points at a tag must name that column.

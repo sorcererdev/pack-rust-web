@@ -36,3 +36,11 @@ fn a_redirect_without_htmx_is_a_see_other_to_the_path() {
     assert_eq!(response.status(), StatusCode::SEE_OTHER);
     assert_eq!(response.headers()[header::LOCATION], "/tasks");
 }
+
+#[test]
+fn navigating_is_a_200_with_hx_redirect() {
+    let response = navigate_to("/tasks/7");
+
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()["HX-Redirect"], "/tasks/7");
+}

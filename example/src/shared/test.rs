@@ -133,6 +133,24 @@ impl TestApp {
             .await
     }
 
+    /// A form sent with any method from another site's page, as a forged request is: the
+    /// cross-origin guard must refuse it.
+    ///
+    /// Example: `app.form_from_another_site("POST", "/projects", &form).await.status` is 403.
+    pub async fn form_from_another_site(
+        &self,
+        method: &str,
+        path: &str,
+        fields: &[(&str, impl AsRef<str>)],
+    ) -> TestResponse {
+        let request = Request::builder()
+            .method(method)
+            .uri(path)
+            .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+            .header("Sec-Fetch-Site", "cross-site");
+        self.send(request, Body::from(form_body(fields))).await
+    }
+
     async fn send_form(
         &self,
         method: &str,
@@ -193,6 +211,30 @@ pub async fn a_user_called(pool: &SqlitePool, email: &str) -> User {
         .await
         .unwrap();
     user
+}
+
+/// Stores a row that names the row `id` of `table` and does not go with it (no `ON DELETE
+/// CASCADE`): the row a test of a refused delete needs. Its table, `rows_naming_<table>`, is
+/// made the first time.
+///
+/// Example: after `a_row_naming(&pool, "projects", &project.id.to_string())`, deleting that
+/// project is `RepoError::InUse`.
+pub async fn a_row_naming(pool: &SqlitePool, table: &str, id: &str) {
+    let holder = format!("rows_naming_{table}");
+    let create = format!(
+        "CREATE TABLE IF NOT EXISTS {holder} (named_id TEXT NOT NULL REFERENCES {table} (id))"
+    );
+    let insert = format!("INSERT INTO {holder} (named_id) VALUES (?)");
+    // The names are the test's own, never a person's input.
+    sqlx::query(sqlx::AssertSqlSafe(create))
+        .execute(pool)
+        .await
+        .unwrap();
+    sqlx::query(sqlx::AssertSqlSafe(insert))
+        .bind(id)
+        .execute(pool)
+        .await
+        .unwrap();
 }
 
 /// A text no other call returns (`Sample 1`, `Sample 2`, …), so sample rows never clash on a

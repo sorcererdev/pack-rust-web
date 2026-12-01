@@ -1,0 +1,32 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}Task{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">Task</h1>
+  <al-button variant="outline" slot="action"><a href="/tasks/{{ task.id }}/edit">Edit</a></al-button>
+  {% if let Some(problem) = problem %}
+  <al-alert variant="destructive" role="alert">{{ problem }}</al-alert>
+  {% endif %}
+  <dl>
+    <dt>Project</dt>
+    <dd>{{ options.project.label_of(task.project_id) }}</dd>
+    <dt>Title</dt>
+    <dd>{{ crate::shared::cell::text(task.title) }}</dd>
+    <dt>Due on</dt>
+    <dd>{{ crate::shared::cell::text(task.due_on) }}</dd>
+    <dt>Hours</dt>
+    <dd>{{ crate::shared::cell::text(task.hours) }}</dd>
+    <dt>Notes</dt>
+    <dd>{{ crate::shared::cell::text(task.notes) }}</dd>
+    <dt>Done</dt>
+    <dd>{{ crate::shared::cell::text(task.done) }}</dd>
+    <!-- details end -->
+  </dl>
+  <al-stack direction="row" gap="sm">
+    <form hx-delete="/tasks/{{ task.id }}" hx-confirm="Delete this task?" hx-target="main" hx-select="main" hx-swap="outerHTML">
+      <al-button variant="destructive"><button type="submit">Delete</button></al-button>
+    </form>
+    <a href="/tasks">All tasks</a>
+  </al-stack>
+</al-card>
+{% endblock %}

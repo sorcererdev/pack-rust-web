@@ -1,6 +1,6 @@
 name        = "Form"
-summary     = "A model's form: the struct the browser sends, its parse into the model's input with every field's message, and the form as a table row"
-description = "adapters/components/MODEL_form.rs: MODELForm (every field as text, and return_to: where a form hosted on another page goes back to), TryFrom<MODELForm> for MODELInput that collects the message of every field that does not read (not only the first), From<&MODEL> to fill it in for editing, MODELFormOptions (the choices of each reference's <select>) and MODELFormRow { form, errors, action, method, options } with to_add, to_edit, prefilled(form), returning_to(path) and after_adding(sent) (the next blank form after an add: a hosted form keeps its references and return_to, when return_to is a path on this site). MODEL_form.html: one cell per field (a <select> for a reference, a checkbox for a bool, a textarea for notes or description), and the <form> in the last cell. Give it the fields the model was made with; `spellbook new crud` does."
+summary     = "A model's form: the struct the browser sends, its parse into the model's input with every field's message, and the form as a page draws it"
+description = "adapters/components/MODEL_form.rs: MODELForm (every field as text, and return_to: where a form hosted on another page goes back to), TryFrom<MODELForm> for MODELInput that collects the message of every field that does not read (not only the first), From<&MODEL> to fill it in for editing, MODELFormOptions (the choices of each reference's <select>) and MODELFormView { form, errors, action, sends, options, cancel } with to_add(action, cancel, options), to_edit(action, form, options), prefilled(form), returning_to(path) and with_errors(errors). MODEL_form.html: the <form> (a plain post, or an htmx PUT) around MODEL_fields.html, one control per field (a <select> for a reference, a checkbox for a bool, a textarea for notes or description), then Add, a plain post, or Save, an htmx PUT whose answer replaces the page's <main>, and Cancel. Give it the fields the model was made with; `spellbook new crud` does."
 language    = "rust"
 examples    = ["spellbook new form --set feature=tasks --set model=task --set fields=\"due_on:date,notes:text?\""]
 
@@ -63,6 +63,7 @@ model_   = "{= model|snake =}"
 feature_ = "{= feature|snake =}"
 dir      = "src/features/{= feature|snake =}/adapters/components"
 path     = "features/{= feature|snake =}/adapters/components/{= model|snake =}_form.html"
+fields_path = "features/{= feature|snake =}/adapters/components/{= model|snake =}_fields.html"
 
 [[edits]]
 create   = "{= dir =}/{= model_ =}_form.rs"
@@ -75,3 +76,7 @@ template = "form_test.rs.dt"
 [[edits]]
 create   = "{= dir =}/{= model_ =}_form.html"
 template = "form.html.dt"
+
+[[edits]]
+create   = "{= dir =}/{= model_ =}_fields.html"
+template = "fields.html.dt"

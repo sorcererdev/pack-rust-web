@@ -3,6 +3,10 @@
 {% block content %}
 <al-card>
   <h1 slot="header">{= plural|sentence =}</h1>
+  <al-button variant="primary" slot="action"><a href="/{= plural_ =}/new">New {= model|words =}</a></al-button>
+  {% if listing.rows.is_empty() %}
+  <p>No {= plural|words =} yet.</p>
+  {% else %}
   <al-table striped>
     <table>
       <thead>
@@ -14,14 +18,26 @@
           <th></th>
         </tr>
       </thead>
-      <tbody id="{= plural|kebab =}">
-        {% include "features/{= feature_ =}/adapters/components/{= model_ =}_form.html" %}
+      <tbody>
         {% for {= model_ =} in listing.rows %}
-        {% include "features/{= feature_ =}/adapters/components/{= model_ =}_row.html" %}
+        <tr id="{= model|kebab =}-{{ {= model_ =}.id }}">
+          {= for f in fields =}
+          {= if f.kind == "ref" and f.optional =}
+          <td>{% if let Some(id) = {= model_ =}.{= f.name =}_id %}{{ options.{= f.name =}.label_of(id) }}{% endif %}</td>
+          {= elif f.kind == "ref" =}
+          <td>{{ options.{= f.name =}.label_of({= model_ =}.{= f.name =}_id) }}</td>
+          {= else =}
+          <td>{{ crate::shared::cell::text({= model_ =}.{= f.name =}) }}</td>
+          {= end =}
+          {= end =}
+          <!-- cells end -->
+          <td><a href="/{= plural_ =}/{{ {= model_ =}.id }}">View</a></td>
+        </tr>
         {% endfor %}
       </tbody>
     </table>
   </al-table>
+  {% endif %}
   {% include "shared/components/pagination.html" %}
 </al-card>
 {% endblock %}

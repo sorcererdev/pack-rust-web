@@ -9,7 +9,7 @@ use crate::features::accounts::domain::user::UserId;
 use crate::features::projects::domain::project::Project;
 use crate::features::projects::domain::project::ProjectId;
 use crate::features::projects::ports::project_repo::ProjectRepo;
-use crate::shared::repo::RepoError;
+use crate::shared::repo::{RepoError, refused_delete};
 
 pub struct SqliteProjectRepo {
     pool: SqlitePool,
@@ -145,7 +145,8 @@ impl ProjectRepo for SqliteProjectRepo {
             .bind(user)
             .bind(id)
             .execute(&self.pool)
-            .await?;
+            .await
+            .map_err(refused_delete)?;
         Ok(done.rows_affected() == 1)
     }
 }

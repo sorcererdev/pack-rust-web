@@ -42,7 +42,7 @@ async fn stored_projects(
 }
 
 #[tokio::test]
-async fn the_projects_page_shows_the_persons_projects() {
+async fn the_projects_page_lists_the_persons_projects_each_linking_to_its_page() {
     let app = TestApp::new().await.signed_up_as("ana@example.test").await;
     let stored = sqlite_project_repo::sample(&app.pool, &app.user_id())
         .await
@@ -52,7 +52,19 @@ async fn the_projects_page_shows_the_persons_projects() {
 
     assert_eq!(response.status, 200, "{}", response.body);
     let row = format!(r#"id="project-{}""#, stored.id);
+    let link = format!(r#"href="/projects/{}""#, stored.id);
     assert!(response.body.contains(&row), "{}", response.body);
+    assert!(response.body.contains(&link), "{}", response.body);
+    assert!(
+        response.body.contains(r#"href="/projects/new""#),
+        "{}",
+        response.body
+    );
+    assert!(
+        !response.body.contains(r#"action="/projects""#),
+        "no form in the list"
+    );
+    assert!(!response.body.contains(" hx-"), "{}", response.body);
 }
 
 #[tokio::test]
@@ -67,27 +79,24 @@ async fn the_nav_of_a_signed_in_person_links_to_the_projects_page() {
 }
 
 #[tokio::test]
-async fn sending_the_project_form_by_htmx_answers_a_blank_form_and_the_new_row() {
+async fn the_new_project_page_is_a_plain_form_back_to_the_list() {
     let app = TestApp::new().await.signed_up_as("ana@example.test").await;
-    let (app, form) = with_a_good_project_form(app).await;
 
-    let response = app.htmx_form("POST", "/projects", &form).await;
+    let response = app.get("/projects/new").await;
 
     assert_eq!(response.status, 200, "{}", response.body);
-    let stored = stored_projects(&app).await;
-    assert_eq!(stored.len(), 1);
-    let row = format!(r#"id="project-{}""#, stored[0].id);
+    let form = r#"<form method="post" action="/projects">"#;
+    assert!(response.body.contains(form), "{}", response.body);
     assert!(
-        response.body.contains(r#"id="project-new""#),
+        response.body.contains(r#"href="/projects">Cancel"#),
         "{}",
         response.body
     );
-    assert!(response.body.contains(&row), "{}", response.body);
-    assert!(!response.body.contains("<html"), "a component, not a page");
+    assert!(!response.body.contains(" hx-"), "{}", response.body);
 }
 
 #[tokio::test]
-async fn sending_the_project_form_without_htmx_goes_back_to_the_list() {
+async fn adding_a_project_goes_back_to_the_list() {
     let app = TestApp::new().await.signed_up_as("ana@example.test").await;
     let (app, form) = with_a_good_project_form(app).await;
 
@@ -111,20 +120,6 @@ async fn the_project_form_sent_from_another_page_goes_back_there() {
     assert_eq!(response.header("location"), Some("/elsewhere/7"));
 }
 
-/// Over htmx, the next blank form a hosted form gets still knows where it lives.
-#[tokio::test]
-async fn the_project_form_sent_from_another_page_by_htmx_keeps_its_return_to() {
-    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
-    let (app, form) = with_a_good_project_form(app).await;
-    let form = [form, vec![("return_to", "/elsewhere/7".to_string())]].concat();
-
-    let response = app.htmx_form("POST", "/projects", &form).await;
-
-    assert_eq!(response.status, 200, "{}", response.body);
-    let kept = r#"name="return_to" value="/elsewhere/7""#;
-    assert!(response.body.contains(kept), "{}", response.body);
-}
-
 /// `return_to` never sends a person to another site: the form goes back to the list.
 #[tokio::test]
 async fn the_project_form_returning_to_another_site_goes_back_to_the_list() {
@@ -138,23 +133,170 @@ async fn the_project_form_returning_to_another_site_goes_back_to_the_list() {
     assert_eq!(response.header("location"), Some("/projects"));
 }
 
+/// A bad name brings back the new page, or the edit page, with its message, and
+/// changes nothing.
 #[tokio::test]
 async fn the_project_form_with_a_bad_name_comes_back_with_its_message() {
     let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let stored = sqlite_project_repo::sample(&app.pool, &app.user_id())
+        .await
+        .unwrap();
     let (app, form) = with_a_good_project_form(app).await;
     let form = crate::shared::test::with_field(form, "name", " ");
+    let path = format!("/projects/{}", stored.id);
 
-    let response = app.htmx_form("POST", "/projects", &form).await;
+    let added = app.post_form("/projects", &form).await;
+    let saved = app.htmx_form("PUT", &path, &form).await;
+
+    assert_eq!(added.status, 422, "{}", added.body);
+    assert!(added.body.contains("Fill this in"), "{}", added.body);
+    assert!(
+        added.body.contains(r#"action="/projects""#),
+        "the new page, again"
+    );
+    assert_eq!(saved.status, 422, "{}", saved.body);
+    assert!(saved.body.contains("Fill this in"), "{}", saved.body);
+    assert!(
+        saved.body.contains(&format!(r#"hx-put="{path}""#)),
+        "the edit page, again"
+    );
+    assert_eq!(stored_projects(&app).await, vec![stored]);
+}
+
+/// A second project of the person's with the same name comes back to
+/// the new page with "Already taken" on the field.
+#[tokio::test]
+async fn adding_a_project_with_a_name_the_person_has_used_is_refused() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let stored = sqlite_project_repo::sample(&app.pool, &app.user_id())
+        .await
+        .unwrap();
+    let (app, form) = with_a_good_project_form(app).await;
+    let taken = ProjectForm::from(&stored).name;
+    let form = crate::shared::test::with_field(form, "name", &taken);
+
+    let response = app.post_form("/projects", &form).await;
 
     assert_eq!(response.status, 422, "{}", response.body);
-    assert!(response.body.contains("Fill this in"), "{}", response.body);
     assert!(
-        response.body.contains(r#"id="project-new""#),
-        "the form, again"
+        response.body.contains(crate::shared::form::TAKEN),
+        "{}",
+        response.body
     );
+    assert_eq!(stored_projects(&app).await.len(), 1);
+}
+
+#[tokio::test]
+async fn the_project_page_shows_it_with_its_edit_link_and_delete_form() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let stored = sqlite_project_repo::sample(&app.pool, &app.user_id())
+        .await
+        .unwrap();
+    let path = format!("/projects/{}", stored.id);
+
+    let response = app.get(&path).await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    assert!(
+        response.body.contains(&format!(r#"href="{path}/edit""#)),
+        "{}",
+        response.body
+    );
+    assert!(
+        response.body.contains(&format!(r#"hx-delete="{path}""#)),
+        "{}",
+        response.body
+    );
+    assert!(
+        response.body.contains(r#"href="/projects""#),
+        "{}",
+        response.body
+    );
+}
+
+#[tokio::test]
+async fn the_edit_project_page_is_the_form_filled_in() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let stored = sqlite_project_repo::sample(&app.pool, &app.user_id())
+        .await
+        .unwrap();
+    let path = format!("/projects/{}", stored.id);
+
+    let response = app.get(&format!("{path}/edit")).await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    assert!(
+        response.body.contains(&format!(r#"hx-put="{path}""#)),
+        "{}",
+        response.body
+    );
+    assert!(
+        response.body.contains(&format!(r#"href="{path}">Cancel"#)),
+        "{}",
+        response.body
+    );
+}
+
+/// htmx sends the edit form; the answer sends the browser to the project's page.
+#[tokio::test]
+async fn saving_a_project_goes_to_its_page() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let stored = sqlite_project_repo::sample(&app.pool, &app.user_id())
+        .await
+        .unwrap();
+    let (app, form) = with_a_good_project_form(app).await;
+    let path = format!("/projects/{}", stored.id);
+
+    let response = app.htmx_form("PUT", &path, &form).await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    assert_eq!(response.header("hx-redirect"), Some(path.as_str()));
+    let changed = stored_projects(&app).await;
+    assert_eq!(ProjectForm::from(&changed[0]).pairs(), form);
+}
+
+#[tokio::test]
+async fn deleting_a_project_goes_to_the_list() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let stored = sqlite_project_repo::sample(&app.pool, &app.user_id())
+        .await
+        .unwrap();
+    let path = format!("/projects/{}", stored.id);
+
+    let response = app.htmx_form("DELETE", &path, &[] as &[(&str, &str)]).await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    assert_eq!(response.header("hx-redirect"), Some("/projects"));
     assert!(stored_projects(&app).await.is_empty());
 }
 
+/// A project other rows still name stays, and its page comes back with the reason.
+#[tokio::test]
+async fn deleting_a_project_in_use_shows_why_on_its_page() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let stored = sqlite_project_repo::sample(&app.pool, &app.user_id())
+        .await
+        .unwrap();
+    crate::shared::test::a_row_naming(&app.pool, "projects", &stored.id.to_string()).await;
+    let path = format!("/projects/{}", stored.id);
+
+    let response = app.htmx_form("DELETE", &path, &[] as &[(&str, &str)]).await;
+
+    assert_eq!(response.status, 409, "{}", response.body);
+    assert!(
+        response.body.contains("so it was not deleted"),
+        "{}",
+        response.body
+    );
+    assert!(
+        response.body.contains(&format!(r#"hx-delete="{path}""#)),
+        "its page"
+    );
+    assert_eq!(stored_projects(&app).await, vec![stored]);
+}
+
+/// Another person's project, and one that is not there, are not found on every route
+/// that takes an id, and stay as they are.
 #[tokio::test]
 async fn another_persons_project_is_not_found() {
     let ana = TestApp::new().await.signed_up_as("ana@example.test").await;
@@ -163,17 +305,25 @@ async fn another_persons_project_is_not_found() {
         .unwrap();
     let ana_id = ana.user_id();
     let (ben, form) = with_a_good_project_form(ana.signed_up_as("ben@example.test").await).await;
-    let path = format!("/projects/{}", theirs.id);
+    let missing = crate::shared::test::fill_path("/projects/{id}");
 
-    assert_eq!(ben.htmx_get(&format!("{path}/edit")).await.status, 404);
-    assert_eq!(ben.htmx_form("PUT", &path, &form).await.status, 404);
-    assert_eq!(ben.request("DELETE", &path).await.status, 404);
+    for path in [format!("/projects/{}", theirs.id), missing] {
+        assert_eq!(ben.get(&path).await.status, 404, "{path}");
+        assert_eq!(ben.get(&format!("{path}/edit")).await.status, 404, "{path}");
+        assert_eq!(
+            ben.htmx_form("PUT", &path, &form).await.status,
+            404,
+            "{path}"
+        );
+        assert_eq!(ben.request("DELETE", &path).await.status, 404, "{path}");
+    }
     let repo = sqlite_project_repo::SqliteProjectRepo::new(ben.pool.clone());
     assert_eq!(repo.get(&ana_id, theirs.id).await.unwrap(), Some(theirs));
 }
 
+/// A form sent from another site's page is refused on every route that changes something.
 #[tokio::test]
-async fn editing_project_rows_in_place_saves_them() {
+async fn projects_refuse_forms_from_another_site() {
     let app = TestApp::new().await.signed_up_as("ana@example.test").await;
     let stored = sqlite_project_repo::sample(&app.pool, &app.user_id())
         .await
@@ -181,35 +331,15 @@ async fn editing_project_rows_in_place_saves_them() {
     let (app, form) = with_a_good_project_form(app).await;
     let path = format!("/projects/{}", stored.id);
 
-    let edit = app.htmx_get(&format!("{path}/edit")).await;
-    assert_eq!(edit.status, 200, "{}", edit.body);
-    assert!(
-        edit.body.contains(&format!(r#"hx-put="{path}""#)),
-        "{}",
-        edit.body
+    let added = app.form_from_another_site("POST", "/projects", &form).await;
+    let saved = app.form_from_another_site("PUT", &path, &form).await;
+    let deleted = app.form_from_another_site("DELETE", &path, &form).await;
+
+    assert_eq!(
+        [added.status, saved.status, deleted.status],
+        [403, 403, 403]
     );
-
-    let saved = app.htmx_form("PUT", &path, &form).await;
-    assert_eq!(saved.status, 200, "{}", saved.body);
-    let row = format!(r#"id="project-{}""#, stored.id);
-    assert!(saved.body.contains(&row), "{}", saved.body);
-    let changed = stored_projects(&app).await;
-    assert_eq!(ProjectForm::from(&changed[0]).pairs(), form);
-}
-
-#[tokio::test]
-async fn deleting_project_rows_removes_them() {
-    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
-    let stored = sqlite_project_repo::sample(&app.pool, &app.user_id())
-        .await
-        .unwrap();
-
-    let response = app
-        .request("DELETE", &format!("/projects/{}", stored.id))
-        .await;
-
-    assert_eq!(response.status, 200, "{}", response.body);
-    assert!(stored_projects(&app).await.is_empty());
+    assert_eq!(stored_projects(&app).await, vec![stored]);
 }
 
 #[tokio::test]
@@ -235,61 +365,6 @@ async fn page_2_of_projects_shows_the_rows_after_the_first_page() {
         second.contains(&oldest) && !second.contains(&newest),
         "{second}"
     );
-}
-#[tokio::test]
-async fn show_project_answers() {
-    let app = TestApp::new()
-        .await
-        .signed_up_as("someone@example.test")
-        .await;
-    let project = sqlite_project_repo::sample(&app.pool, &app.user_id())
-        .await
-        .unwrap();
-
-    let response = app.get(&format!("/projects/{}", project.id)).await;
-
-    assert_eq!(response.status, 200, "{}", response.body);
-    assert!(response.body.contains(&project.name), "{}", response.body);
-}
-
-/// The project page hosts the add-task form: it posts to `/tasks`, comes back to the page, and
-/// has the project chosen.
-#[tokio::test]
-async fn the_project_page_adds_a_task_to_its_project() {
-    let app = TestApp::new()
-        .await
-        .signed_up_as("someone@example.test")
-        .await;
-    let project = sqlite_project_repo::sample(&app.pool, &app.user_id())
-        .await
-        .unwrap();
-    let here = format!("/projects/{}", project.id);
-
-    let response = app.get(&here).await;
-
-    assert_eq!(response.status, 200, "{}", response.body);
-    let returns = format!(r#"name="return_to" value="{here}""#);
-    let chosen = format!(r#"value="{}" selected"#, project.id);
-    assert!(
-        response.body.contains(r#"hx-post="/tasks""#),
-        "{}",
-        response.body
-    );
-    assert!(response.body.contains(&returns), "{}", response.body);
-    assert!(response.body.contains(&chosen), "{}", response.body);
-}
-
-#[tokio::test]
-async fn another_persons_project_page_is_not_found() {
-    let ana = TestApp::new().await.signed_up_as("ana@example.test").await;
-    let theirs = sqlite_project_repo::sample(&ana.pool, &ana.user_id())
-        .await
-        .unwrap();
-    let ben = ana.signed_up_as("ben@example.test").await;
-
-    let response = ben.get(&format!("/projects/{}", theirs.id)).await;
-
-    assert_eq!(response.status, 404);
 }
 
 /// `app` and a new milestone form every rule accepts: the fields of a sample row, whose
@@ -318,7 +393,7 @@ async fn stored_milestones(
 }
 
 #[tokio::test]
-async fn the_milestones_page_shows_the_persons_milestones() {
+async fn the_milestones_page_lists_the_persons_milestones_each_linking_to_its_page() {
     let app = TestApp::new().await.signed_up_as("ana@example.test").await;
     let stored = sqlite_milestone_repo::sample(&app.pool, &app.user_id())
         .await
@@ -328,7 +403,19 @@ async fn the_milestones_page_shows_the_persons_milestones() {
 
     assert_eq!(response.status, 200, "{}", response.body);
     let row = format!(r#"id="milestone-{}""#, stored.id);
+    let link = format!(r#"href="/milestones/{}""#, stored.id);
     assert!(response.body.contains(&row), "{}", response.body);
+    assert!(response.body.contains(&link), "{}", response.body);
+    assert!(
+        response.body.contains(r#"href="/milestones/new""#),
+        "{}",
+        response.body
+    );
+    assert!(
+        !response.body.contains(r#"action="/milestones""#),
+        "no form in the list"
+    );
+    assert!(!response.body.contains(" hx-"), "{}", response.body);
 }
 
 #[tokio::test]
@@ -343,27 +430,24 @@ async fn the_nav_of_a_signed_in_person_links_to_the_milestones_page() {
 }
 
 #[tokio::test]
-async fn sending_the_milestone_form_by_htmx_answers_a_blank_form_and_the_new_row() {
+async fn the_new_milestone_page_is_a_plain_form_back_to_the_list() {
     let app = TestApp::new().await.signed_up_as("ana@example.test").await;
-    let (app, form) = with_a_good_milestone_form(app).await;
 
-    let response = app.htmx_form("POST", "/milestones", &form).await;
+    let response = app.get("/milestones/new").await;
 
     assert_eq!(response.status, 200, "{}", response.body);
-    let stored = stored_milestones(&app).await;
-    assert_eq!(stored.len(), 1);
-    let row = format!(r#"id="milestone-{}""#, stored[0].id);
+    let form = r#"<form method="post" action="/milestones">"#;
+    assert!(response.body.contains(form), "{}", response.body);
     assert!(
-        response.body.contains(r#"id="milestone-new""#),
+        response.body.contains(r#"href="/milestones">Cancel"#),
         "{}",
         response.body
     );
-    assert!(response.body.contains(&row), "{}", response.body);
-    assert!(!response.body.contains("<html"), "a component, not a page");
+    assert!(!response.body.contains(" hx-"), "{}", response.body);
 }
 
 #[tokio::test]
-async fn sending_the_milestone_form_without_htmx_goes_back_to_the_list() {
+async fn adding_a_milestone_goes_back_to_the_list() {
     let app = TestApp::new().await.signed_up_as("ana@example.test").await;
     let (app, form) = with_a_good_milestone_form(app).await;
 
@@ -387,20 +471,6 @@ async fn the_milestone_form_sent_from_another_page_goes_back_there() {
     assert_eq!(response.header("location"), Some("/elsewhere/7"));
 }
 
-/// Over htmx, the next blank form a hosted form gets still knows where it lives.
-#[tokio::test]
-async fn the_milestone_form_sent_from_another_page_by_htmx_keeps_its_return_to() {
-    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
-    let (app, form) = with_a_good_milestone_form(app).await;
-    let form = [form, vec![("return_to", "/elsewhere/7".to_string())]].concat();
-
-    let response = app.htmx_form("POST", "/milestones", &form).await;
-
-    assert_eq!(response.status, 200, "{}", response.body);
-    let kept = r#"name="return_to" value="/elsewhere/7""#;
-    assert!(response.body.contains(kept), "{}", response.body);
-}
-
 /// `return_to` never sends a person to another site: the form goes back to the list.
 #[tokio::test]
 async fn the_milestone_form_returning_to_another_site_goes_back_to_the_list() {
@@ -414,59 +484,102 @@ async fn the_milestone_form_returning_to_another_site_goes_back_to_the_list() {
     assert_eq!(response.header("location"), Some("/milestones"));
 }
 
+/// A bad project brings back the new page, or the edit page, with its message, and
+/// changes nothing.
 #[tokio::test]
 async fn the_milestone_form_with_a_bad_project_comes_back_with_its_message() {
     let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let stored = sqlite_milestone_repo::sample(&app.pool, &app.user_id())
+        .await
+        .unwrap();
     let (app, form) = with_a_good_milestone_form(app).await;
     let form = crate::shared::test::with_field(form, "project_id", "x");
+    let path = format!("/milestones/{}", stored.id);
 
-    let response = app.htmx_form("POST", "/milestones", &form).await;
+    let added = app.post_form("/milestones", &form).await;
+    let saved = app.htmx_form("PUT", &path, &form).await;
 
-    assert_eq!(response.status, 422, "{}", response.body);
-    assert!(response.body.contains("Choose one"), "{}", response.body);
+    assert_eq!(added.status, 422, "{}", added.body);
+    assert!(added.body.contains("Choose one"), "{}", added.body);
     assert!(
-        response.body.contains(r#"id="milestone-new""#),
-        "the form, again"
+        added.body.contains(r#"action="/milestones""#),
+        "the new page, again"
     );
-    assert!(stored_milestones(&app).await.is_empty());
+    assert_eq!(saved.status, 422, "{}", saved.body);
+    assert!(saved.body.contains("Choose one"), "{}", saved.body);
+    assert!(
+        saved.body.contains(&format!(r#"hx-put="{path}""#)),
+        "the edit page, again"
+    );
+    assert_eq!(stored_milestones(&app).await, vec![stored]);
 }
 
+/// A bad title brings back the new page, or the edit page, with its message, and
+/// changes nothing.
 #[tokio::test]
 async fn the_milestone_form_with_a_bad_title_comes_back_with_its_message() {
     let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let stored = sqlite_milestone_repo::sample(&app.pool, &app.user_id())
+        .await
+        .unwrap();
     let (app, form) = with_a_good_milestone_form(app).await;
     let form = crate::shared::test::with_field(form, "title", " ");
+    let path = format!("/milestones/{}", stored.id);
 
-    let response = app.htmx_form("POST", "/milestones", &form).await;
+    let added = app.post_form("/milestones", &form).await;
+    let saved = app.htmx_form("PUT", &path, &form).await;
 
-    assert_eq!(response.status, 422, "{}", response.body);
-    assert!(response.body.contains("Fill this in"), "{}", response.body);
+    assert_eq!(added.status, 422, "{}", added.body);
+    assert!(added.body.contains("Fill this in"), "{}", added.body);
     assert!(
-        response.body.contains(r#"id="milestone-new""#),
-        "the form, again"
+        added.body.contains(r#"action="/milestones""#),
+        "the new page, again"
     );
-    assert!(stored_milestones(&app).await.is_empty());
+    assert_eq!(saved.status, 422, "{}", saved.body);
+    assert!(saved.body.contains("Fill this in"), "{}", saved.body);
+    assert!(
+        saved.body.contains(&format!(r#"hx-put="{path}""#)),
+        "the edit page, again"
+    );
+    assert_eq!(stored_milestones(&app).await, vec![stored]);
 }
 
+/// A bad due on brings back the new page, or the edit page, with its message, and
+/// changes nothing.
 #[tokio::test]
 async fn the_milestone_form_with_a_bad_due_on_comes_back_with_its_message() {
     let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let stored = sqlite_milestone_repo::sample(&app.pool, &app.user_id())
+        .await
+        .unwrap();
     let (app, form) = with_a_good_milestone_form(app).await;
     let form = crate::shared::test::with_field(form, "due_on", "27/11/2026");
+    let path = format!("/milestones/{}", stored.id);
 
-    let response = app.htmx_form("POST", "/milestones", &form).await;
+    let added = app.post_form("/milestones", &form).await;
+    let saved = app.htmx_form("PUT", &path, &form).await;
 
-    assert_eq!(response.status, 422, "{}", response.body);
+    assert_eq!(added.status, 422, "{}", added.body);
     assert!(
-        response.body.contains("Enter a date like 2026-11-27"),
+        added.body.contains("Enter a date like 2026-11-27"),
         "{}",
-        response.body
+        added.body
     );
     assert!(
-        response.body.contains(r#"id="milestone-new""#),
-        "the form, again"
+        added.body.contains(r#"action="/milestones""#),
+        "the new page, again"
     );
-    assert!(stored_milestones(&app).await.is_empty());
+    assert_eq!(saved.status, 422, "{}", saved.body);
+    assert!(
+        saved.body.contains("Enter a date like 2026-11-27"),
+        "{}",
+        saved.body
+    );
+    assert!(
+        saved.body.contains(&format!(r#"hx-put="{path}""#)),
+        "the edit page, again"
+    );
+    assert_eq!(stored_milestones(&app).await, vec![stored]);
 }
 
 #[tokio::test]
@@ -479,7 +592,7 @@ async fn the_milestone_form_naming_another_persons_project_is_refused() {
     let (ben, form) = with_a_good_milestone_form(ana.signed_up_as("ben@example.test").await).await;
     let form = crate::shared::test::with_field(form, "project_id", &theirs.id.to_string());
 
-    let response = ben.htmx_form("POST", "/milestones", &form).await;
+    let response = ben.post_form("/milestones", &form).await;
 
     assert_eq!(response.status, 422, "{}", response.body);
     assert!(
@@ -491,24 +604,59 @@ async fn the_milestone_form_naming_another_persons_project_is_refused() {
 }
 
 #[tokio::test]
-async fn another_persons_milestone_is_not_found() {
-    let ana = TestApp::new().await.signed_up_as("ana@example.test").await;
-    let theirs = sqlite_milestone_repo::sample(&ana.pool, &ana.user_id())
+async fn the_milestone_page_shows_it_with_its_edit_link_and_delete_form() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let stored = sqlite_milestone_repo::sample(&app.pool, &app.user_id())
         .await
         .unwrap();
-    let ana_id = ana.user_id();
-    let (ben, form) = with_a_good_milestone_form(ana.signed_up_as("ben@example.test").await).await;
-    let path = format!("/milestones/{}", theirs.id);
+    let path = format!("/milestones/{}", stored.id);
 
-    assert_eq!(ben.htmx_get(&format!("{path}/edit")).await.status, 404);
-    assert_eq!(ben.htmx_form("PUT", &path, &form).await.status, 404);
-    assert_eq!(ben.request("DELETE", &path).await.status, 404);
-    let repo = sqlite_milestone_repo::SqliteMilestoneRepo::new(ben.pool.clone());
-    assert_eq!(repo.get(&ana_id, theirs.id).await.unwrap(), Some(theirs));
+    let response = app.get(&path).await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    assert!(
+        response.body.contains(&format!(r#"href="{path}/edit""#)),
+        "{}",
+        response.body
+    );
+    assert!(
+        response.body.contains(&format!(r#"hx-delete="{path}""#)),
+        "{}",
+        response.body
+    );
+    assert!(
+        response.body.contains(r#"href="/milestones""#),
+        "{}",
+        response.body
+    );
 }
 
 #[tokio::test]
-async fn editing_milestone_rows_in_place_saves_them() {
+async fn the_edit_milestone_page_is_the_form_filled_in() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let stored = sqlite_milestone_repo::sample(&app.pool, &app.user_id())
+        .await
+        .unwrap();
+    let path = format!("/milestones/{}", stored.id);
+
+    let response = app.get(&format!("{path}/edit")).await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    assert!(
+        response.body.contains(&format!(r#"hx-put="{path}""#)),
+        "{}",
+        response.body
+    );
+    assert!(
+        response.body.contains(&format!(r#"href="{path}">Cancel"#)),
+        "{}",
+        response.body
+    );
+}
+
+/// htmx sends the edit form; the answer sends the browser to the milestone's page.
+#[tokio::test]
+async fn saving_a_milestone_goes_to_its_page() {
     let app = TestApp::new().await.signed_up_as("ana@example.test").await;
     let stored = sqlite_milestone_repo::sample(&app.pool, &app.user_id())
         .await
@@ -516,35 +664,101 @@ async fn editing_milestone_rows_in_place_saves_them() {
     let (app, form) = with_a_good_milestone_form(app).await;
     let path = format!("/milestones/{}", stored.id);
 
-    let edit = app.htmx_get(&format!("{path}/edit")).await;
-    assert_eq!(edit.status, 200, "{}", edit.body);
-    assert!(
-        edit.body.contains(&format!(r#"hx-put="{path}""#)),
-        "{}",
-        edit.body
-    );
+    let response = app.htmx_form("PUT", &path, &form).await;
 
-    let saved = app.htmx_form("PUT", &path, &form).await;
-    assert_eq!(saved.status, 200, "{}", saved.body);
-    let row = format!(r#"id="milestone-{}""#, stored.id);
-    assert!(saved.body.contains(&row), "{}", saved.body);
+    assert_eq!(response.status, 200, "{}", response.body);
+    assert_eq!(response.header("hx-redirect"), Some(path.as_str()));
     let changed = stored_milestones(&app).await;
     assert_eq!(MilestoneForm::from(&changed[0]).pairs(), form);
 }
 
 #[tokio::test]
-async fn deleting_milestone_rows_removes_them() {
+async fn deleting_a_milestone_goes_to_the_list() {
     let app = TestApp::new().await.signed_up_as("ana@example.test").await;
     let stored = sqlite_milestone_repo::sample(&app.pool, &app.user_id())
         .await
         .unwrap();
+    let path = format!("/milestones/{}", stored.id);
 
-    let response = app
-        .request("DELETE", &format!("/milestones/{}", stored.id))
-        .await;
+    let response = app.htmx_form("DELETE", &path, &[] as &[(&str, &str)]).await;
 
     assert_eq!(response.status, 200, "{}", response.body);
+    assert_eq!(response.header("hx-redirect"), Some("/milestones"));
     assert!(stored_milestones(&app).await.is_empty());
+}
+
+/// A milestone other rows still name stays, and its page comes back with the reason.
+#[tokio::test]
+async fn deleting_a_milestone_in_use_shows_why_on_its_page() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let stored = sqlite_milestone_repo::sample(&app.pool, &app.user_id())
+        .await
+        .unwrap();
+    crate::shared::test::a_row_naming(&app.pool, "milestones", &stored.id.to_string()).await;
+    let path = format!("/milestones/{}", stored.id);
+
+    let response = app.htmx_form("DELETE", &path, &[] as &[(&str, &str)]).await;
+
+    assert_eq!(response.status, 409, "{}", response.body);
+    assert!(
+        response.body.contains("so it was not deleted"),
+        "{}",
+        response.body
+    );
+    assert!(
+        response.body.contains(&format!(r#"hx-delete="{path}""#)),
+        "its page"
+    );
+    assert_eq!(stored_milestones(&app).await, vec![stored]);
+}
+
+/// Another person's milestone, and one that is not there, are not found on every route
+/// that takes an id, and stay as they are.
+#[tokio::test]
+async fn another_persons_milestone_is_not_found() {
+    let ana = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let theirs = sqlite_milestone_repo::sample(&ana.pool, &ana.user_id())
+        .await
+        .unwrap();
+    let ana_id = ana.user_id();
+    let (ben, form) = with_a_good_milestone_form(ana.signed_up_as("ben@example.test").await).await;
+    let missing = crate::shared::test::fill_path("/milestones/{id}");
+
+    for path in [format!("/milestones/{}", theirs.id), missing] {
+        assert_eq!(ben.get(&path).await.status, 404, "{path}");
+        assert_eq!(ben.get(&format!("{path}/edit")).await.status, 404, "{path}");
+        assert_eq!(
+            ben.htmx_form("PUT", &path, &form).await.status,
+            404,
+            "{path}"
+        );
+        assert_eq!(ben.request("DELETE", &path).await.status, 404, "{path}");
+    }
+    let repo = sqlite_milestone_repo::SqliteMilestoneRepo::new(ben.pool.clone());
+    assert_eq!(repo.get(&ana_id, theirs.id).await.unwrap(), Some(theirs));
+}
+
+/// A form sent from another site's page is refused on every route that changes something.
+#[tokio::test]
+async fn milestones_refuse_forms_from_another_site() {
+    let app = TestApp::new().await.signed_up_as("ana@example.test").await;
+    let stored = sqlite_milestone_repo::sample(&app.pool, &app.user_id())
+        .await
+        .unwrap();
+    let (app, form) = with_a_good_milestone_form(app).await;
+    let path = format!("/milestones/{}", stored.id);
+
+    let added = app
+        .form_from_another_site("POST", "/milestones", &form)
+        .await;
+    let saved = app.form_from_another_site("PUT", &path, &form).await;
+    let deleted = app.form_from_another_site("DELETE", &path, &form).await;
+
+    assert_eq!(
+        [added.status, saved.status, deleted.status],
+        [403, 403, 403]
+    );
+    assert_eq!(stored_milestones(&app).await, vec![stored]);
 }
 
 #[tokio::test]
@@ -570,4 +784,28 @@ async fn page_2_of_milestones_shows_the_rows_after_the_first_page() {
         second.contains(&oldest) && !second.contains(&newest),
         "{second}"
     );
+}
+
+/// The project page hosts the add-task form: a plain post to `/tasks`, which comes back to the
+/// page, with the project chosen.
+#[tokio::test]
+async fn the_project_page_adds_a_task_to_its_project() {
+    let app = TestApp::new()
+        .await
+        .signed_up_as("someone@example.test")
+        .await;
+    let project = sqlite_project_repo::sample(&app.pool, &app.user_id())
+        .await
+        .unwrap();
+    let here = format!("/projects/{}", project.id);
+
+    let response = app.get(&here).await;
+
+    assert_eq!(response.status, 200, "{}", response.body);
+    let returns = format!(r#"name="return_to" value="{here}""#);
+    let chosen = format!(r#"value="{}" selected"#, project.id);
+    let form = r#"<form method="post" action="/tasks">"#;
+    assert!(response.body.contains(form), "{}", response.body);
+    assert!(response.body.contains(&returns), "{}", response.body);
+    assert!(response.body.contains(&chosen), "{}", response.body);
 }

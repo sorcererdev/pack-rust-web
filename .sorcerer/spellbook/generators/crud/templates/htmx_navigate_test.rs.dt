@@ -1,0 +1,8 @@
+
+#[test]
+fn navigating_is_a_200_with_hx_redirect() {
+    let response = navigate_to("/tasks/7");
+
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()["HX-Redirect"], "/tasks/7");
+}

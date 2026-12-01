@@ -1,6 +1,6 @@
 name        = "Component"
-summary     = "An htmx fragment: a template that never extends the layout, and its struct"
-description = "adapters/components/NAME.rs (the struct; its field is named like the loop variable of the page that includes it, so `{% for project in projects %}{% include … %}` and the handler that renders one row share the file) and NAME.html (one element with an id a swap can find; its content is a hole)."
+summary     = "A piece of a page: a template that never extends the layout, and its struct"
+description = "adapters/components/NAME.rs (the struct; a page renders it as a field, `{{ thing|safe }}` with the allow comment for templates-escape, or includes its template inside a loop, when its field is named like the loop variable) and NAME.html (one element with an id from its record; its content is a hole). A component is for a part several pages draw, such as a form; htmx may also answer one where a whole page would be too much, but crud never does."
 language    = "rust"
 examples    = ["spellbook new component --set feature=projects --set component=project_row --set element=tr"]
 
@@ -19,7 +19,7 @@ help  = "The component's name, such as project_row or project_form."
 type    = "enum"
 choices = ["tr", "div", "li", "form"]
 label   = "Element"
-help    = "The HTML element it is; a table row swaps in place in a table."
+help    = "The HTML element it is, such as a div, or a tr for a row of a table."
 
 [query.features]
 glob  = "src/features/*/adapters"

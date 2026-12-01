@@ -1,0 +1,20 @@
+{= if fixed =}
+
+#[test]
+fn the_{= model_ =}_form_on_this_page_comes_back_here_with_its_{= fixed|snake =}() {
+    let view = {= model_ =}_form({= Model =}FormOptions::default(), "7", "/here/7");
+
+    assert_eq!(view.action, "/{= plural|snake =}");
+    assert_eq!(view.form.{= fixed|snake =}_id, "7");
+    assert_eq!(view.form.return_to, "/here/7");
+}
+{= else =}
+
+#[test]
+fn the_{= model_ =}_form_on_this_page_comes_back_here() {
+    let view = {= model_ =}_form({= Model =}FormOptions::default(), "/here/7");
+
+    assert_eq!(view.action, "/{= plural|snake =}");
+    assert_eq!(view.form.return_to, "/here/7");
+}
+{= end =}

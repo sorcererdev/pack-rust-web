@@ -1,6 +1,6 @@
 
 /// `GET /{= plural_ =}`: the person's {= plural|words =}, newest first, a page at a time
-/// (`?page=2`), under the form that adds one.
+/// (`?page=2`), each row linking to its own page.
 async fn show_{= plural_ =}(
     State(state): State<AppState>,
     user: CurrentUser,
@@ -8,44 +8,40 @@ async fn show_{= plural_ =}(
     Query(query): Query<PageQuery>,
 ) -> Result<Response, AppError> {
     let listing = list_{= plural_ =}(state.{= model_ =}_repo.as_ref(), &user.id, query.page_number()).await?;
-    let options = {= Model =}FormOptions::from(
-        {= model_ =}_form_choices(
-            {= for f in fields =}
-            {= if f.kind == "ref" =}
-            state.{= f.name =}_repo.as_ref(),
-            {= end =}
-            {= end =}
-            &user.id,
-        )
-        .await?,
-    );
-    let new_row = {= Model =}FormRow::to_add("/{= plural_ =}", options);
-    Ok({= Plural =}IndexPage::new(layout, listing, new_row).into_response())
+    let options = {= model_ =}_form_options(&state, &user).await?;
+    let page = {= Plural =}IndexPage {
+        layout,
+        listing,
+        options,
+    };
+    Ok(page.into_response())
 }
 
-/// `POST /{= plural_ =}`: htmx gets a blank form and the new row, in place of the form; a plain
-/// form goes back to the list. A form that does not read, or breaks a rule, comes back with its
-/// messages, `422`. A form hosted on another page of this site (its `return_to`, checked by
-/// `htmx::local_path`) goes back to that page instead, and its next blank form keeps the
-/// references just sent; any other `return_to` is ignored.
+/// `GET /{= plural_ =}/new`: the blank form that adds a {= model|words =}; Cancel goes back to
+/// the list.
+async fn new_{= model_ =}(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    layout: Layout,
+) -> Result<Response, AppError> {
+    let options = {= model_ =}_form_options(&state, &user).await?;
+    let form = {= Model =}FormView::to_add("/{= plural_ =}", "/{= plural_ =}", options);
+    Ok({= Model =}NewPage { layout, form }.into_response())
+}
+
+/// `POST /{= plural_ =}`: adds the {= model|words =} and goes back to the list (`303`). A form
+/// hosted on another page of this site (its `return_to`, checked by `htmx::local_path`) goes
+/// back to that page instead; any other `return_to` is ignored. A form that does not read, or
+/// breaks a rule, comes back as the new page with its values and messages, `422`.
 async fn add_{= model_ =}(
     State(state): State<AppState>,
     user: CurrentUser,
     layout: Layout,
-    hx: HxRequest,
     Form(form): Form<{= Model =}Form>,
 ) -> Result<Response, AppError> {
-    let options = {= Model =}FormOptions::from(
-        {= model_ =}_form_choices(
-            {= for f in fields =}
-            {= if f.kind == "ref" =}
-            state.{= f.name =}_repo.as_ref(),
-            {= end =}
-            {= end =}
-            &user.id,
-        )
-        .await?,
-    );
+    let back_to = htmx::local_path(&form.return_to)
+        .unwrap_or("/{= plural_ =}")
+        .to_string();
     let created = match {= Model =}Input::try_from(form.clone()) {
         Ok(input) => {
             create_{= model_ =}(
@@ -63,75 +59,82 @@ async fn add_{= model_ =}(
         }
         Err(errors) => Err(Create{= Model =}Error::Invalid(errors)),
     };
-    let back_to = htmx::local_path(&form.return_to)
-        .unwrap_or("/{= plural_ =}")
-        .to_string();
-    let new_row = {= Model =}FormRow::to_add("/{= plural_ =}", options.clone()).after_adding(&form);
-    match (created, hx) {
-        (Ok({= model_ =}), HxRequest::Htmx) => {
-            let row = {= Model =}Row { {= model_ =}, options };
-            htmx::fragments([new_row.render(), row.render()])
-        }
-        (Ok(_), HxRequest::FullPage) => Ok(htmx::redirect(hx, &back_to)),
-        (Err(Create{= Model =}Error::Invalid(errors)), HxRequest::Htmx) => {
-            let new_row = {= Model =}FormRow { form, errors, ..new_row };
-            Ok((StatusCode::UNPROCESSABLE_ENTITY, new_row).into_response())
-        }
-        (Err(Create{= Model =}Error::Invalid(errors)), HxRequest::FullPage) => {
-            let listing = list_{= plural_ =}(state.{= model_ =}_repo.as_ref(), &user.id, PageNumber::first()).await?;
-            let new_row = {= Model =}FormRow { form, errors, ..new_row };
-            let page = {= Plural =}IndexPage::new(layout, listing, new_row);
+    match created {
+        Ok(_) => Ok(Redirect::to(&back_to).into_response()),
+        Err(Create{= Model =}Error::Invalid(errors)) => {
+            let options = {= model_ =}_form_options(&state, &user).await?;
+            let form = {= Model =}FormView::to_add("/{= plural_ =}", &back_to, options)
+                .prefilled(form)
+                .with_errors(errors);
+            let page = {= Model =}NewPage { layout, form };
             Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
         }
-        (Err(error), _) => Err(error.into()),
+        Err(error) => Err(error.into()),
     }
 }
 
-/// `GET /{= plural_ =}/{id}/edit`: the row as a form, filled in; `404` when it is not one of the
+/// `GET /{= plural_ =}/{id}`: the {= model|words =}'s page; `404` when it is not one of the
 /// person's.
-async fn edit_{= model_ =}(
+async fn show_{= model_ =}(
     State(state): State<AppState>,
     user: CurrentUser,
+    layout: Layout,
     Path(id): Path<{= Model =}Id>,
 ) -> Result<Response, AppError> {
     let {= model_ =} = find_{= model_ =}(state.{= model_ =}_repo.as_ref(), &user.id, id)
         .await?
         .ok_or(AppError::NotFound)?;
-    let options = {= Model =}FormOptions::from(
-        {= model_ =}_form_choices(
-            {= for f in fields =}
-            {= if f.kind == "ref" =}
-            state.{= f.name =}_repo.as_ref(),
-            {= end =}
-            {= end =}
-            &user.id,
-        )
-        .await?,
-    );
-    let form = {= Model =}Form::from(&{= model_ =});
-    let row = {= Model =}FormRow::to_edit(id, form, &format!("/{= plural_ =}/{id}"), options);
-    Ok(row.into_response())
+    let page = {= model_ =}_show_page(&state, &user, layout, {= model_ =}, None).await?;
+    Ok(page.into_response())
 }
 
-/// `PUT /{= plural_ =}/{id}`: the changed row, or the form again with its messages, `422`; `404`
-/// when it is not one of the person's.
+/// The page of `{= model_ =}`, with `problem` above its fields when a delete was refused. The
+/// one place the page is put together, so a form added to it (`spellbook new embed-form`) is
+/// filled in here.
+async fn {= model_ =}_show_page(
+    state: &AppState,
+    user: &CurrentUser,
+    layout: Layout,
+    {= model_ =}: {= Model =},
+    problem: Option<&'static str>,
+) -> Result<{= Model =}ShowPage, AppError> {
+    let options = {= model_ =}_form_options(state, user).await?;
+    Ok({= Model =}ShowPage {
+        layout,
+        {= model_ =},
+        options,
+        problem,
+    })
+}
+
+/// `GET /{= plural_ =}/{id}/edit`: the form filled in; Cancel goes back to the
+/// {= model|words =}'s page. `404` when it is not one of the person's.
+async fn edit_{= model_ =}(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    layout: Layout,
+    Path(id): Path<{= Model =}Id>,
+) -> Result<Response, AppError> {
+    let {= model_ =} = find_{= model_ =}(state.{= model_ =}_repo.as_ref(), &user.id, id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    let options = {= model_ =}_form_options(&state, &user).await?;
+    let here = format!("/{= plural_ =}/{id}");
+    let form = {= Model =}FormView::to_edit(&here, {= Model =}Form::from(&{= model_ =}), options);
+    Ok({= Model =}EditPage { layout, form }.into_response())
+}
+
+/// `PUT /{= plural_ =}/{id}`, sent by htmx from the edit page: saves the changes and answers
+/// `200` with `HX-Redirect` to the {= model|words =}'s page, which htmx loads as a whole page. A
+/// form that does not read, or breaks a rule, comes back as the edit page with its values and
+/// messages, `422`; `404` when it is not one of the person's.
 async fn save_{= model_ =}(
     State(state): State<AppState>,
     user: CurrentUser,
+    layout: Layout,
     Path(id): Path<{= Model =}Id>,
     Form(form): Form<{= Model =}Form>,
 ) -> Result<Response, AppError> {
-    let options = {= Model =}FormOptions::from(
-        {= model_ =}_form_choices(
-            {= for f in fields =}
-            {= if f.kind == "ref" =}
-            state.{= f.name =}_repo.as_ref(),
-            {= end =}
-            {= end =}
-            &user.id,
-        )
-        .await?,
-    );
     let updated = match {= Model =}Input::try_from(form.clone()) {
         Ok(input) => {
             update_{= model_ =}(
@@ -150,30 +153,63 @@ async fn save_{= model_ =}(
         }
         Err(errors) => Err(Update{= Model =}Error::Invalid(errors)),
     };
+    let here = format!("/{= plural_ =}/{id}");
     match updated {
-        Ok({= model_ =}) => Ok({= Model =}Row { {= model_ =}, options }.into_response()),
+        Ok(_) => Ok(htmx::navigate_to(&here)),
         Err(Update{= Model =}Error::Invalid(errors)) => {
-            let action = format!("/{= plural_ =}/{id}");
-            let row = {= Model =}FormRow {
-                errors,
-                ..{= Model =}FormRow::to_edit(id, form, &action, options)
-            };
-            Ok((StatusCode::UNPROCESSABLE_ENTITY, row).into_response())
+            let options = {= model_ =}_form_options(&state, &user).await?;
+            let form = {= Model =}FormView::to_edit(&here, form, options).with_errors(errors);
+            let page = {= Model =}EditPage { layout, form };
+            Ok((StatusCode::UNPROCESSABLE_ENTITY, page).into_response())
         }
         Err(error) => Err(error.into()),
     }
 }
 
-/// `DELETE /{= plural_ =}/{id}`: `200` and nothing, which htmx's `delete` swap takes as the sign
-/// to remove the row (it would swap nothing for a `204`); `404` when it is not one of the
-/// person's.
+/// `DELETE /{= plural_ =}/{id}`, sent by htmx from the {= model|words =}'s page: removes it and
+/// answers `200` with `HX-Redirect` to the list. One that other rows still point at stays, and
+/// its page comes back with the reason, `409`; `404` when it is not one of the person's.
 async fn remove_{= model_ =}(
     State(state): State<AppState>,
     user: CurrentUser,
+    layout: Layout,
     Path(id): Path<{= Model =}Id>,
 ) -> Result<Response, AppError> {
-    delete_{= model_ =}(state.{= model_ =}_repo.as_ref(), &user.id, id).await?;
-    Ok(StatusCode::OK.into_response())
+    match delete_{= model_ =}(state.{= model_ =}_repo.as_ref(), &user.id, id).await {
+        Ok(()) => Ok(htmx::navigate_to("/{= plural_ =}")),
+        Err(Delete{= Model =}Error::InUse) => {
+            let {= model_ =} = find_{= model_ =}(state.{= model_ =}_repo.as_ref(), &user.id, id)
+                .await?
+                .ok_or(AppError::NotFound)?;
+            let problem = Some({= model_ =}_in_use_text());
+            let page = {= model_ =}_show_page(&state, &user, layout, {= model_ =}, problem).await?;
+            Ok((StatusCode::CONFLICT, page).into_response())
+        }
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// Why a {= model|words =} was not deleted.
+fn {= model_ =}_in_use_text() -> &'static str {
+    "Other rows still point at this {= model|words =}, so it was not deleted. Remove them first."
+}
+
+/// The choices of the form's `<select>`s: the person's own rows, one list per reference.
+#[allow(unused_variables, reason = "a model without references reads no repository")]
+async fn {= model_ =}_form_options(
+    state: &AppState,
+    user: &CurrentUser,
+) -> Result<{= Model =}FormOptions, AppError> {
+    let choices = {= model_ =}_form_choices(
+        {= for f in fields =}
+        {= if f.kind == "ref" =}
+        state.{= f.name =}_repo.as_ref(),
+        {= end =}
+        {= end =}
+        &user.id,
+    )
+    .await?;
+    Ok({= Model =}FormOptions::from(choices))
 }
 
 /// The use case's choices are the form's options: the same lists, field by field.
@@ -227,6 +263,7 @@ impl From<Delete{= Model =}Error> for AppError {
     fn from(error: Delete{= Model =}Error) -> AppError {
         match error {
             Delete{= Model =}Error::NotFound => AppError::NotFound,
+            Delete{= Model =}Error::InUse => AppError::Internal("an in-use delete has its own page".to_string()),
             Delete{= Model =}Error::Repo(error) => error.into(),
         }
     }

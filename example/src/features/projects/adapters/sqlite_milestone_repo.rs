@@ -10,7 +10,7 @@ use crate::features::projects::domain::milestone::Milestone;
 use crate::features::projects::domain::milestone::MilestoneId;
 use crate::features::projects::domain::project::ProjectId;
 use crate::features::projects::ports::milestone_repo::MilestoneRepo;
-use crate::shared::repo::RepoError;
+use crate::shared::repo::{RepoError, refused_delete};
 
 pub struct SqliteMilestoneRepo {
     pool: SqlitePool,
@@ -154,7 +154,8 @@ impl MilestoneRepo for SqliteMilestoneRepo {
             .bind(user)
             .bind(id)
             .execute(&self.pool)
-            .await?;
+            .await
+            .map_err(refused_delete)?;
         Ok(done.rows_affected() == 1)
     }
 }

@@ -10,21 +10,28 @@ pub enum Delete{= Model =}Error {
     /// The person has no {= model|words =} with this id (it may be another person's).
     #[error("not found")]
     NotFound,
+    /// Other rows still point at it (rows of a table that does not delete with it), so it stays.
+    #[error("still in use")]
+    InUse,
     #[error(transparent)]
     Repo(#[from] RepoError),
 }
 
 /// Removes `user`'s {= model|words =} `id`; another person's id is `NotFound` and removes
-/// nothing.
+/// nothing, and one that other rows still point at is `InUse` and stays.
+///
+/// Example: a {= model|words =} that a row of another table names (with no `ON DELETE CASCADE`)
+/// gives `InUse`; the rows `crud` made for it go with it.
 pub async fn delete_{= model_ =}(
     {= model_ =}_repo: &dyn {= Model =}Repo,
     user: &UserId,
     id: {= Model =}Id,
 ) -> Result<(), Delete{= Model =}Error> {
-    if {= model_ =}_repo.delete(user, id).await? {
-        Ok(())
-    } else {
-        Err(Delete{= Model =}Error::NotFound)
+    match {= model_ =}_repo.delete(user, id).await {
+        Ok(true) => Ok(()),
+        Ok(false) => Err(Delete{= Model =}Error::NotFound),
+        Err(RepoError::InUse(_)) => Err(Delete{= Model =}Error::InUse),
+        Err(error) => Err(Delete{= Model =}Error::Repo(error)),
     }
 }
 

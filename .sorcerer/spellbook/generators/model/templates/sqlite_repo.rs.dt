@@ -14,7 +14,7 @@ use crate::features::{= f.target =}::domain::{= f.name =}::{= f.name|pascal =}Id
 {= end =}
 {= end =}
 use crate::features::{= feature_ =}::ports::{= model_ =}_repo::{= Model =}Repo;
-use crate::shared::repo::RepoError;
+use crate::shared::repo::{RepoError, refused_delete};
 
 pub struct Sqlite{= Model =}Repo {
     pool: SqlitePool,
@@ -158,7 +158,8 @@ impl {= Model =}Repo for Sqlite{= Model =}Repo {
             .bind(user)
             .bind(id)
             .execute(&self.pool)
-            .await?;
+            .await
+            .map_err(refused_delete)?;
         Ok(done.rows_affected() == 1)
     }
 }

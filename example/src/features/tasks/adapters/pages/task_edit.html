@@ -1,0 +1,9 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}Edit task{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">Edit task</h1>
+  <!-- spellbook:allow templates-escape — the task form is a component -->
+  {{ form|safe }}
+</al-card>
+{% endblock %}

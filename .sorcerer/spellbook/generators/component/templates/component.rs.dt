@@ -1,4 +1,4 @@
-//! The {= component|words =} component: an htmx fragment, never a whole page.
+//! The {= component|words =} component: a piece of a page, never a whole page.
 
 use askama::Template;
 use askama_web::WebTemplate;

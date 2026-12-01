@@ -1,5 +1,5 @@
 //! The task form: what the browser sends, read into a `TaskInput` with a
-//! message for every field that does not read, and the form drawn as a table row.
+//! message for every field that does not read, and the form as a page draws it.
 
 use askama::Template;
 use askama_web::WebTemplate;
@@ -7,10 +7,8 @@ use serde::Deserialize;
 
 use crate::features::projects::domain::project::ProjectId;
 use crate::features::tasks::domain::task::Task;
-use crate::features::tasks::domain::task::TaskId;
 use crate::features::tasks::domain::task::TaskInput;
 use crate::shared::form::{self, FieldErrors};
-use crate::shared::htmx;
 
 /// The form as the browser sends it: every field as text. An unticked checkbox sends nothing,
 /// so a field that is not sent is empty. `return_to` is not a field of the model: a form hosted
@@ -57,16 +55,6 @@ impl From<&Task> for TaskForm {
 }
 
 impl TaskForm {
-    /// A blank form that keeps only this one's references and `return_to`: what a form hosted on
-    /// another page starts from after an add, so the next task goes to the same rows.
-    pub fn with_references_only(&self) -> TaskForm {
-        TaskForm {
-            return_to: self.return_to.clone(),
-            project_id: self.project_id.clone(),
-            ..TaskForm::default()
-        }
-    }
-
     /// The form as the browser would send it, field name and text: what a route test posts.
     #[cfg(test)]
     pub fn pairs(&self) -> Vec<(&'static str, String)> {
@@ -114,100 +102,83 @@ pub struct TaskFormOptions {
     pub project: crate::shared::form::Choices,
 }
 
-/// The form as a table row: blank to add a new task, filled in to edit one, with each
-/// field's messages after a try that did not read.
+/// The form as a page draws it: blank to add a new task (a plain post), filled in
+/// to edit one (sent by htmx as a `PUT`), with each field's messages after a try that did not
+/// read.
 #[derive(Template, WebTemplate)]
 #[template(path = "features/tasks/adapters/components/task_form.html")]
-pub struct TaskFormRow {
+pub struct TaskFormView {
     pub form: TaskForm,
     pub errors: FieldErrors,
-    /// Where it sends: the list's address to add, the row's address to edit.
+    /// Where it sends: the list's address to add, the task's own address to edit.
     pub action: String,
-    /// `post` to add, `put` to edit.
-    pub method: &'static str,
+    /// How it sends: `Sends::Post` to add, `Sends::Put` to edit.
+    pub sends: Sends,
     pub options: TaskFormOptions,
-    /// The row's element id: `task-new`, or the edited row's own, so the swap keeps it.
-    pub row_id: String,
-    /// The id of the row's `<form>`, which each of its inputs names.
-    pub form_id: String,
+    /// Where Cancel goes; empty for no Cancel link (a form hosted on another page).
+    pub cancel: String,
 }
 
-impl TaskFormRow {
-    /// The blank form that adds a new task, sent to `action`, the list's address.
-    pub fn to_add(action: &str, options: TaskFormOptions) -> TaskFormRow {
-        TaskFormRow::drawn(
-            TaskForm::default(),
-            action,
-            "post",
-            options,
-            "task-new".to_string(),
-        )
-    }
+/// How a task form sends: a plain `<form method="post">`, or htmx's `hx-put`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Sends {
+    Post,
+    Put,
+}
 
-    /// The form that edits the task `id`, filled in with `form`, sent to `action`, the
-    /// row's address.
-    pub fn to_edit(
-        id: TaskId,
-        form: TaskForm,
-        action: &str,
-        options: TaskFormOptions,
-    ) -> TaskFormRow {
-        TaskFormRow::drawn(form, action, "put", options, format!("task-{id}"))
-    }
-
-    /// This form with `form`'s values: a page that hosts the add form fills in what it already
-    /// knows, such as the row the new task belongs to.
+impl TaskFormView {
+    /// The blank form that adds a new task, posted to `action` (the list's
+    /// address), with Cancel going to `cancel` (none when it is empty).
     ///
-    /// Example: `to_add(action, options).prefilled(form)`, with `form` the default but one
+    /// Example: the new page of projects draws `to_add("/projects", "/projects", options)`.
+    pub fn to_add(action: &str, cancel: &str, options: TaskFormOptions) -> TaskFormView {
+        TaskFormView {
+            form: TaskForm::default(),
+            errors: FieldErrors::default(),
+            action: action.to_string(),
+            sends: Sends::Post,
+            options,
+            cancel: cancel.to_string(),
+        }
+    }
+
+    /// The form that edits a task, filled in with `form`, sent with `PUT` to
+    /// `action` (its own address), where Cancel goes back to as well.
+    pub fn to_edit(action: &str, form: TaskForm, options: TaskFormOptions) -> TaskFormView {
+        TaskFormView {
+            form,
+            sends: Sends::Put,
+            ..TaskFormView::to_add(action, action, options)
+        }
+    }
+
+    /// This form with `form`'s values: what a person sent, kept when it comes back with its
+    /// messages, or what a page that hosts the add form knows already (the row the new
+    /// task belongs to).
+    ///
+    /// Example: `to_add(action, "", options).prefilled(form)`, with `form` the default but one
     /// reference set.
-    pub fn prefilled(self, form: TaskForm) -> TaskFormRow {
-        TaskFormRow { form, ..self }
+    pub fn prefilled(self, form: TaskForm) -> TaskFormView {
+        TaskFormView { form, ..self }
     }
 
     /// This form sending the person back to `path` after an add (a hidden `return_to`), rather
     /// than to the list: the page that hosts it.
     ///
-    /// Example: `to_add("/tasks", options).returning_to("/projects/7")` adds a task, then shows
-    /// `/projects/7` again.
-    pub fn returning_to(self, path: &str) -> TaskFormRow {
+    /// Example: `to_add("/tasks", "", options).returning_to("/projects/7")` adds a task, then
+    /// shows `/projects/7` again.
+    pub fn returning_to(self, path: &str) -> TaskFormView {
         let form = TaskForm {
             return_to: path.to_string(),
             ..self.form
         };
-        TaskFormRow { form, ..self }
+        TaskFormView { form, ..self }
     }
 
-    /// The blank form to show after `sent` was added. When `sent` came from a page on this site
-    /// (its `return_to` passes `htmx::local_path`), it keeps `sent`'s references and goes back
-    /// to that page again; otherwise it stays blank.
-    ///
-    /// Example: a task added from `/projects/7` gives a form with the same project,
-    /// returning to `/projects/7`; one whose `return_to` is `//evil.example` gives a blank form.
-    pub fn after_adding(self, sent: &TaskForm) -> TaskFormRow {
-        match htmx::local_path(&sent.return_to) {
-            Some(path) => self
-                .prefilled(sent.with_references_only())
-                .returning_to(path),
-            None => self,
-        }
-    }
-
-    fn drawn(
-        form: TaskForm,
-        action: &str,
-        method: &'static str,
-        options: TaskFormOptions,
-        row_id: String,
-    ) -> TaskFormRow {
-        TaskFormRow {
-            form,
-            errors: FieldErrors::default(),
-            action: action.to_string(),
-            method,
-            options,
-            form_id: format!("{row_id}-form"),
-            row_id,
-        }
+    /// This form with `errors` beside its fields: what comes back, `422`, after a try that did
+    /// not read or broke a rule.
+    pub fn with_errors(self, errors: FieldErrors) -> TaskFormView {
+        TaskFormView { errors, ..self }
     }
 }
 

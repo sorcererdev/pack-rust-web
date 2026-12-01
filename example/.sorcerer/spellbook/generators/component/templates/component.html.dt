@@ -1,4 +1,4 @@
-{# An htmx fragment: it never extends the layout. Give the element an id from its record, like id="{= component|kebab =}-{{ record.id }}", so hx-target can find it. #}
+{# A component: a piece of a page, which never extends the layout. Give the element an id from its record, like id="{= component|kebab =}-{{ record.id }}", so a test (or htmx, where a page needs it) can find it. #}
 <{= element =} id="{= component|kebab =}">
-  {= ? content: block | the record's cells or fields, and the hx-get, hx-put or hx-delete buttons that swap this element =}
+  {= ? content: block | the record's cells or fields, with plain links and forms that post =}
 </{= element =}>

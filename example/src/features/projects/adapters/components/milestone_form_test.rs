@@ -45,42 +45,49 @@ fn every_field_that_does_not_read_has_its_message() {
 }
 
 #[test]
-fn a_form_added_from_a_page_of_this_site_keeps_its_references_and_goes_back_there() {
-    let sent = MilestoneForm {
-        return_to: "/elsewhere/7".to_string(),
-        ..form_showing(&sample_input())
-    };
-
-    let next =
-        MilestoneFormRow::to_add("/add", MilestoneFormOptions::default()).after_adding(&sent);
-
-    assert_eq!(next.form.return_to, "/elsewhere/7");
-    assert_eq!(next.form.project_id, sent.project_id);
-}
-
-#[test]
-fn a_form_whose_return_to_is_another_site_comes_back_blank() {
-    let sent = MilestoneForm {
-        return_to: "//evil.example".to_string(),
-        ..form_showing(&sample_input())
-    };
-
-    let next =
-        MilestoneFormRow::to_add("/add", MilestoneFormOptions::default()).after_adding(&sent);
-
-    assert_eq!(next.form.return_to, "");
-    assert_eq!(next.form.project_id, "");
-}
-
-#[test]
 fn a_hosted_form_carries_where_it_lives_as_a_hidden_field() {
-    let row = MilestoneFormRow::to_add("/add", MilestoneFormOptions::default())
+    let view = MilestoneFormView::to_add("/add", "", MilestoneFormOptions::default())
         .returning_to("/elsewhere/7");
 
-    let html = row.render().unwrap();
+    let html = view.render().unwrap();
 
     assert!(
         html.contains(r#"name="return_to" value="/elsewhere/7""#),
         "{html}"
     );
+    assert!(!html.contains("Cancel"), "{html}");
+}
+
+/// Adding is a plain post, with no htmx: it works without JavaScript.
+#[test]
+fn the_add_form_is_a_plain_post_with_its_cancel_link() {
+    let view = MilestoneFormView::to_add("/add", "/list", MilestoneFormOptions::default());
+
+    let html = view.render().unwrap();
+
+    assert!(
+        html.contains(r#"<form method="post" action="/add">"#),
+        "{html}"
+    );
+    assert!(html.contains(r#"href="/list">Cancel"#), "{html}");
+    assert!(!html.contains(" hx-"), "{html}");
+}
+
+/// Editing sends a PUT by htmx, whose answer's `<main>` replaces the page's own, and Cancel
+/// goes back to the row's page.
+#[test]
+fn the_edit_form_puts_to_the_rows_address() {
+    let view = MilestoneFormView::to_edit(
+        "/rows/7",
+        form_showing(&sample_input()),
+        MilestoneFormOptions::default(),
+    );
+
+    let html = view.render().unwrap();
+
+    assert!(
+        html.contains(r#"hx-put="/rows/7" hx-target="main" hx-select="main""#),
+        "{html}"
+    );
+    assert!(html.contains(r#"href="/rows/7">Cancel"#), "{html}");
 }

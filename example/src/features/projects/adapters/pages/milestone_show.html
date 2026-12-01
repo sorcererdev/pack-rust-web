@@ -1,0 +1,26 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}Milestone{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">Milestone</h1>
+  <al-button variant="outline" slot="action"><a href="/milestones/{{ milestone.id }}/edit">Edit</a></al-button>
+  {% if let Some(problem) = problem %}
+  <al-alert variant="destructive" role="alert">{{ problem }}</al-alert>
+  {% endif %}
+  <dl>
+    <dt>Project</dt>
+    <dd>{{ options.project.label_of(milestone.project_id) }}</dd>
+    <dt>Title</dt>
+    <dd>{{ crate::shared::cell::text(milestone.title) }}</dd>
+    <dt>Due on</dt>
+    <dd>{{ crate::shared::cell::text(milestone.due_on) }}</dd>
+    <!-- details end -->
+  </dl>
+  <al-stack direction="row" gap="sm">
+    <form hx-delete="/milestones/{{ milestone.id }}" hx-confirm="Delete this milestone?" hx-target="main" hx-select="main" hx-swap="outerHTML">
+      <al-button variant="destructive"><button type="submit">Delete</button></al-button>
+    </form>
+    <a href="/milestones">All milestones</a>
+  </al-stack>
+</al-card>
+{% endblock %}

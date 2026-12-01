@@ -1,5 +1,5 @@
-//! Stored values as a table cell shows them: `{{ crate::shared::cell::text(task.points) }}` in a
-//! row component. An empty optional value is an empty cell.
+//! Stored values as a page shows them: `{{ crate::shared::cell::text(task.points) }}` in a cell
+//! of a list or a line of a record's page. An empty optional value shows as nothing.
 
 use time::macros::format_description;
 use time::{Date, OffsetDateTime};
