@@ -1,0 +1,4 @@
+Aggregate   todos · TodoList
+
+  ✔ 1  Domain model  todo_list.rs
+  ✔ 2  Persistence   todo_list_repo.rs · todo_list_rows.rs

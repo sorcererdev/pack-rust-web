@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The `aggregate` sequence** (`.sorcerer/spellbook/sequences/aggregate.toml`): step 1 Domain
+  model (`aggregate`) and step 2 Persistence (`persistence`), each with a check that runs its
+  generated tests (`cargo test --lib features::<feature>::domain` and `::adapters`).
+  `spellbook steps aggregate --set root=<Root>` shows where a root stands. Needs a spellbook with
+  sequences (not in 0.10.0); the records now carry `shared`.
+
 **Breaking for apps made with the old `crud`: crud is plain pages now.** An app generated
 before this keeps its inline-row crud and still builds; running the new `crud` for another model
 in the same feature, or `add-field` and `embed-form` on an old crud's files, expects the new

@@ -2,6 +2,7 @@
 # It remembers what the code cannot say. The project, not this file, decides what is done.
 root    = "TodoList"
 feature = "todos"
+shared  = false
 
 [shape]
 lines = [
