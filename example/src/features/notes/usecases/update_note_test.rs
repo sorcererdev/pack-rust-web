@@ -29,7 +29,7 @@ fn assert_saved(kept: Option<Note>, stored: &Note, expected: &Note) {
 }
 
 /// `update_note` does what `Note::edit` does to the stored note, and saves just that:
-/// the changed note when the method accepts the input.
+/// the changed note when the method accepts the input, nothing when it refuses it.
 #[tokio::test]
 async fn update_note_does_what_the_note_does_and_saves_it() {
     let repos = Repos::default();
@@ -40,13 +40,24 @@ async fn update_note_does_what_the_note_does_and_saves_it() {
     };
     let copy = input.clone();
     let mut expected = stored.clone();
-    expected.edit(copy.text);
+    let outcome = expected.edit(copy.text);
 
     let answer = repos.edit(person, &stored.id(), input).await;
 
     let kept = repos.notes.find(&person, &stored.id()).await.unwrap();
-    assert!(answer.is_ok(), "{answer:?}");
-    assert_saved(kept, &stored, &expected);
+    match outcome {
+        Ok(_) => {
+            assert!(answer.is_ok(), "{answer:?}");
+            assert_saved(kept, &stored, &expected);
+        }
+        Err(error) => {
+            assert!(
+                matches!(&answer, Err(UpdateNoteError::Refused(refused)) if *refused == error),
+                "{answer:?}"
+            );
+            assert_eq!(kept, Some(stored));
+        }
+    }
 }
 
 /// Another person's, or a missing, note is not found, and nothing changes.

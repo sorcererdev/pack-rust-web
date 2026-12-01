@@ -143,6 +143,23 @@ pub async fn stored_sample(
     Ok(tag)
 }
 
+/// Stores a row of another table that names this tag and does not go with it (no `ON
+/// DELETE CASCADE`), so deleting the tag is refused: what a test of a refused delete
+/// needs. It names the table and key column as they were approved (`tags`).
+#[cfg(test)]
+pub async fn a_row_naming(pool: &SqlitePool, id: &TagId) -> Result<(), RepoError> {
+    sqlx::query(
+        r#"CREATE TABLE IF NOT EXISTS "rows_naming_tags" ("named" TEXT NOT NULL REFERENCES "tags" ("tag_key"))"#,
+    )
+    .execute(pool)
+    .await?;
+    sqlx::query(r#"INSERT INTO "rows_naming_tags" ("named") VALUES (?)"#)
+        .bind(id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
 #[cfg(test)]
 #[path = "sqlite_tag_repo_test.rs"]
 mod tests;

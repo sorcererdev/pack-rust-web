@@ -358,9 +358,9 @@ already there are skipped.
 The tests run against the in-memory repository (`keep_a_sample` keeps a full sample in it): each
 method use case does what the method does to the stored aggregate and saves just that; another
 person's aggregate and another person's reference are refused and change nothing. A method's
-refusals are its one hole, `refuse_<method>`: set up a stored aggregate and an input it refuses,
-through the test's `refused_and_unchanged`, which checks the stored aggregate did not change (the
-guide is beside the generator). Values that do not matter come from `Sample::sample()`
+refusals are its one hole, `refuse_<method>`: it only sets up, giving each stored aggregate with
+an input the method refuses; the test calls the use case on each and checks it refused and that
+the stored aggregate did not change (the guide is beside the generator). Values that do not matter come from `Sample::sample()`
 (`src/shared/sample.rs`); a value type of your own needs an `impl Sample` there. A method's error
 enum derives `Debug` and `PartialEq`. An aggregate stored with an older pack has no
 `keep_a_sample` in its `memory_<root>_repo.rs`: copy it in by hand from a newly generated one.

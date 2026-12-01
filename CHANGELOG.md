@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Review fixes for the use cases and the sequence:
+  - a method with no parameters builds clean (the use case takes its input apart);
+  - a refusal hole only sets up: it gives `(aggregate, input)` pairs and the test calls the use
+    case, so a fill cannot make a refusal without one;
+  - only the owner field is the signed-in person: another `UserId` parameter is an input;
+  - step 1 needs `<root>_test.rs` and runs only that root's tests, so it cannot pass on none;
+    step 2 runs only the root's rows and repository tests;
+  - `persistence` writes `a_row_naming` beside `stored_sample`, for the approved table and key;
+  - the Note fixture gains `clear()`, `tidy(shout, suffix)` and `NoteError::TooLong { max }`, and
+    both fixtures have tests beside them.
+
 - **The `aggregate` sequence** (`.sorcerer/spellbook/sequences/aggregate.toml`): step 1 Domain
   model (`aggregate`) and step 2 Persistence (`persistence`), each with a check that runs its
   generated tests (`cargo test --lib features::<feature>::domain` and `::adapters`).
@@ -37,7 +48,7 @@
   each method's refusals are one hole, `refuse_<method>`, with `guidance/refusals.md`. Writes
   `src/shared/sample.rs` (`Sample`, a value of each plain type for the tests) once per app.
 - `persistence`'s in-memory repository gains `keep_a_sample` (a full sample, kept), which the use
-  case tests start from. **Apps stored with an older pack** lack it: copy it into each
+  case tests start from (and `a_row_naming`, beside `stored_sample`). **Apps stored with an older pack** lack them: copy them into each
   `memory_<root>_repo.rs` by hand (as a newly generated one has it) before running `usecases`.
 - The `aggregate` starter's `edit` gets its `too_many_arguments` exception right when one of 7 or
   more fields is the owner (seven fields: an `allow`, since `self` makes eight arguments only

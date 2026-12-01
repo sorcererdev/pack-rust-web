@@ -19,25 +19,25 @@ impl Repos {
     }
 
     /// Calls `tick_todo_list` for `person` on their stored `todo_list` with `input`, and
-    /// checks that it was refused and that the stored todo list did not change: a refusal saves
-    /// nothing. The refusal it gives is the only way to make a `Refusal`.
+    /// checks that it was refused and that the stored todo list did not change: a refusal
+    /// saves nothing.
     async fn refused_and_unchanged(
         &self,
         person: UserId,
         todo_list: &TodoList,
         input: TickTodoListInput,
-    ) -> Refusal {
+    ) {
         let answer = self.tick(person, &todo_list.id(), input).await;
-        let Err(TickTodoListError::Refused(error)) = answer else {
-            panic!("tick was not refused: {answer:?}");
-        };
+        assert!(
+            matches!(answer, Err(TickTodoListError::Refused(_))),
+            "tick was not refused: {answer:?}"
+        );
         let kept = self
             .todo_lists
             .find(&person, &todo_list.id())
             .await
             .unwrap();
         assert_eq!(kept.as_ref(), Some(todo_list), "a refusal saved a change");
-        Refusal(error)
     }
 }
 
@@ -49,9 +49,6 @@ fn assert_saved(kept: Option<TodoList>, stored: &TodoList, expected: &TodoList) 
     let as_expected = &kept == expected || (expected != stored && &kept != stored);
     assert!(as_expected, "kept {kept:?}, expected {expected:?}");
 }
-
-/// One way `tick` refused, seen through `Repos::refused_and_unchanged`.
-struct Refusal(TodoListError);
 
 /// `tick_todo_list` does what `TodoList::tick` does to the stored todo list, and saves just that:
 /// the changed todo list when the method accepts the input, nothing when it refuses it.
@@ -109,26 +106,27 @@ async fn tick_todo_list_of_another_person_is_not_found() {
     );
 }
 
-/// Each way `tick` refuses, through `refused_and_unchanged`, so that each refusal is
-/// checked to save nothing. `TodoListError` may hold variants this method never gives
+/// Each way `tick` refuses saves nothing. The setups are the hole: each a todo list the
+/// hole saved for `person` and an input `tick` refuses; the test calls the use case on
+/// each, through `refused_and_unchanged`. `TodoListError` may hold variants this method never gives
 /// (EmptyItem, NoSuchItem): the cases are the ones it does.
 #[tokio::test]
 async fn tick_todo_list_refuses_and_saves_nothing() {
     let repos = Repos::default();
     let person = UserId::new();
 
-    let refusals: Vec<Refusal> = {
+    let cases: Vec<(TodoList, TickTodoListInput)> = {
         let todo_list = repos.todo_lists.keep_a_sample(person);
-        let missing = TickTodoListInput {
-            item: ItemId::new(),
-        };
-        vec![
-            repos
-                .refused_and_unchanged(person, &todo_list, missing)
-                .await,
-        ]
+        vec![(
+            todo_list,
+            TickTodoListInput {
+                item: ItemId::new(),
+            },
+        )]
     };
 
-    let refused: Vec<TodoListError> = refusals.into_iter().map(|Refusal(error)| error).collect();
-    assert!(!refused.is_empty(), "no refusal was tried");
+    assert!(!cases.is_empty(), "no refusal was tried");
+    for (todo_list, input) in cases {
+        repos.refused_and_unchanged(person, &todo_list, input).await;
+    }
 }

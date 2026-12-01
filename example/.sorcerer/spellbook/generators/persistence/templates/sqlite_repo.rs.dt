@@ -328,6 +328,23 @@ pub async fn stored_sample(
     Ok({= root_ =})
 }
 
+/// Stores a row of another table that names this {= root_words =} and does not go with it (no `ON
+/// DELETE CASCADE`), so deleting the {= root_words =} is refused: what a test of a refused delete
+/// needs. It names the table and key column as they were approved (`{= tables.root_table =}`).
+#[cfg(test)]
+pub async fn a_row_naming(pool: &SqlitePool, id: &{= Root =}Id) -> Result<(), RepoError> {
+    sqlx::query(
+        r#"CREATE TABLE IF NOT EXISTS "rows_naming_{= tables.root_table =}" ("named" TEXT NOT NULL REFERENCES "{= tables.root_table =}" ({= for t in tables.tables =}{= if not t.parent =}{= for c in t.columns =}{= if c.role == "id" =}"{= c.name =}"{= end =}{= end =}{= end =}{= end =}))"#,
+    )
+    .execute(pool)
+    .await?;
+    sqlx::query(r#"INSERT INTO "rows_naming_{= tables.root_table =}" ("named") VALUES (?)"#)
+        .bind(id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
 #[cfg(test)]
 #[path = "sqlite_{= root_ =}_repo_test.rs"]
 mod tests;

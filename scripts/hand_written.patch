@@ -51,27 +51,43 @@ index 465acfb..26e0be0 100644
  }
  
 diff --git a/src/features/notes/usecases/relink_note_test.rs b/src/features/notes/usecases/relink_note_test.rs
-index 0f636cc..73a5814 100644
+index 145b90e..a3a3605 100644
 --- a/src/features/notes/usecases/relink_note_test.rs
 +++ b/src/features/notes/usecases/relink_note_test.rs
-@@ -137,9 +137,14 @@ async fn relink_note_refuses_and_saves_nothing() {
+@@ -130,9 +130,10 @@ async fn relink_note_refuses_and_saves_nothing() {
      let person = UserId::new();
  
-     let refusals: Vec<Refusal> = {
+     let cases: Vec<(Note, RelinkNoteInput)> = {
 -        todo!(
--            "hole refuse_relink: set up a saved Note and the input for which relink refuses, one case per error it can give of SameList, each one call to repos.refused_and_unchanged (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
+-            "hole refuse_relink: save a Note for person in repos and give it with the input for which relink refuses, one pair per error it can give of SameList TooLong (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
 -        )
-+        let list = repos.list.keep_a_sample(person);
-+        let note = Note::new(person, "Bring the ladder".to_owned(), list.id());
-+        repos.notes.save(&note).await.unwrap();
-+        vec![
-+            repos
-+                .refused_and_unchanged(person, &note, RelinkNoteInput { list: list.id() })
-+                .await,
-+        ]
++let list = repos.list.keep_a_sample(person);
++let note = Note::new(person, "Bring the ladder".to_owned(), list.id());
++repos.notes.save(&note).await.unwrap();
++vec![(note, RelinkNoteInput { list: list.id() })]
      };
  
-     let refused: Vec<NoteError> = refusals.into_iter().map(|Refusal(error)| error).collect();
+     assert!(!cases.is_empty(), "no refusal was tried");
+diff --git a/src/features/notes/usecases/tidy_note_test.rs b/src/features/notes/usecases/tidy_note_test.rs
+index 8e226a4..d86a052 100644
+--- a/src/features/notes/usecases/tidy_note_test.rs
++++ b/src/features/notes/usecases/tidy_note_test.rs
+@@ -106,9 +106,12 @@ async fn tidy_note_refuses_and_saves_nothing() {
+     let person = UserId::new();
+ 
+     let cases: Vec<(Note, TidyNoteInput)> = {
+-        todo!(
+-            "hole refuse_tidy: save a Note for person in repos and give it with the input for which tidy refuses, one pair per error it can give of SameList TooLong (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
+-        )
++let note = repos.notes.keep_a_sample(person);
++let too_long = TidyNoteInput {
++    shout: false,
++    suffix: Some("x".repeat(MAX_TEXT)),
++};
++vec![(note, too_long)]
+     };
+ 
+     assert!(!cases.is_empty(), "no refusal was tried");
 diff --git a/src/features/projects/adapters/routes.rs b/src/features/projects/adapters/routes.rs
 index 1284239..627b792 100644
 --- a/src/features/projects/adapters/routes.rs
@@ -797,47 +813,37 @@ index 9e17a53..332f724 100644
  }
  
 diff --git a/src/features/todos/usecases/add_item_todo_list_test.rs b/src/features/todos/usecases/add_item_todo_list_test.rs
-index 7d643c8..98c8641 100644
+index 245b204..396ae24 100644
 --- a/src/features/todos/usecases/add_item_todo_list_test.rs
 +++ b/src/features/todos/usecases/add_item_todo_list_test.rs
-@@ -118,9 +118,11 @@ async fn add_item_todo_list_refuses_and_saves_nothing() {
+@@ -116,9 +116,8 @@ async fn add_item_todo_list_refuses_and_saves_nothing() {
      let person = UserId::new();
  
-     let refusals: Vec<Refusal> = {
+     let cases: Vec<(TodoList, AddItemTodoListInput)> = {
 -        todo!(
--            "hole refuse_add_item: set up a saved TodoList and the input for which add_item refuses, one case per error it can give of EmptyItem NoSuchItem, each one call to repos.refused_and_unchanged (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
+-            "hole refuse_add_item: save a TodoList for person in repos and give it with the input for which add_item refuses, one pair per error it can give of EmptyItem NoSuchItem (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
 -        )
-+        let todo_list = repos.todo_lists.keep_a_sample(person);
-+        let blank = AddItemTodoListInput {
-+            text: " ".to_owned(),
-+        };
-+        vec![repos.refused_and_unchanged(person, &todo_list, blank).await]
++let todo_list = repos.todo_lists.keep_a_sample(person);
++vec![(todo_list, AddItemTodoListInput { text: " ".to_owned() })]
      };
  
-     let refused: Vec<TodoListError> = refusals.into_iter().map(|Refusal(error)| error).collect();
+     assert!(!cases.is_empty(), "no refusal was tried");
 diff --git a/src/features/todos/usecases/tick_todo_list_test.rs b/src/features/todos/usecases/tick_todo_list_test.rs
-index f662f3e..3ab195e 100644
+index 69efccc..a661596 100644
 --- a/src/features/todos/usecases/tick_todo_list_test.rs
 +++ b/src/features/todos/usecases/tick_todo_list_test.rs
-@@ -118,9 +118,15 @@ async fn tick_todo_list_refuses_and_saves_nothing() {
+@@ -116,9 +116,8 @@ async fn tick_todo_list_refuses_and_saves_nothing() {
      let person = UserId::new();
  
-     let refusals: Vec<Refusal> = {
+     let cases: Vec<(TodoList, TickTodoListInput)> = {
 -        todo!(
--            "hole refuse_tick: set up a saved TodoList and the input for which tick refuses, one case per error it can give of EmptyItem NoSuchItem, each one call to repos.refused_and_unchanged (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
+-            "hole refuse_tick: save a TodoList for person in repos and give it with the input for which tick refuses, one pair per error it can give of EmptyItem NoSuchItem (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
 -        )
-+        let todo_list = repos.todo_lists.keep_a_sample(person);
-+        let missing = TickTodoListInput {
-+            item: ItemId::new(),
-+        };
-+        vec![
-+            repos
-+                .refused_and_unchanged(person, &todo_list, missing)
-+                .await,
-+        ]
++let todo_list = repos.todo_lists.keep_a_sample(person);
++vec![(todo_list, TickTodoListInput { item: ItemId::new() })]
      };
  
-     let refused: Vec<TodoListError> = refusals.into_iter().map(|Refusal(error)| error).collect();
+     assert!(!cases.is_empty(), "no refusal was tried");
 diff --git a/src/shared/pages/home.html b/src/shared/pages/home.html
 index 577b408..157cb52 100644
 --- a/src/shared/pages/home.html

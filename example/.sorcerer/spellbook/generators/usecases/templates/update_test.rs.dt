@@ -56,11 +56,13 @@ async fn update_{= root_ =}_does_what_the_{= root_ =}_does_and_saves_it() {
     let input = Update{= Root =}Input {
 {= for q in m.params =}
 {= if q.role == "reference" and not q.target_part and not q.target_shared =}
-        {= q.name =}: {= if q.type != q.core =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.type != q.core =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.optional =}){= end =},
 {= elif q.role == "reference" and q.target_part =}
-        {= q.name =}: {= if q.type != q.core =}Some({= end =}{= q.core =}::new(){= if q.type != q.core =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}{= q.core =}::new(){= if q.optional =}){= end =},
 {= elif q.role == "reference" =}
-        {= q.name =}: {= if q.type != q.core =}Some({= end =}crate::features::{= q.target_feature =}::domain::{= q.target|snake =}::{= q.core =}::new(){= if q.type != q.core =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}crate::features::{= q.target_feature =}::domain::{= q.target|snake =}::{= q.core =}::new(){= if q.optional =}){= end =},
+{= elif q.role == "owner" and q.name != root.owner =}
+        {= q.name =}: {= if q.optional =}Some({= end =}UserId::new(){= if q.optional =}){= end =},
 {= elif q.role != "owner" =}
         {= q.name =}: crate::shared::sample::Sample::sample(),
 {= end =}
@@ -76,7 +78,7 @@ async fn update_{= root_ =}_does_what_the_{= root_ =}_does_and_saves_it() {
     let {= if m.error =}outcome{= else =}expected{= end =} = stored.clone().{= m.name =}(
 {= end =}
 {= for q in m.params =}
-{= if q.role == "owner" =}
+{= if q.role == "owner" and q.name == root.owner =}
         person,
 {= else =}
         copy.{= q.name =},
@@ -131,11 +133,13 @@ async fn update_{= root_ =}_of_{= if root.shared =}a_missing_id{= else =}another
     let input = Update{= Root =}Input {
 {= for q in m.params =}
 {= if q.role == "reference" and not q.target_part and not q.target_shared =}
-        {= q.name =}: {= if q.type != q.core =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.type != q.core =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.optional =}){= end =},
 {= elif q.role == "reference" and q.target_part =}
-        {= q.name =}: {= if q.type != q.core =}Some({= end =}{= q.core =}::new(){= if q.type != q.core =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}{= q.core =}::new(){= if q.optional =}){= end =},
 {= elif q.role == "reference" =}
-        {= q.name =}: {= if q.type != q.core =}Some({= end =}crate::features::{= q.target_feature =}::domain::{= q.target|snake =}::{= q.core =}::new(){= if q.type != q.core =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}crate::features::{= q.target_feature =}::domain::{= q.target|snake =}::{= q.core =}::new(){= if q.optional =}){= end =},
+{= elif q.role == "owner" and q.name != root.owner =}
+        {= q.name =}: {= if q.optional =}Some({= end =}UserId::new(){= if q.optional =}){= end =},
 {= elif q.role != "owner" =}
         {= q.name =}: crate::shared::sample::Sample::sample(),
 {= end =}
@@ -162,13 +166,15 @@ async fn update_{= root_ =}_refuses_another_persons_{= p.name =}() {
     let input = Update{= Root =}Input {
 {= for q in m.params =}
 {= if q.name == p.name =}
-        {= q.name =}: {= if q.type != q.core =}Some({= end =}repos.{= q.name =}.keep_a_sample(stranger).id(){= if q.type != q.core =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(stranger).id(){= if q.optional =}){= end =},
 {= elif q.role == "reference" and not q.target_part and not q.target_shared =}
-        {= q.name =}: {= if q.type != q.core =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.type != q.core =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.optional =}){= end =},
 {= elif q.role == "reference" and q.target_part =}
-        {= q.name =}: {= if q.type != q.core =}Some({= end =}{= q.core =}::new(){= if q.type != q.core =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}{= q.core =}::new(){= if q.optional =}){= end =},
 {= elif q.role == "reference" =}
-        {= q.name =}: {= if q.type != q.core =}Some({= end =}crate::features::{= q.target_feature =}::domain::{= q.target|snake =}::{= q.core =}::new(){= if q.type != q.core =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}crate::features::{= q.target_feature =}::domain::{= q.target|snake =}::{= q.core =}::new(){= if q.optional =}){= end =},
+{= elif q.role == "owner" and q.name != root.owner =}
+        {= q.name =}: {= if q.optional =}Some({= end =}UserId::new(){= if q.optional =}){= end =},
 {= elif q.role != "owner" =}
         {= q.name =}: crate::shared::sample::Sample::sample(),
 {= end =}

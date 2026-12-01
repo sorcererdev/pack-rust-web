@@ -203,7 +203,7 @@ generate persistence --set root=Tag --set tables="Tag#id=tag_key" --set timestam
 # list is renamed (`list_id`), so the joins and deletes that follow a parent column are checked
 # under a rename.
 generate feature --set feature=todos
-cp "$pack/scripts/fixtures/todo_list.rs" src/features/todos/domain/todo_list.rs
+cp "$pack/scripts/fixtures/todo_list.rs" "$pack/scripts/fixtures/todo_list_test.rs" src/features/todos/domain/
 check_steps_before_persistence
 generate persistence --set root=todos::TodoList \
   --set tables="TodoList.items.estimate=table,TodoList.items#parent=list_id" \
@@ -214,7 +214,7 @@ fix_record_times
 # the same person owns: an owned reference. It has `new`, `edit` and a method that can refuse. It
 # is stored after the todo list it points at.
 generate feature --set feature=notes
-cp "$pack/scripts/fixtures/note.rs" src/features/notes/domain/note.rs
+cp "$pack/scripts/fixtures/note.rs" "$pack/scripts/fixtures/note_test.rs" src/features/notes/domain/
 generate persistence --set root=notes::Note --set timestamp=20261127000600
 
 # Step 10: the use cases, the service layer the routes will call. Tag is shared and read-only: only
