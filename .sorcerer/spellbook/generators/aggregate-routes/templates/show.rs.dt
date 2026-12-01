@@ -1,0 +1,132 @@
+//! The page of one {= root_words =}: its values, its parts laid out{= if writes != "read-only" =}, and the forms that change it{= end =}.
+
+use askama::Template;
+use askama_web::WebTemplate;
+
+use crate::features::{= root_feature =}::domain::{= root_ =}::*;
+#[allow(unused_imports, reason = "a root whose forms name no other root has no select")]
+use crate::shared::form::Choices;
+{= if writes != "read-only" =}
+use crate::shared::form::FieldErrors;
+{= end =}
+use crate::shared::layout::Layout;
+
+#[derive(Template, WebTemplate)]
+#[template(path = "features/{= root_feature =}/adapters/pages/{= root_ =}_show.html")]
+pub struct {= Root =}ShowPage {
+    pub layout: Layout,
+    pub {= root_ =}: {= Root =},
+    /// The choices of each `<select>` of its forms.
+    pub options: {= Root =}Options,
+{= if writes != "read-only" =}
+    /// Why the last form sent from this page was refused; none on a plain visit.
+    pub problem: Option<{= Root =}Problem>,
+{= end =}
+}
+{= if writes != "read-only" =}
+
+impl {= Root =}ShowPage {
+    /// The messages of the form named `form` (a method's name, or `delete`) after it was
+    /// refused; none for every other form.
+    pub fn errors_for(&self, form: &str) -> FieldErrors {
+        self.problem
+            .as_ref()
+            .filter(|problem| problem.form == form)
+            .map(|problem| problem.errors.clone())
+            .unwrap_or_default()
+    }
+
+    /// What the {= root_words =} said when it refused the form named `form`; empty for every other form.
+    pub fn refusal_for(&self, form: &str) -> String {
+        self.problem
+            .as_ref()
+            .filter(|problem| problem.form == form)
+            .map(|problem| problem.refused.clone())
+            .unwrap_or_default()
+    }
+}
+{= end =}
+
+/// The choices of each `<select>` of the {= root_words =} forms, named `<form>_<field>`: the rows of the
+/// root a reference points at that the person may choose.
+#[derive(Debug, Clone, Default)]
+pub struct {= Root =}Options {
+{= if writes != "read-only" =}
+{= if root.constructor.name =}
+{= for p in root.constructor.params =}
+{= if p.role == "reference" and not p.target_part =}
+    pub create_{= p.name =}: Choices,
+{= end =}
+{= end =}
+{= end =}
+{= for m in root.methods =}
+{= if m.edit =}
+{= for p in m.params =}
+{= if p.role == "reference" and not p.target_part =}
+    pub update_{= p.name =}: Choices,
+{= end =}
+{= end =}
+{= end =}
+{= end =}
+{= for m in methods =}
+{= for p in m.params =}
+{= if p.role == "reference" and not p.target_part =}
+    pub {= m.name =}_{= p.name =}: Choices,
+{= end =}
+{= end =}
+{= end =}
+{= end =}
+}
+{= if writes != "read-only" =}
+
+/// Why a form was refused: which form (`create`, `update`, `delete` or a method's name), the
+/// messages of its fields, and what the {= root_words =} said when it refused it.
+#[derive(Debug, Clone, Default)]
+pub struct {= Root =}Problem {
+    pub form: &'static str,
+    pub errors: FieldErrors,
+    pub refused: String,
+}
+
+impl {= Root =}Problem {
+    /// Fields that did not read, each with its message.
+    pub fn invalid(form: &'static str, errors: FieldErrors) -> {= Root =}Problem {
+        {= Root =}Problem {
+            form,
+            errors,
+            ..{= Root =}Problem::default()
+        }
+    }
+
+    /// A reference to a row that is not the person's own, or to no row at all.
+    pub fn not_yours(form: &'static str, field: &'static str) -> {= Root =}Problem {
+        let errors = FieldErrors::default().with(field, crate::shared::form::NOT_YOURS);
+        {= Root =}Problem::invalid(form, errors)
+    }
+
+    /// The {= root_words =} refused, and `refused` says why in a sentence.
+    ///
+    /// Example: `refused("relink", "Same list.".to_string())` shows `Same list.` by the relink form.
+    pub fn refused(form: &'static str, refused: String) -> {= Root =}Problem {
+        {= Root =}Problem {
+            form,
+            refused,
+            ..{= Root =}Problem::default()
+        }
+    }
+
+    /// A delete the database refused while other rows point at the {= root_words =}.
+    pub fn in_use() -> {= Root =}Problem {
+        {= Root =}Problem {
+            form: "delete",
+            refused: in_use_text().to_string(),
+            ..{= Root =}Problem::default()
+        }
+    }
+}
+
+/// Why a {= root_words =} was not deleted.
+fn in_use_text() -> &'static str {
+    "Other rows still point at this {= root_words =}, so it was not deleted. Remove them first."
+}
+{= end =}

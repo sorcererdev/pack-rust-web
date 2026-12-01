@@ -1,0 +1,24 @@
+{% extends "shared/layout/base.html" %}
+{% import "features/exercises/adapters/components/exercise_forms.html" as forms %}
+{% block title %}Exercise{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">Exercise</h1>
+  <al-button variant="outline" slot="action"><a href="/exercises/{{ exercise.id() }}/edit">Edit</a></al-button>
+  {% let refused = self.refusal_for("delete") %}
+  {% if !refused.is_empty() %}
+  <al-alert variant="destructive" role="alert">{{ refused }}</al-alert>
+  {% endif %}
+  <dl>
+    <dt>Name</dt>
+    <dd>{{ exercise.name() }}</dd>
+    <!-- details end -->
+  </dl>
+  <al-stack direction="row" gap="sm">
+    <form hx-delete="/exercises/{{ exercise.id() }}" hx-confirm="Delete this exercise?" hx-target="main" hx-select="main" hx-swap="outerHTML">
+      <al-button variant="destructive"><button type="submit">Delete</button></al-button>
+    </form>
+    <a href="/exercises">All exercises</a>
+  </al-stack>
+</al-card>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}Tags{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">Tags</h1>
+  {% if rows.is_empty() %}
+  <p>No tags yet.</p>
+  {% else %}
+  <al-table striped>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <!-- headers end -->
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr id="tag-{{ row.id() }}">
+          <td>{{ row.name() }}</td>
+          <!-- cells end -->
+          <td><a href="/tags/{{ row.id() }}">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </al-table>
+  {% endif %}
+</al-card>
+{% endblock %}

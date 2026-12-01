@@ -1,0 +1,73 @@
+# Written by spellbook when a step runs for Exercise. Commit it.
+# It remembers what the code cannot say. The project, not this file, decides what is done.
+root    = "Exercise"
+feature = "exercises"
+shared  = true
+
+[shape]
+lines = [
+  "Exercise.id: ExerciseId",
+  "Exercise.name: String",
+]
+
+[tables]
+changes = []
+
+[[tables.layout]]
+name    = "exercises"
+address = "Exercise"
+columns = [
+  { name = "id", address = "Exercise#id", kind = "ref", role = "id" },
+  { name = "name", address = "Exercise.name", kind = "text", role = "value" },
+]
+
+[steps.aggregate-routes]
+at    = "2026-11-27T00:00:00+00:00"
+files = [
+  "src/features/exercises/adapters/exercise_routes.rs",
+  "src/features/exercises/adapters/exercise_routes_test.rs",
+  "src/features/exercises/adapters/pages/exercises_index.rs",
+  "src/features/exercises/adapters/pages/exercises_index.html",
+  "src/features/exercises/adapters/pages/exercise_show.rs",
+  "src/features/exercises/adapters/pages/exercise_show.html",
+  "src/features/exercises/adapters/pages/exercise_new.rs",
+  "src/features/exercises/adapters/pages/exercise_new.html",
+  "src/features/exercises/adapters/pages/exercise_edit.rs",
+  "src/features/exercises/adapters/pages/exercise_edit.html",
+  "src/features/exercises/adapters/components/exercise_forms.html",
+  "src/shared/layout/links/exercises.html",
+]
+
+[steps.persistence]
+at    = "2026-11-27T00:00:00+00:00"
+files = [
+  "migrations/20261127000700_create_exercise_tables.sql",
+  "src/features/exercises/ports/exercise_repo.rs",
+  "src/features/exercises/adapters/exercise_rows.rs",
+  "src/features/exercises/adapters/exercise_rows_test.rs",
+  "src/features/exercises/adapters/sqlite_exercise_repo.rs",
+  "src/features/exercises/adapters/sqlite_exercise_repo_test.rs",
+  "src/features/exercises/adapters/memory_exercise_repo.rs",
+  "src/features/exercises/adapters/memory_exercise_repo_test.rs",
+]
+
+[steps.usecases]
+at    = "2026-11-27T00:00:00+00:00"
+files = [
+  "src/features/exercises/usecases/create_exercise.rs",
+  "src/features/exercises/usecases/create_exercise_test.rs",
+  "src/features/exercises/usecases/find_exercise.rs",
+  "src/features/exercises/usecases/find_exercise_test.rs",
+  "src/features/exercises/usecases/list_exercises.rs",
+  "src/features/exercises/usecases/list_exercises_test.rs",
+  "src/features/exercises/usecases/delete_exercise.rs",
+  "src/features/exercises/usecases/delete_exercise_test.rs",
+  "src/features/exercises/usecases/update_exercise.rs",
+  "src/features/exercises/usecases/update_exercise_test.rs",
+]
+
+[choices.methods]
+left_out = []
+
+[choices.writes]
+value = "any-signed-in"

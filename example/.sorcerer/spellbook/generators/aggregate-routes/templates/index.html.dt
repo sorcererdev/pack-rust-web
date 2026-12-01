@@ -1,0 +1,40 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}{= Plural_words =}{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">{= Plural_words =}</h1>
+{= if writes != "read-only" =}
+{= if root.constructor.name =}
+  <al-button variant="primary" slot="action"><a href="/{= plural_ =}/new">New {= root_words =}</a></al-button>
+{= end =}
+{= end =}
+  {% if rows.is_empty() %}
+  <p>No {= plural|words =} yet.</p>
+  {% else %}
+  <al-table striped>
+    <table>
+      <thead>
+        <tr>
+{= for f in root.values =}
+          <th>{= f.name|sentence =}</th>
+{= end =}
+          <!-- headers end -->
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr id="{= root_ =}-{{ row.id() }}">
+{= for f in root.values =}
+          <td>{= if f.optional =}{% if let Some(value) = row.{= f.name =}() %}{{ value }}{% endif %}{= elif f.many =}{% for value in row.{= f.name =}() %}{{ value }} {% endfor %}{= else =}{{ row.{= f.name =}() }}{= end =}</td>
+{= end =}
+          <!-- cells end -->
+          <td><a href="/{= plural_ =}/{{ row.id() }}">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </al-table>
+  {% endif %}
+</al-card>
+{% endblock %}

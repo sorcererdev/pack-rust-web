@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- Review fixes for the pages:
+  - an error variant with data no longer stops `aggregate-routes`;
+  - a method with no parameters, or only optional and bool ones, builds clean and is tested by
+    sending each field a text it refuses, not an empty form;
+  - the PUT test reads the saved values back;
+  - a part's id and a place in a list (`usize`) are hidden fields the layout gives;
+  - the in-use delete test names the approved table and key (`a_row_naming`);
+  - the read-only test covers PUT and the method routes;
+  - an unreadable PUT for another person's id is 404.
+  - README: known limits.
+- `aggregate-routes` brings what its pages need in files it owns, written once when missing
+  (`src/shared/aggregate_pages.rs`: `navigate_to`, `number`, and the route tests' cross-site and
+  `with_field` helpers; `src/shared/components/aggregate_fields.html`: the form controls), and no
+  longer adds to `shared/form.rs`. An app made by an older pack, or whose `field.html` differs,
+  builds the pages; `scripts/regenerate.sh` proves it in an app with an older `test.rs` and a
+  `field.html` whose controls take a `form_id`.
+- A writable root with no method no longer leaves an unused import (Exercise, step 12 of
+  `scripts/regenerate.sh`, covers it).
+
 - Review fixes for the use cases and the sequence:
   - a method with no parameters builds clean (the use case takes its input apart);
   - a refusal hole only sets up: it gives `(aggregate, input)` pairs and the test calls the use
@@ -20,6 +39,24 @@
   sequences (not in 0.10.0); the records now carry `shared`. Step 3, Use cases (`usecases`): done
   when find and list are written, every method is written or left out (`<method> new` otherwise),
   the `refuse_…` holes are filled and `cargo test --lib features::<feature>::usecases` passed.
+  Step 4, Routes and pages (`aggregate-routes`): done when `<root>_routes.rs` is written, its
+  layout hole is filled and `cargo test --lib features::<feature>::adapters::<root>_routes`
+  passed.
+- **New generator `aggregate-routes`: an aggregate's plain pages.** The list, new page
+  (`POST` then `303`), detail page, edit page (`hx-put`, `200` and `HX-Redirect`), delete
+  (`hx-delete`; `409` while in use) and a `POST /<plural>/{id}/<method>` form per method (`303`
+  back, or `422` with the message by that form), in `adapters/<root>_routes.rs` and its pages. The
+  handlers call only use cases. Another person's id or a missing one is `404`; a cross-site write
+  is `403`; a read-only shared root gets the list and its page only. The detail page's nested
+  layout is its one hole, with `guidance/layout.md`. The route tests cover each of these.
+  A `<select>` shows each row by its label, and a refusal shows as a sentence from the error
+  variant's name (`SameList` is "Same list."), so the domain needs no `Display`.
+- `usecases`' `list_<plural>` gains `label`: a row's first text field, or its id.
+- `tables.toml`'s kinds gain `typed`, a text the form field accepts (what a route test sends).
+  `shared/form.rs` gains `number::<T>` (a method's own number type), added when it is missing.
+- `routes-call-usecases` checks every `adapters/*routes.rs`, not only `routes.rs`.
+- `scripts/regenerate.sh` writes the routes of Tag (read-only), TodoList (its items laid out by
+  hand) and Note.
 - **New generator `usecases`: an aggregate's service layer.** `create_<root>` (from `new`),
   `find_<root>`, `list_<roots>`, `delete_<root>`, `update_<root>` (through `edit`) and one
   `<method>_<root>` per ticked method (find the person's own, call it, save the whole aggregate),

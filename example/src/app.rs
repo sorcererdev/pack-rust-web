@@ -13,6 +13,8 @@ use tower_sessions_sqlx_store::SqliteStore;
 
 use crate::features::accounts::adapters::sqlite_user_repo::SqliteUserRepo;
 use crate::features::accounts::ports::user_repo::UserRepo;
+use crate::features::exercises::adapters::sqlite_exercise_repo::SqliteExerciseRepo;
+use crate::features::exercises::ports::exercise_repo::ExerciseRepo;
 use crate::features::notes::adapters::sqlite_note_repo::SqliteNoteRepo;
 use crate::features::notes::ports::note_repo::NoteRepo;
 use crate::features::projects::adapters::sqlite_milestone_repo::SqliteMilestoneRepo;
@@ -42,6 +44,7 @@ pub struct AppState {
     pub tag_repo: Arc<dyn TagRepo>,
     pub todo_list_repo: Arc<dyn TodoListRepo>,
     pub note_repo: Arc<dyn NoteRepo>,
+    pub exercise_repo: Arc<dyn ExerciseRepo>,
 }
 
 /// The state the server runs with: each port gets its SQLite adapter over the one pool.
@@ -55,6 +58,7 @@ pub fn state(pool: &SqlitePool, clock: Arc<dyn Clock>) -> AppState {
         tag_repo: Arc::new(SqliteTagRepo::new(pool.clone())),
         todo_list_repo: Arc::new(SqliteTodoListRepo::new(pool.clone())),
         note_repo: Arc::new(SqliteNoteRepo::new(pool.clone())),
+        exercise_repo: Arc::new(SqliteExerciseRepo::new(pool.clone())),
     }
 }
 
@@ -66,6 +70,7 @@ pub fn build(state: AppState, sessions: SessionManagerLayer<SqliteStore>) -> Rou
     Router::new()
         // spellbook:region routes (from src/features/*/mod.rs; edit .sorcerer/spellbook/regions.toml, not this block)
         .merge(crate::features::accounts::adapters::routes::routes())
+        .merge(crate::features::exercises::adapters::routes::routes())
         .merge(crate::features::notes::adapters::routes::routes())
         .merge(crate::features::projects::adapters::routes::routes())
         .merge(crate::features::tags::adapters::routes::routes())

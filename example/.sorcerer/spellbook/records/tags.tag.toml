@@ -21,6 +21,20 @@ columns = [
   { name = "name", address = "Tag.name", kind = "text", role = "value" },
 ]
 
+[steps.aggregate-routes]
+at    = "2026-11-27T00:00:00+00:00"
+files = [
+  "src/features/tags/adapters/tag_routes.rs",
+  "src/features/tags/adapters/tag_routes_test.rs",
+  "src/features/tags/adapters/pages/tags_index.rs",
+  "src/features/tags/adapters/pages/tags_index.html",
+  "src/features/tags/adapters/pages/tag_show.rs",
+  "src/features/tags/adapters/pages/tag_show.html",
+  "src/shared/layout/links/tags.html",
+  "src/shared/aggregate_pages.rs",
+  "src/shared/components/aggregate_fields.html",
+]
+
 [steps.persistence]
 at    = "2026-11-27T00:00:00+00:00"
 files = [

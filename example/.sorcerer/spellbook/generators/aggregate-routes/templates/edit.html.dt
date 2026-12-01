@@ -1,0 +1,41 @@
+{% extends "shared/layout/base.html" %}
+{% import "shared/components/aggregate_fields.html" as field %}
+{% block title %}Edit {= root_words =}{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">Edit {= root_words =}</h1>
+  {% if !problem.refused.is_empty() %}
+  <al-alert variant="destructive" role="alert">{{ problem.refused }}</al-alert>
+  {% endif %}
+  {% let errors = problem.errors.clone() %}
+  <form hx-put="/{= plural_ =}/{{ id }}" hx-target="main" hx-select="main" hx-swap="outerHTML">
+    <al-stack gap="md">
+{= for m in root.methods =}
+{= if m.edit =}
+{= for p in m.params =}
+{= if p.role == "reference" and p.target_part or p.type == "usize" =}
+  <input type="hidden" name="{= p.name =}" value="{{ {= p.name =} }}">
+{= elif p.role == "reference" and not p.target_part =}
+  {% call field::select("{= p.name =}", "{= p.name|sentence =}", form.{= p.name =}, options.update_{= p.name =}, errors) %}{% endcall %}
+{= elif p.role == "owner" and p.name == root.owner =}
+{= elif p.role == "owner" =}
+  {% call field::control("{= p.name =}", "{= p.name|sentence =}", "text", form.{= p.name =}, errors) %}{% endcall %}
+{= elif p.role != "value" =}
+{= elif p.kind == "bool" =}
+  {% call field::checkbox("{= p.name =}", "{= p.name|sentence =}", form.{= p.name =}, errors) %}{% endcall %}
+{= elif p.kind == "" =}
+  {% call field::control("{= p.name =}", "{= p.name|sentence =}", "text", form.{= p.name =}, errors) %}{% endcall %}
+{= else =}
+  {% call field::control("{= p.name =}", "{= p.name|sentence =}", "{= kinds[p.kind].input =}", form.{= p.name =}, errors) %}{% endcall %}
+{= end =}
+{= end =}
+{= end =}
+{= end =}
+      <al-stack direction="row" gap="sm">
+        <al-button variant="primary"><button type="submit">Save</button></al-button>
+        <al-button variant="ghost"><a href="/{= plural_ =}/{{ id }}">Cancel</a></al-button>
+      </al-stack>
+    </al-stack>
+  </form>
+</al-card>
+{% endblock %}

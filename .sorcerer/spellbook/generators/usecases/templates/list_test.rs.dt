@@ -14,3 +14,11 @@ async fn list_{= roots_ =}_gives_{= if root.shared =}every_one{= else =}the_pers
 
     assert_eq!(listed, vec![stored]);
 }
+
+#[tokio::test]
+async fn a_{= root_ =}_has_a_label() {
+    let repo = Memory{= Root =}Repo::default();
+    let stored = repo.keep_a_sample({= if not root.shared =}UserId::new(){= end =});
+
+    assert!(!label(&stored).trim().is_empty());
+}

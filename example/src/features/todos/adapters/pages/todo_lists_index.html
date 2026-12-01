@@ -1,0 +1,34 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}Todo lists{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">Todo lists</h1>
+  <al-button variant="primary" slot="action"><a href="/todo_lists/new">New todo list</a></al-button>
+  {% if rows.is_empty() %}
+  <p>No todo lists yet.</p>
+  {% else %}
+  <al-table striped>
+    <table>
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Due on</th>
+          <!-- headers end -->
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr id="todo_list-{{ row.id() }}">
+          <td>{{ row.title() }}</td>
+          <td>{% if let Some(value) = row.due_on() %}{{ value }}{% endif %}</td>
+          <!-- cells end -->
+          <td><a href="/todo_lists/{{ row.id() }}">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </al-table>
+  {% endif %}
+</al-card>
+{% endblock %}

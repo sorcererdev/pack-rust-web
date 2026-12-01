@@ -365,6 +365,29 @@ the stored aggregate did not change (the guide is beside the generator). Values 
 enum derives `Debug` and `PartialEq`. An aggregate stored with an older pack has no
 `keep_a_sample` in its `memory_<root>_repo.rs`: copy it in by hand from a newly generated one.
 
+**Routes and pages.** Then `spellbook new aggregate-routes --set root=Note` writes its plain
+pages, in crud's style, in `adapters/<root>_routes.rs` (merged into the feature's router) and
+`adapters/pages/`. Every handler calls a use case, never a repository (a test reads the file):
+
+| Route | Answer |
+|---|---|
+| `GET /<plural>` | the list, each row linking to its page; a New link when it can be made |
+| `GET /<plural>/new`, `POST /<plural>` | the new page; `303` to the new one's page, or the page again with its messages, `422` |
+| `GET /<plural>/{id}` | its values, its parts (the layout), a form per method, Edit and Delete |
+| `GET /<plural>/{id}/edit`, `PUT /<plural>/{id}` | `hx-put`: `200` and `HX-Redirect` to its page, or the edit page again, `422` |
+| `DELETE /<plural>/{id}` | `hx-delete`: `200` and `HX-Redirect` to the list; `409` with the reason while other rows point at it |
+| `POST /<plural>/{id}/<method>` | `303` back to its page, or the page with the message by that form, `422` |
+
+Another person's id or a missing one is `404`; a write from another site is `403`. New needs a
+constructor and Edit an edit method; a read-only shared root has the list and its page only. Each
+method's form is a macro in `components/<root>_forms.html`. The pages use only what the step
+brings (`shared/aggregate_pages.rs`, `shared/components/aggregate_fields.html`, written once when
+missing), not the app's own `htmx.rs` or `field.html`. The page's one hole, `layout`, lays
+out the parts under their parent and calls each form beside what it acts on (the guide is beside
+the generator); a root with no parts has none. A `<select>` lists the rows of the root a
+reference points at, each shown by its label (`list_<plural>::label`: its first text field, or
+its id). A refusal shows as a sentence made from the error's variant (`SameList` is "Same list.").
+
 `--json` prints the same as data. In Neovim the code action "what I read in TodoList" shows the
 screen over the file. `scripts/regenerate.sh` checks a hand-written aggregate against its expected
 screen (`scripts/fixtures/todo_list.rs`, `scripts/expected/todo_list.model.txt`), and a note that
@@ -385,23 +408,25 @@ checks them with `spellbook tables todos::TodoList`, and each aggregate's record
 `scripts/expected/<feature>.<root>.record.toml`.
 
 **The sequence.** `.sorcerer/spellbook/sequences/aggregate.toml` lists the steps from a domain
-model to its service layer, for one root: 1. Domain model (`aggregate`, then your Rust),
-2. Persistence (`persistence`) and 3. Use cases (`usecases`). `spellbook steps aggregate --set
+model to its pages, for one root: 1. Domain model (`aggregate`, then your Rust),
+2. Persistence (`persistence`), 3. Use cases (`usecases`) and 4. Routes and pages
+(`aggregate-routes`). `spellbook steps aggregate --set
 root=TodoList` draws where the root stands:
 
 ```text
 Aggregate   todos · TodoList
 
-  ✔ 1  Domain model  todo_list.rs
-  ✔ 2  Persistence   todo_list_repo.rs · todo_list_rows.rs
-  ✔ 3  Use cases     find_todo_list.rs · list_todo_lists.rs
+  ✔ 1  Domain model      todo_list.rs
+  ✔ 2  Persistence       todo_list_repo.rs · todo_list_rows.rs
+  ✔ 3  Use cases         find_todo_list.rs · list_todo_lists.rs
+  ✔ 4  Routes and pages  todo_list_routes.rs
 ```
 
 A step is done when its files are there, its holes are filled (persistence's three, each
 `refuse_…` of the use cases) and its check has passed on those files; step 3 also needs every
 method written or left out: a method added to the domain later shows as `tick new` until the
 use cases step runs again (it offers only that one). The checks are `cargo test --lib
-features::<feature>::domain`, `::adapters` and `::usecases`. `spellbook steps aggregate --set
+features::<feature>::domain`, `::adapters`, `::usecases` and `::adapters::<root>_routes`. `spellbook steps aggregate --set
 root=TodoList --check` runs them and keeps the result in the aggregate's record; a later edit to a
 file a step covers shows `files changed since the check`. The editor's "run check" only runs after
 `spellbook trust`, which lists the commands it would run (they come from this pack's sequence
@@ -409,6 +434,51 @@ file); trust keeps a digest of them, so run it again after a command changes.
 `scripts/regenerate.sh` compares the screens in `scripts/expected/todo_list.*.steps.txt`: before
 persistence, at the end, and with `tick`'s use case taken away. This needs spellbook with
 sequences (CI installs the sorcerer revision that has them).
+
+**Walkthrough: from a model to pages.** First a shared root, then one a person owns. In
+Neovim, the checklist window (`spellbook steps` in the editor) runs each step's form from Enter
+and rechecks with `r`; the same steps from the command line:
+
+```sh
+# Exercise: shared (no owner field), so every person reads the same ones.
+spellbook new aggregate --set root=exercise --set fields="name:text:unique"   # 1. Domain model
+spellbook new persistence --set root=Exercise                                  # 2. Persistence
+spellbook new usecases --set root=Exercise --set writes=any-signed-in          # 3. Use cases
+spellbook new aggregate-routes --set root=Exercise                             # 4. Routes and pages
+spellbook steps aggregate --set root=Exercise --check                          # ✔ 1–4
+```
+
+Exercise has no parts and no methods: its use cases are create, find, list, delete and update
+(the starter wrote `edit`), and its pages need no layout. Asked `Who may change it`, `read-only`
+would give find and list only, and the list and detail pages only.
+
+```sh
+# Workout: written by hand in src/features/workouts/domain/workout.rs: an `owner: UserId`, its
+# `entries: Vec<Entry>` (each with `exercise: ExerciseId` and `sets: Vec<Set>`), `new`,
+# `add_entry(exercise)`, `log_set(entry, reps, weight)` and `enum WorkoutError`.
+spellbook steps aggregate --set root=Workout          # ◐ 1: check not run
+spellbook new persistence --set root=Workout          # 2: then fill the three holes of workout_rows.rs
+spellbook new usecases --set root=Workout             # 3: tick add_entry and log_set
+                                                      #    then fill refuse_add_entry and refuse_log_set
+spellbook new aggregate-routes --set root=Workout     # 4: then fill the layout hole of workout_show.html
+spellbook steps aggregate --set root=Workout --check  # ✔ 1–4
+```
+
+Workout is one person's: every use case and page reaches only the signed-in person's workouts,
+and `add_entry`'s exercise is checked only by its foreign key, as Exercise is shared (a reference
+to another person's root would be checked to be theirs). Add a method to `Workout` later and
+step 3 shows `<method> new`, step 4 waits; run the use cases step again (it offers only the new
+method), fill its `refuse_…` hole, and the checklist is done again. Its page gets no form for
+the new method yet: the routes step does not add one to files it already wrote.
+
+**Known limits** of the use cases and pages:
+- A method that takes a part's id (`tick(item)`) has its refusals tested, but its accepted path
+  only loosely: the generated tests give a fresh id, which the method refuses, and the route test
+  accepts the page again or its refusal. Write a test by hand for the accepted path.
+- A method added to the domain after the routes step has no form or route: step 3 shows it as new
+  and offers it, but the routes step does not add to files it already wrote, and step 4 shows done
+  again once step 3 is. Add its route and form by hand, or delete the routes files and run the step
+  again.
 
 An aggregate's root table carries the owner column (`owner_id`, from the root's `owner: UserId`
 field). The `user-scoped-sql` rule takes `owner_id` as it takes a model's `user_id`; an owner field
@@ -443,6 +513,7 @@ label, its control, its default and its help.
 | `embed-form` | a model's add form on another page: the form in a card of the page, filled in, coming back to the page |
 | `aggregate` | the start of a domain model: a root type with its id, private fields, getters, `from_parts`, `new` and a `sample()`, to finish in Rust; `spellbook model` reads it back |
 | `usecases` | an aggregate's service layer: create, find, list, delete, update (with an edit method) and one command per ticked method, each scoped to the person and checking owned references, with tests on the in-memory repository; one hole per method, its refusals |
+| `aggregate-routes` | an aggregate's plain pages: list, new, detail (its layout the one hole) and edit, a form per method, the routes that call its use cases, and their tests |
 | `persistence` | how an aggregate is stored, from its approved tables: the migration, the repository port, the rows file with its three holes (and the guide for them), the SQLite and in-memory repositories, their tests; the repository in `AppState`; the aggregate's record |
 | `chart` | a line chart as inline SVG (`shared/chart.rs`) and the component that draws one |
 | `nav-link` | one link in the nav, for a page or a chart that has an address of its own |

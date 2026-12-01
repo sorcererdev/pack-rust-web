@@ -64,9 +64,9 @@ check_steps_before_persistence() {
   spellbook steps aggregate --set root=todos::TodoList | diff - "$pack/scripts/expected/todo_list.before_persistence.steps.txt"
 }
 
-# ... and at the end, with every hole filled and the three steps' checks run (`cargo test --lib`
-# over features::todos::domain, ::adapters and ::usecases, so this also proves those filters match
-# the generated test modules): all done. Then with `tick`'s use case taken away, as when a method
+# ... and at the end, with every hole filled and the four steps' checks run (`cargo test --lib`
+# over features::todos::domain, ::adapters, ::usecases and ::adapters::todo_list_routes, so this
+# also proves those filters match the generated test modules): all done. Then with `tick`'s use case taken away, as when a method
 # is added to the domain after the use cases step: step 3 names it as new. The checks write their
 # results into the records, which the example does not keep: the records are put back, and the
 # times on the screen are masked.
@@ -135,6 +135,37 @@ check_aggregate_starter() {
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 cd "$work"
+
+# The routes step in an app made by an older pack, whose shared files lack the helpers the pages
+# use (htmx::navigate_to, TestApp::form_from_another_site, test::with_field) and whose field.html
+# controls take a leading form_id (scripts/fixtures/older_app/): the step brings its own, so the
+# pages build, pass their tests and clippy there too. Exercise's rows are filled as in the example.
+check_routes_in_an_older_app() {
+  local older
+  older="$(mktemp -d)"
+  (
+    cd "$older"
+    spellbook init --pack "$pack" >/dev/null
+    rm -f .sorcerer/pack.toml
+    quietly app --set app=todo --set title=Todo --set timestamp=20261127000000
+    cp "$pack/scripts/fixtures/older_app/test.rs" src/shared/test.rs
+    cp "$pack/scripts/fixtures/older_app/field.html" src/shared/components/field.html
+    quietly aggregate --set root=exercise --set fields="name:text:unique"
+    quietly persistence --set root=Exercise --set timestamp=20261127000700
+    quietly usecases --set root=Exercise --set writes=any-signed-in
+    quietly aggregate-routes --set root=Exercise
+    git apply --include='src/features/exercises/*' "$pack/scripts/hand_written.patch"
+    cargo fmt
+    step in_time 900 cargo test --quiet features::exercises
+    step in_time 900 cargo clippy --quiet --all-targets -- -D warnings
+  )
+  rm -rf "$older"
+}
+
+# A generator run whose screen is not wanted.
+quietly() {
+  generate "$@" >/dev/null
+}
 
 replace_example() {
   rm -rf "$pack/example"
@@ -226,6 +257,20 @@ generate usecases --set root=todos::TodoList --set methods=add_item
 check_left_out todos.todo_list tick
 generate usecases --set root=todos::TodoList --set methods=tick
 generate usecases --set root=notes::Note
+
+# Step 11: routes and pages, plain pages that call only the use cases. Tag is read-only: its list
+# and its page. TodoList's page lays its items out by hand (the layout hole, in
+# hand_written.patch), each with its tick form; Note has no parts, so its page needs no layout.
+generate aggregate-routes --set root=Tag --set writes=read-only
+generate aggregate-routes --set root=todos::TodoList
+generate aggregate-routes --set root=notes::Note
+
+# Step 12: the four steps for a shared root anyone may change, from the starter: Exercise has a
+# constructor and an edit method and no other method, so its routes post no method form.
+generate aggregate --set root=exercise --set fields="name:text:unique"
+generate persistence --set root=Exercise --set timestamp=20261127000700
+generate usecases --set root=Exercise --set writes=any-signed-in
+generate aggregate-routes --set root=Exercise
 fix_record_times
 step spellbook sync
 
@@ -237,7 +282,8 @@ fi
 
 # The holes, filled by hand: each model's invariants, the home page's tagline, the project page
 # and the hours trend (their use cases, handlers and pages), how Tag, TodoList and Note map to
-# rows, and the refusals of each method's use case.
+# rows, the refusals of each method's use case, and how a todo list's page lays out its items.
+# Exercise's rows are filled here too.
 step patch -p1 --quiet --input "$pack/scripts/hand_written.patch"
 step spellbook sync
 step cargo fmt
@@ -257,6 +303,7 @@ check_model_fixture
 check_note_fixture
 check_tables_fixture
 check_records
+check_routes_in_an_older_app
 check_steps_after_use_cases
 replace_example
 echo "example/ regenerated and green"

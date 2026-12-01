@@ -11,3 +11,11 @@ async fn list_tags_gives_every_one() {
 
     assert_eq!(listed, vec![stored]);
 }
+
+#[tokio::test]
+async fn a_tag_has_a_label() {
+    let repo = MemoryTagRepo::default();
+    let stored = repo.keep_a_sample();
+
+    assert!(!label(&stored).trim().is_empty());
+}
