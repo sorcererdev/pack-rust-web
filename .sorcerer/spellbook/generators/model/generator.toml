@@ -20,7 +20,6 @@ help  = "A singular noun in snake_case, such as project or task."
 type    = "ident"
 label   = "Plural"
 help    = "The plural, which is the table's name, such as projects."
-default = "{= model|plural =}"
 
 [inputs.fields]
 type    = "list"

@@ -108,13 +108,13 @@ rm -f .sorcerer/pack.toml
 generate app --set app=todo --set title=Todo --set timestamp=20261127000000
 
 # Walkthrough step 1: projects, a whole resource from its fields. The feature is new, so crud makes
-# it first (the plural follows the model).
-generate crud --set feature=projects --set model=project \
+# it first (the plural is given: it never follows the model).
+generate crud --set feature=projects --set model=project --set plural=projects \
   --set fields="name:text:unique,notes:text?" --set timestamp=20261127000100
 
 # Step 2: tasks, a feature made by hand, and a model that points at a project.
 generate feature --set feature=tasks
-generate crud --set feature=tasks --set model=task \
+generate crud --set feature=tasks --set model=task --set plural=tasks \
   --set fields="project:ref:projects,title:text,due_on:date,hours:float" --set timestamp=20261127000200
 
 # Step 3: the page of one project, from the granular generators (which keeps them exercised): the
@@ -136,7 +136,7 @@ generate nav-link --set path=/tasks/trend --set "label=Hours planned"
 
 # Step 5: a second model in the projects feature, pointing at a project; crud's feature use skips
 # the folder that is there.
-generate crud --set feature=projects --set model=milestone \
+generate crud --set feature=projects --set model=milestone --set plural=milestones \
   --set fields="project:ref:projects,title:text,due_on:date?" --set timestamp=20261127000150
 
 # Step 6: an aggregate, the start of a domain model. The starter writes the skeleton (its title is
