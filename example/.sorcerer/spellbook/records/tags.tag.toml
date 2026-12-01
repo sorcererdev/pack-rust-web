@@ -1,0 +1,34 @@
+# Written by spellbook when a step runs for Tag. Commit it.
+# It remembers what the code cannot say. The project, not this file, decides what is done.
+root    = "Tag"
+feature = "tags"
+
+[shape]
+lines = [
+  "Tag.id: TagId",
+  "Tag.name: String",
+]
+
+[tables]
+changes = ["Tag#id=tag_key"]
+
+[[tables.layout]]
+name    = "tags"
+address = "Tag"
+columns = [
+  { name = "tag_key", address = "Tag#id", kind = "ref", role = "id" },
+  { name = "name", address = "Tag.name", kind = "text", role = "value" },
+]
+
+[steps.persistence]
+at    = "2026-11-27T00:00:00+00:00"
+files = [
+  "migrations/20261127000400_create_tag_tables.sql",
+  "src/features/tags/ports/tag_repo.rs",
+  "src/features/tags/adapters/tag_rows.rs",
+  "src/features/tags/adapters/tag_rows_test.rs",
+  "src/features/tags/adapters/sqlite_tag_repo.rs",
+  "src/features/tags/adapters/sqlite_tag_repo_test.rs",
+  "src/features/tags/adapters/memory_tag_repo.rs",
+  "src/features/tags/adapters/memory_tag_repo_test.rs",
+]

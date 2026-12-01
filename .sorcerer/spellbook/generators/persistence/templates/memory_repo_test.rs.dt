@@ -1,0 +1,95 @@
+use super::*;
+{= if root.shared =}
+use crate::features::{= root.feature =}::adapters::{= root_ =}_rows::{
+    copy_with_a_new_id, full_sample, with_last_items_removed,
+};
+{= else =}
+use crate::features::{= root.feature =}::adapters::{= root_ =}_rows::{
+    copy_with_a_new_id, from_rows, full_sample, with_last_items_removed,
+};
+{= end =}
+
+/// `full_sample` over fresh ids{= if not root.shared =}, for `owner`{= end =}: nothing is stored here, so nothing it points at
+/// needs to be.
+fn a_full_sample({= if not root.shared =}owner: UserId{= end =}) -> {= Root =} {
+    full_sample(
+{= if not root.shared =}
+        owner,
+{= end =}
+{= for f in root.all_references =}
+        crate::features::{= f.target_feature =}::domain::{= f.target|snake =}::{= f.core =}::new(),
+{= end =}
+    )
+}
+
+#[tokio::test]
+async fn a_saved_{= root_ =}_reads_back_and_is_replaced_whole() {
+{= if not root.shared =}
+    let owner = UserId::new();
+{= end =}
+    let repo = Memory{= Root =}Repo::default();
+    let {= root_ =} = a_full_sample({= if not root.shared =}owner{= end =});
+    let smaller = with_last_items_removed(&{= root_ =}).unwrap();
+
+    repo.save(&{= root_ =}).await.unwrap();
+    repo.save(&smaller).await.unwrap();
+
+    assert_eq!(
+        repo.find({= if not root.shared =}&owner, {= end =}&{= root_ =}.id()).await.unwrap(),
+        Some(smaller.clone())
+    );
+    assert_eq!(repo.list({= if not root.shared =}&owner{= end =}).await.unwrap(), vec![smaller]);
+    assert!(repo.delete({= if not root.shared =}&owner, {= end =}&{= root_ =}.id()).await.unwrap());
+    assert_eq!(repo.find({= if not root.shared =}&owner, {= end =}&{= root_ =}.id()).await.unwrap(), None);
+}
+
+/// SQLite keeps a part's own id once across every {= root_words =}; the memory repository does too.
+#[tokio::test]
+async fn a_part_kept_in_another_{= root_ =}_is_refused() {
+{= if not root.shared =}
+    let owner = UserId::new();
+{= end =}
+    let repo = Memory{= Root =}Repo::default();
+    let {= root_ =} = a_full_sample({= if not root.shared =}owner{= end =});
+    let copy = copy_with_a_new_id(&{= root_ =}).unwrap();
+    repo.save(&{= root_ =}).await.unwrap();
+
+    let saved = repo.save(&copy).await;
+
+    if own_part_ids(&{= root_ =}).is_empty() {
+        assert!(saved.is_ok(), "{saved:?}");
+    } else {
+        assert!(matches!(&saved, Err(RepoError::Conflict(columns)) if columns == &["id"]), "{saved:?}");
+    }
+}
+{= if not root.shared =}
+
+#[tokio::test]
+async fn another_persons_{= root_ =}_is_out_of_reach() {
+    let (owner, stranger) = (UserId::new(), UserId::new());
+    let repo = Memory{= Root =}Repo::default();
+    let {= root_ =} = a_full_sample(owner);
+    let mut rows = to_rows(&{= root_ =});
+{= for t in tables.tables =}
+{= if not t.parent =}
+{= for c in t.columns =}
+{= if c.role == "owner" =}
+    rows.{= t.name =}.{= c.name =} = stranger;
+{= end =}
+{= end =}
+{= end =}
+{= end =}
+    let taken_over = from_rows(rows).unwrap();
+
+    repo.save(&{= root_ =}).await.unwrap();
+
+    assert_eq!(repo.find(&stranger, &{= root_ =}.id()).await.unwrap(), None);
+    assert_eq!(repo.list(&stranger).await.unwrap(), vec![]);
+    assert!(!repo.delete(&stranger, &{= root_ =}.id()).await.unwrap());
+    assert!(matches!(
+        repo.save(&taken_over).await,
+        Err(RepoError::Conflict(_))
+    ));
+    assert_eq!(repo.find(&owner, &{= root_ =}.id()).await.unwrap(), Some({= root_ =}));
+}
+{= end =}

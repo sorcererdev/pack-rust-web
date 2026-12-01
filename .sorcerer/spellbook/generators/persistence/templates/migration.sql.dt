@@ -1,0 +1,29 @@
+-- The tables of {= root.name =}, as approved for it (its record in .sorcerer/spellbook/records/
+-- keeps them): the root's first, each child after its parent. A child's rows go with its parent's
+-- (ON DELETE CASCADE); a row another aggregate points at cannot be deleted while it does. A
+-- part has one row per place in its list (UNIQUE parent, position), or one per parent, and that
+-- index serves the joins on the parent column too. Table and column names are quoted, so one
+-- may be named like an SQL word; a table name must still be new to the database.
+{= for t in tables.tables =}
+{= if not loop.first =}
+
+{= end =}
+CREATE TABLE "{= t.name =}" (
+{= for c in t.columns =}
+    "{= c.name =}" {= kinds[c.kind].sqlite =}{= if c.role == "id" or c.role == "surrogate" =} PRIMARY KEY{= end =}{= if not c.nullable =} NOT NULL{= end =}{= if c.role == "parent" =} REFERENCES "{= c.target =}" ("{= c.target_column =}") ON DELETE CASCADE{= elif c.target =} REFERENCES "{= c.target =}" ("{= c.target_column =}"){= end =}{= if not loop.last or t.position or t.parent and not t.many =},{= end =}
+{= end =}
+{= if t.position =}
+    UNIQUE ("{= t.parent_column =}", "{= t.position =}")
+{= elif t.parent and not t.many =}
+    UNIQUE ("{= t.parent_column =}")
+{= end =}
+);
+{= if t.many and not t.position =}
+CREATE INDEX "{= t.name =}_by_{= t.parent_column =}" ON "{= t.name =}" ("{= t.parent_column =}");
+{= end =}
+{= for c in t.columns =}
+{= if c.role == "owner" or c.role == "reference" =}
+CREATE INDEX "{= t.name =}_by_{= c.name =}" ON "{= t.name =}" ("{= c.name =}");
+{= end =}
+{= end =}
+{= end =}

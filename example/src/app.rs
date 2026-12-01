@@ -17,8 +17,12 @@ use crate::features::projects::adapters::sqlite_milestone_repo::SqliteMilestoneR
 use crate::features::projects::adapters::sqlite_project_repo::SqliteProjectRepo;
 use crate::features::projects::ports::milestone_repo::MilestoneRepo;
 use crate::features::projects::ports::project_repo::ProjectRepo;
+use crate::features::tags::adapters::sqlite_tag_repo::SqliteTagRepo;
+use crate::features::tags::ports::tag_repo::TagRepo;
 use crate::features::tasks::adapters::sqlite_task_repo::SqliteTaskRepo;
 use crate::features::tasks::ports::task_repo::TaskRepo;
+use crate::features::todos::adapters::sqlite_todo_list_repo::SqliteTodoListRepo;
+use crate::features::todos::ports::todo_list_repo::TodoListRepo;
 use crate::shared::clock::Clock;
 use crate::shared::csrf;
 use crate::shared::pages::home;
@@ -33,6 +37,8 @@ pub struct AppState {
     pub project_repo: Arc<dyn ProjectRepo>,
     pub task_repo: Arc<dyn TaskRepo>,
     pub milestone_repo: Arc<dyn MilestoneRepo>,
+    pub tag_repo: Arc<dyn TagRepo>,
+    pub todo_list_repo: Arc<dyn TodoListRepo>,
 }
 
 /// The state the server runs with: each port gets its SQLite adapter over the one pool.
@@ -43,6 +49,8 @@ pub fn state(pool: &SqlitePool, clock: Arc<dyn Clock>) -> AppState {
         project_repo: Arc::new(SqliteProjectRepo::new(pool.clone())),
         task_repo: Arc::new(SqliteTaskRepo::new(pool.clone())),
         milestone_repo: Arc::new(SqliteMilestoneRepo::new(pool.clone())),
+        tag_repo: Arc::new(SqliteTagRepo::new(pool.clone())),
+        todo_list_repo: Arc::new(SqliteTodoListRepo::new(pool.clone())),
     }
 }
 
@@ -55,8 +63,10 @@ pub fn build(state: AppState, sessions: SessionManagerLayer<SqliteStore>) -> Rou
         // spellbook:region routes (from src/features/*/mod.rs; edit .sorcerer/spellbook/regions.toml, not this block)
         .merge(crate::features::accounts::adapters::routes::routes())
         .merge(crate::features::projects::adapters::routes::routes())
+        .merge(crate::features::tags::adapters::routes::routes())
         .merge(crate::features::tasks::adapters::routes::routes())
         .merge(crate::features::todo_lists::adapters::routes::routes())
+        .merge(crate::features::todos::adapters::routes::routes())
         // spellbook:end routes
         .route("/", get(home::show))
         .nest_service("/static", ServeDir::new("static"))

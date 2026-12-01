@@ -1,0 +1,60 @@
+//! Where {= roots_words =} are kept: the port a use case reads and writes them through.
+
+use async_trait::async_trait;
+
+{= if not root.shared =}
+use crate::features::accounts::domain::user::UserId;
+{= end =}
+use crate::features::{= root.feature =}::domain::{= root_ =}::{= Root =};
+use crate::features::{= root.feature =}::domain::{= root_ =}::{= Root =}Id;
+use crate::shared::repo::RepoError;
+
+{= if root.shared =}
+/// Every {= roots_words =}, whole: the root with all its parts. {= Root =} is shared, so every person
+/// reads the same ones. `Sqlite{= Root =}Repo` keeps them in SQLite and `Memory{= Root =}Repo` in
+/// memory, for the tests of use cases; a use case takes it as `&dyn {= Root =}Repo`.
+{= else =}
+/// A person's {= roots_words =}, whole: the root with all its parts. Every method reads or writes
+/// one owner's only. `Sqlite{= Root =}Repo` keeps them in SQLite and `Memory{= Root =}Repo` in
+/// memory, for the tests of use cases; a use case takes it as `&dyn {= Root =}Repo`.
+{= end =}
+#[async_trait]
+pub trait {= Root =}Repo: Send + Sync {
+{= if root.shared =}
+    /// The {= root_words =} with this id; `None` when there is none.
+    async fn find(&self, id: &{= Root =}Id) -> Result<Option<{= Root =}>, RepoError>;
+
+    /// Every {= roots_words =}, newest first (by id, which grows with time).
+    async fn list(&self) -> Result<Vec<{= Root =}>, RepoError>;
+
+    /// Keeps the {= root_words =} as it is now: a new one is added, a stored one is replaced
+    /// whole, its parts included. Nothing is kept when any part fails: `RepoError::Conflict`
+    /// naming `id` when a part with its own id is still in another {= root_words =} (save the one
+    /// it leaves first).
+    async fn save(&self, {= root_ =}: &{= Root =}) -> Result<(), RepoError>;
+
+    /// Removes the {= root_words =} with this id and all its parts; `false` when there was none,
+    /// and `RepoError::InUse` while another aggregate's rows point at it.
+    async fn delete(&self, id: &{= Root =}Id) -> Result<bool, RepoError>;
+{= else =}
+    /// The owner's {= root_words =} with this id; `None` when there is none, or it is another
+    /// person's.
+    async fn find(&self, owner: &UserId, id: &{= Root =}Id) -> Result<Option<{= Root =}>, RepoError>;
+
+    /// The owner's {= roots_words =}, newest first (by id, which grows with time).
+    async fn list(&self, owner: &UserId) -> Result<Vec<{= Root =}>, RepoError>;
+
+    /// Keeps the {= root_words =} as it is now, for its owner: a new one is added, a stored one is
+    /// replaced whole, its parts included. Nothing is kept when any part fails:
+    /// `RepoError::Conflict` naming the key and the owner column when its id is another person's,
+    /// and naming `id` when a part with its own id is still in another {= root_words =} (save the
+    /// one it leaves first). A reference is not checked against the owner: the use case that
+    /// takes an id from a person checks it is theirs.
+    async fn save(&self, {= root_ =}: &{= Root =}) -> Result<(), RepoError>;
+
+    /// Removes the owner's {= root_words =} with this id and all its parts; `false` when the
+    /// owner has none with this id, and `RepoError::InUse` while another aggregate's rows point
+    /// at it.
+    async fn delete(&self, owner: &UserId, id: &{= Root =}Id) -> Result<bool, RepoError>;
+{= end =}
+}

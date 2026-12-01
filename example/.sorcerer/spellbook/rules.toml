@@ -150,15 +150,17 @@ message = "The domain takes the time as a parameter (`now: OffsetDateTime`); the
 
 # ---- Data ----
 
-# Every statement on a person's data names their user_id. (Accounts' own table is the users.)
+# Every statement on a person's data names their user_id, or, for an aggregate `persistence`
+# stores, its owner column (`owner_id` for an `owner: UserId` field; a part's statement reaches it
+# through its root's row). (Accounts' own table is the users.)
 [rules.user-scoped-sql]
 files   = "src/features/{feature}/adapters/sqlite_*.rs"
 exclude = ["src/features/accounts/**", "**/*_test.rs"]
 match   = { any = [
-  { kind = "string_literal", regex = "(?is)^\"\\s*(select|update|delete)\\b", not = { regex = "(?i)\\buser_id\\b" } },
-  { kind = "raw_string_literal", regex = "(?is)^r#*\"\\s*(select|update|delete)\\b", not = { regex = "(?i)\\buser_id\\b" } },
+  { kind = "string_literal", regex = "(?is)^\"\\s*(select|update|delete)\\b", not = { regex = "(?i)\\b(user|owner)_id\\b" } },
+  { kind = "raw_string_literal", regex = "(?is)^r#*\"\\s*(select|update|delete)\\b", not = { regex = "(?i)\\b(user|owner)_id\\b" } },
 ] }
-message = "This statement reads or changes rows without `user_id`: scope it to the user"
+message = "This statement reads or changes rows without `user_id` (or an aggregate's `owner_id`): scope it to the user"
 why     = "A missing `WHERE user_id = ?` shows one person another's data. A table shared by everyone says so with an allow comment."
 
 # ---- Markers: where add-field inserts ----
@@ -169,10 +171,10 @@ why     = "A missing `WHERE user_id = ?` shows one person another's data. A tabl
 [rules.markers-kept]
 files    = "src/features/{feature}/**.rs"
 match    = { any = [
-  { kind = "source_file", regex = "fn from_parts\\(", not = { regex = "// fields\\n" } },
-  { kind = "source_file", regex = "fn from_parts\\(", not = { regex = "// input fields\\n" } },
-  { kind = "source_file", regex = "fn from_parts\\(", not = { regex = "// checks\\n" } },
-  { kind = "source_file", regex = "fn from_parts\\(", not = { regex = "// unique fields\\n" } },
+  { kind = "source_file", regex = "fn checked\\(input: ", not = { regex = "// fields\\n" } },
+  { kind = "source_file", regex = "fn checked\\(input: ", not = { regex = "// input fields\\n" } },
+  { kind = "source_file", regex = "fn checked\\(input: ", not = { regex = "// checks\\n" } },
+  { kind = "source_file", regex = "fn checked\\(input: ", not = { regex = "// unique fields\\n" } },
   { kind = "source_file", regex = "fn sample_input\\(\\) ->", not = { regex = "// sample input fields\\n" } },
   { kind = "source_file", regex = "pub async fn sample\\(", not = { regex = "// fields\\n" } },
   { kind = "source_file", regex = "pub async fn sample\\(", not = { regex = "-- columns\\n" } },

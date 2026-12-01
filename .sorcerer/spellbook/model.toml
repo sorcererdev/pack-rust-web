@@ -22,8 +22,9 @@ reference = "{= target =}Id"
 owner = "UserId"
 
 # The kinds table says which Rust types are plain values: its `rust` column, and the `accepts`
-# column for the other types that count (an `i32` is an int).
-kinds = { table = "kinds", type = "rust", also = "accepts" }
+# column for the other types that count (an `i32` is an int). Its `suffix` column is what a column
+# name takes after the field's (`exercise` is `exercise_id`).
+kinds = { table = "kinds", type = "rust", also = "accepts", suffix = "suffix" }
 
 # The function the generated code rebuilds a type with, from its parts.
 rebuild = "from_parts"
@@ -31,3 +32,52 @@ rebuild = "from_parts"
 # Where a root's repository lives. A reference to a root with no such file reads "not generated
 # yet" on the screen, which is true until the repository is written.
 stored = "src/features/{= feature =}/ports/{= name|snake =}_repo.rs"
+
+# How an aggregate is stored, as a proposal the person reviews and edits before anything is
+# written (`spellbook tables TodoList`). Each name is a one-line template; the names it may use are
+# checked when the pack loads. The examples are for `Workout` with `entries: Vec<Entry>`, each
+# `Entry` with `sets: Vec<Set>` and `tags: Vec<String>`.
+[tables]
+# A type's table: `Set` is `sets`.
+table    = "{= name|snake|plural =}"
+# A list of plain values has a table too: `Workout.tags` is `workout_tags`.
+list     = "{= parent|snake =}_{= field =}"
+# Every table's key column.
+id       = "id"
+# A child's link to its parent: the `entry_id` of a set.
+parent   = "{= parent|snake =}_id"
+# A child's place in its list, counted from 0.
+position = "position"
+# A field's column, with the suffix of its kind: `exercise` is `exercise_id`, `reps` stays `reps`.
+column   = "{= field =}{= suffix =}"
+# The columns of a value kept inside its holder: `weight_value`, `weight_unit`.
+inline   = "{= field =}_{= part =}"
+# Which variant an enum holds: `load_kind` for `load: Load` kept in its holder's row, and
+# `load_kind` too in the enum's own table, where `field` is the type's name (`Load`).
+tag      = "{= field|snake =}_kind"
+# A variant's column of an enum with data: `Added { kg }` is `added_kg` (then `load_added_kg`
+# when the enum is kept in its holder's row).
+variant  = "{= variant|snake =}_{= part =}"
+# The one column of a list of plain values.
+value    = "value"
+# A table or column name the person gives must already be snake_case.
+names    = "snake"
+# The kinds table's column the screen shows beside each column's kind.
+shown    = "sqlite"
+# The kinds of the columns the rules add: ids and links are `ref`, a position is an `int`, a
+# variant's name is `text`, the owner is a `user`.
+kinds    = { id = "ref", position = "int", variant = "text", owner = "user" }
+
+# The rule choices. Each is the pack's own; spellbook has no default for any of them.
+# A value kept inside its holder (`weight: Weight`) or an enum with data: `inline` writes its parts
+# as columns of the holder, `table` gives it a table of its own. The person can choose either one
+# on the screen; this is what an unreviewed one takes.
+judgement     = "inline"
+# Which tables carry the owner column: `root` (only the aggregate's root; the parts reach the
+# owner through it) or `every`.
+owner_on      = "root"
+# A part with no id of its own gets a `surrogate` id, made fresh each time the aggregate is saved.
+child_key     = "surrogate"
+# A list keeps its order in a position column. With `false` a list's table has no position, and
+# a `Vec` comes back in no particular order (by its rows' keys, which are fresh on every save).
+ordered_lists = true

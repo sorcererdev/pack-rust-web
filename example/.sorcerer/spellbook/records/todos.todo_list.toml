@@ -1,0 +1,101 @@
+# Written by spellbook when a step runs for TodoList. Commit it.
+# It remembers what the code cannot say. The project, not this file, decides what is done.
+root    = "TodoList"
+feature = "todos"
+
+[shape]
+lines = [
+  "Blocker.Until.day: time::Date",
+  "Blocker.WaitingOn.tag: TagId",
+  "Estimate.amount: u32",
+  "Estimate.category: TagId",
+  "Estimate.unit: TimeUnit",
+  "Item.blocker: Option<Blocker>",
+  "Item.done: bool",
+  "Item.estimate: Option<Estimate>",
+  "Item.id: ItemId",
+  "Item.labels: Vec<String>",
+  "Item.steps: Vec<Step>",
+  "Item.text: String",
+  "Step.text: String",
+  "TimeUnit.Hours",
+  "TimeUnit.Minutes",
+  "TodoList.due_on: Option<time::Date>",
+  "TodoList.id: TodoListId",
+  "TodoList.items: Vec<Item>",
+  "TodoList.owner: UserId",
+  "TodoList.tag: TagId",
+  "TodoList.title: String",
+]
+
+[tables]
+changes = ["TodoList.items.estimate=table", "TodoList.items#parent=list_id"]
+
+[[tables.layout]]
+name    = "todo_lists"
+address = "TodoList"
+columns = [
+  { name = "id", address = "TodoList#id", kind = "ref", role = "id" },
+  { name = "owner_id", address = "TodoList#owner", kind = "user", role = "owner" },
+  { name = "title", address = "TodoList.title", kind = "text", role = "value" },
+  { name = "due_on", address = "TodoList.due_on", kind = "date", nullable = true, role = "value" },
+  { name = "tag_id", address = "TodoList.tag", kind = "ref", role = "reference" },
+]
+
+[[tables.layout]]
+name    = "items"
+address = "TodoList.items"
+columns = [
+  { name = "id", address = "TodoList.items#id", kind = "ref", role = "id" },
+  { name = "list_id", address = "TodoList.items#parent", kind = "ref", role = "parent" },
+  { name = "position", address = "TodoList.items#position", kind = "int", role = "position" },
+  { name = "text", address = "TodoList.items.text", kind = "text", role = "value" },
+  { name = "done", address = "TodoList.items.done", kind = "bool", role = "value" },
+  { name = "blocker_kind", address = "TodoList.items.blocker#tag", kind = "text", nullable = true, role = "tag" },
+  { name = "blocker_until_day", address = "TodoList.items.blocker.Until.day", kind = "date", nullable = true, role = "value" },
+  { name = "blocker_waiting_on_tag_id", address = "TodoList.items.blocker.WaitingOn.tag", kind = "ref", nullable = true, role = "reference" },
+]
+
+[[tables.layout]]
+name    = "estimates"
+address = "TodoList.items.estimate#table"
+columns = [
+  { name = "id", address = "TodoList.items.estimate#id", kind = "ref", role = "surrogate" },
+  { name = "item_id", address = "TodoList.items.estimate#parent", kind = "ref", role = "parent" },
+  { name = "amount", address = "TodoList.items.estimate.amount", kind = "int", role = "value" },
+  { name = "unit", address = "TodoList.items.estimate.unit", kind = "text", role = "variant" },
+  { name = "category_id", address = "TodoList.items.estimate.category", kind = "ref", role = "reference" },
+]
+
+[[tables.layout]]
+name    = "item_labels"
+address = "TodoList.items.labels"
+columns = [
+  { name = "id", address = "TodoList.items.labels#id", kind = "ref", role = "surrogate" },
+  { name = "item_id", address = "TodoList.items.labels#parent", kind = "ref", role = "parent" },
+  { name = "position", address = "TodoList.items.labels#position", kind = "int", role = "position" },
+  { name = "value", address = "TodoList.items.labels#value", kind = "text", role = "value" },
+]
+
+[[tables.layout]]
+name    = "steps"
+address = "TodoList.items.steps"
+columns = [
+  { name = "id", address = "TodoList.items.steps#id", kind = "ref", role = "surrogate" },
+  { name = "item_id", address = "TodoList.items.steps#parent", kind = "ref", role = "parent" },
+  { name = "position", address = "TodoList.items.steps#position", kind = "int", role = "position" },
+  { name = "text", address = "TodoList.items.steps.text", kind = "text", role = "value" },
+]
+
+[steps.persistence]
+at    = "2026-11-27T00:00:00+00:00"
+files = [
+  "migrations/20261127000500_create_todo_list_tables.sql",
+  "src/features/todos/ports/todo_list_repo.rs",
+  "src/features/todos/adapters/todo_list_rows.rs",
+  "src/features/todos/adapters/todo_list_rows_test.rs",
+  "src/features/todos/adapters/sqlite_todo_list_repo.rs",
+  "src/features/todos/adapters/sqlite_todo_list_repo_test.rs",
+  "src/features/todos/adapters/memory_todo_list_repo.rs",
+  "src/features/todos/adapters/memory_todo_list_repo_test.rs",
+]

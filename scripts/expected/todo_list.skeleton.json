@@ -3,6 +3,7 @@
   "feature": "todo_lists",
   "fields": [
     {
+      "address": "TodoList.id",
       "core": "TodoListId",
       "kind": "",
       "many": false,
@@ -16,6 +17,7 @@
       "written": false
     },
     {
+      "address": "TodoList.title",
       "core": "String",
       "kind": "text",
       "many": false,
@@ -29,6 +31,7 @@
       "written": false
     },
     {
+      "address": "TodoList.owner",
       "core": "UserId",
       "kind": "",
       "many": false,
@@ -42,6 +45,7 @@
       "written": false
     },
     {
+      "address": "TodoList.due_on",
       "core": "Date",
       "kind": "date",
       "many": false,
@@ -69,6 +73,7 @@
       "depth": "0",
       "fields": [
         {
+          "address": "TodoList.id",
           "core": "TodoListId",
           "kind": "",
           "many": false,
@@ -82,6 +87,7 @@
           "written": false
         },
         {
+          "address": "TodoList.title",
           "core": "String",
           "kind": "text",
           "many": false,
@@ -95,6 +101,7 @@
           "written": false
         },
         {
+          "address": "TodoList.owner",
           "core": "UserId",
           "kind": "",
           "many": false,
@@ -108,6 +115,7 @@
           "written": false
         },
         {
+          "address": "TodoList.due_on",
           "core": "Date",
           "kind": "date",
           "many": false,
@@ -131,6 +139,7 @@
       "references": [],
       "values": [
         {
+          "address": "TodoList.title",
           "core": "String",
           "kind": "text",
           "many": false,
@@ -144,6 +153,7 @@
           "written": false
         },
         {
+          "address": "TodoList.due_on",
           "core": "Date",
           "kind": "date",
           "many": false,
@@ -162,6 +172,7 @@
   ],
   "values": [
     {
+      "address": "TodoList.title",
       "core": "String",
       "kind": "text",
       "many": false,
@@ -175,6 +186,7 @@
       "written": false
     },
     {
+      "address": "TodoList.due_on",
       "core": "Date",
       "kind": "date",
       "many": false,

@@ -35,25 +35,47 @@ generate() {
   step cargo fmt
 }
 
-# `spellbook model` reads a hand-written aggregate: scripts/fixtures/todo_list.rs is a TodoList that
-# owns its items (each with an id of its own, which keeps it owned, not a second root) and refers to
-# a tag, and the screen it reads back is
-# scripts/expected/todo_list.model.txt. The fixture is in the app only while this runs.
+# `spellbook model` reads the hand-written aggregate of step 8: scripts/fixtures/todo_list.rs is a
+# TodoList that owns its items (each with an id of its own, which keeps it owned, not a second root;
+# each with an optional estimate and its steps) and refers to a tag, and the screen it reads back
+# is scripts/expected/todo_list.model.txt.
 check_model_fixture() {
-  local fixture=src/features/todos/domain/todo_list.rs
-  mkdir -p "$(dirname "$fixture")"
-  cp "$pack/scripts/fixtures/todo_list.rs" "$fixture"
   step spellbook model | grep -F "todos · TodoList"
   # The starter's own TodoList (feature todo_lists) is in the app too, so the name needs its feature.
   spellbook model todos::TodoList | diff - "$pack/scripts/expected/todo_list.model.txt"
-  rm -r src/features/todos
+}
+
+# The same fixture's tables, as step 8 approved them (the record's changes, current): the screen is
+# scripts/expected/todo_list.tables.txt.
+check_tables_fixture() {
+  spellbook tables todos::TodoList | diff - "$pack/scripts/expected/todo_list.tables.txt"
+}
+
+# Each aggregate's record (what was approved, and the shape it was approved for) is what
+# scripts/expected/<feature>.<root>.record.toml says.
+check_records() {
+  local record
+  for record in .sorcerer/spellbook/records/*.toml; do
+    diff "$record" "$pack/scripts/expected/$(basename "$record" .toml).record.toml"
+  done
+}
+
+# A record keeps the time each step ran, which changes with every run: it is set to one fixed time,
+# so the example is the same each run (as the timestamps are).
+fix_record_times() {
+  local record
+  for record in .sorcerer/spellbook/records/*.toml; do
+    sed -i.bak -E 's/^at( +)= ".*"$/at\1= "2026-11-27T00:00:00+00:00"/' "$record"
+    rm "$record.bak"
+  done
 }
 
 # The starter's skeleton, read back by `spellbook model`: the owner and the values it was given,
 # and no problems (scripts/expected/todo_list.skeleton.json). A reference is not a kind the starter
 # offers: it stops with the menu's sentence, and writes nothing.
 check_aggregate_starter() {
-  spellbook model TodoList --json | diff - "$pack/scripts/expected/todo_list.skeleton.json"
+  # The fixture of step 8 is a TodoList too (feature todos), so the name needs its feature.
+  spellbook model todo_lists::TodoList --json | diff - "$pack/scripts/expected/todo_list.skeleton.json"
   local stop
   stop="$(spellbook new aggregate --set root=plan --set fields="tag:ref" 2>&1 || true)"
   echo "$stop"
@@ -122,14 +144,35 @@ generate crud --set feature=projects --set model=milestone \
 # parts and references are written by hand.
 generate aggregate --set root=todo_list --set fields="title:text:unique,owner:user,due_on:date?"
 
+# Step 7: a shared aggregate (no owner: every person reads the same tags) and how it is stored.
+# The app's shared/repo.rs is still the one `app` has always written: persistence adds
+# `RepoError::InUse` and `refused_delete` to it, as it must in an app made by an earlier pack.
+# Each SQL statement of its adapter carries the allow comment for user-scoped-sql.
+generate aggregate --set root=tag --set fields="name:text:unique"
+# Its key column is renamed (tag_key), so every table that points at a tag must name that column.
+generate persistence --set root=Tag --set tables="Tag#id=tag_key" --set timestamp=20261127000400
+
+# Step 8: an aggregate finished by hand (scripts/fixtures/todo_list.rs: items with an estimate and
+# a blocker that point at a tag, labels, and steps under each item), stored. It points at a tag,
+# so Tag is stored first. The estimate is kept in a table of its own (`=table`, the judgement's
+# other choice); the blocker, an enum with data, stays in the item's row. The items' link to their
+# list is renamed (`list_id`), so the joins and deletes that follow a parent column are checked
+# under a rename.
+generate feature --set feature=todos
+cp "$pack/scripts/fixtures/todo_list.rs" src/features/todos/domain/todo_list.rs
+generate persistence --set root=todos::TodoList \
+  --set tables="TodoList.items.estimate=table,TodoList.items#parent=list_id" \
+  --set timestamp=20261127000500
+fix_record_times
+
 if [ "$mode" = "--raw" ]; then
   replace_example
   echo "example/ generated with its holes open (--raw)"
   exit 0
 fi
 
-# The holes, filled by hand: each model's invariants, the home page's tagline, and the project page
-# and the hours trend (their use cases, handlers and pages).
+# The holes, filled by hand: each model's invariants, the home page's tagline, the project page
+# and the hours trend (their use cases, handlers and pages), and how Tag and TodoList map to rows.
 step patch -p1 --quiet --input "$pack/scripts/hand_written.patch"
 step spellbook sync
 step cargo fmt
@@ -146,5 +189,7 @@ step spellbook sync --check
 step cargo fmt --check
 check_aggregate_starter
 check_model_fixture
+check_tables_fixture
+check_records
 replace_example
 echo "example/ regenerated and green"

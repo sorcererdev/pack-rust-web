@@ -171,7 +171,9 @@ spellbook new aggregate --set root=todo_list --set fields="title:text:unique,own
 `aggregate` writes `src/features/todo_lists/domain/todo_list.rs` (the feature follows the root,
 `todo_lists`, unless you give `--set feature=…`; it is made when it is not there) and its test:
 the id, the struct with private fields, a getter for each, the unique fields in `UNIQUE` (`title`
-here: nothing keeps it yet, the persistence step will make the unique index), `from_parts`,
+here: nothing keeps it by itself; once step 6 has made the table, add the unique index with
+`spellbook new migration`, `CREATE UNIQUE INDEX todo_lists_title_per_owner ON todo_lists
+(owner_id, "title")`), `from_parts`,
 `new`, an empty `impl` for the methods that change it, and a `sample()` for tests. `cargo test` is
 green on arrival. It writes no repository, migration or page. Add an owned part (a `Vec<Item>`
 and the `Item` type, with its getters and `from_parts`) and a reference to another root (a `tag:
@@ -183,6 +185,77 @@ spellbook model TodoList
 
 shows what spellbook read: the fields, the owner, what the list owns (with each owned type's own
 fields) and refers to, and its methods. `scripts/fixtures/todo_list.rs` is such a finished `TodoList`.
+
+**6. Storing an aggregate: persistence.** First look at the tables spellbook proposes for it:
+
+```sh
+spellbook tables TodoList
+```
+
+```text
+todo_lists    id TEXT, owner_id TEXT → users, title TEXT, due_on TEXT optional, tag_id TEXT → tags
+items         id TEXT, todo_list_id TEXT → todo_lists, position INTEGER, text TEXT, done INTEGER,
+              estimate_amount INTEGER optional, estimate_unit TEXT optional, estimate_category_id TEXT optional → tags,
+              estimate: inline columns · default · not reviewed · alternative: own table
+              blocker_kind TEXT optional, blocker_until_day TEXT optional, blocker_waiting_on_tag_id TEXT optional → tags
+              blocker: inline columns · default · not reviewed · alternative: own table
+item_labels   id TEXT (surrogate), item_id TEXT → items, position INTEGER, value TEXT
+steps         id TEXT (surrogate), item_id TEXT → items, position INTEGER, text TEXT
+
+record: .sorcerer/spellbook/records/todos.todo_list.toml · none yet
+```
+
+Each type is a table, laid out by `model.toml`'s `[tables]` (below). A value with no id of its own
+held once (`estimate`) is a judgement: kept in its holder's row (the default) or in a table of its
+own. Rename a table or a column, or choose, in the window's Tables control or on the command line,
+then write it:
+
+```sh
+spellbook new persistence --set root=TodoList --set tables="TodoList.items.estimate=inline"
+```
+
+`persistence` writes, in the root's feature:
+
+- `migrations/<timestamp>_create_todo_list_tables.sql`: a table per table of the layout, the
+  root's first; a part's rows go with its parent's (`ON DELETE CASCADE`), and a list's table is
+  `UNIQUE (parent, position)`;
+- `ports/todo_list_repo.rs`: `TodoListRepo` with `find`, `list` (newest first), `save` and
+  `delete`, each for one owner;
+- `adapters/todo_list_rows.rs`: a row struct per table, `TodoListRows`, and three holes,
+  `to_rows`, `from_rows` and `full_sample` (a test sample using every part of the model). They
+  are the judgement of the mapping, and the guide beside the generator,
+  `.sorcerer/spellbook/generators/persistence/guidance/mapping.md`, says how to fill them: a
+  person reads it, and `spellbook holes` and conjure send it with each hole. It is yours to edit;
+- `adapters/sqlite_todo_list_repo.rs`: `save` is one transaction (the root's row added or written
+  over, the parts' rows removed, then added parent first and in order), `find` reads the root's
+  row and then each part's, joined up to the root and ordered by each parent's position, then
+  their own. Every read and delete names the owner, a part's through its root's row, and a
+  part's rows are written only after the root's row passed the owner check in the same
+  transaction. A reference is not checked against the owner: a use case that takes an id from a
+  person checks that it is theirs. Deleting a root another aggregate points at is refused as
+  `RepoError::InUse`;
+- `adapters/memory_todo_list_repo.rs`: the same promises in memory, for the tests of use cases;
+- the tests beside them, which judge the holes: the rows round trip, every table filled, a missing
+  parent or a gap in a list refused, then through SQLite the round trip, a save that replaces the
+  parts, a save that fails halfway leaving the stored list whole, another person's list out of
+  reach, and delete.
+
+A table name must be new to the database: the tables screen refuses a name another aggregate's
+record uses, but not a table `crud` or `auth` made (`tasks`, `users`), which fails when the
+migration runs. `AppState` gains `todo_list_repo`. Fill the three holes, then `cargo test todos::adapters`.
+
+The plan also writes the aggregate's **record**, `.sorcerer/spellbook/records/todos.todo_list.toml`:
+the tables as approved, the changes that made them and the model's shape at the time. Commit it.
+The next `spellbook tables` or `persistence` for the same root starts from its changes while the
+model's shape is the same, and says so when it is not.
+
+**A shared root.** A root with no `UserId` field (`spellbook new aggregate --set root=tag --set
+fields="name:text:unique"`) is everyone's: its repository takes no owner, its tables have no owner
+column, and each SQL statement of its adapter carries `// spellbook:allow user-scoped-sql — Tag
+is shared: every person reads it`, so `spellbook check` stays clean and the reason is written
+down. A root that refers to another (`tag: TagId`) needs that root stored first: until
+`tags/ports/tag_repo.rs` exists, `spellbook tables` stops with `TodoList.tag refers to Tag, which
+has no repository yet: run persistence for Tag first`.
 
 ### Fields
 
@@ -243,6 +316,23 @@ spellbook model src/features/todos/domain/todo_list.rs   # the same, by file; sa
 screen over the file. `scripts/regenerate.sh` checks a hand-written aggregate against its expected
 screen (`scripts/fixtures/todo_list.rs`, `scripts/expected/todo_list.model.txt`).
 
+**How an aggregate is stored.** `model.toml`'s `[tables]` section holds the conventions the
+persistence step lays tables out by: a type's table is its snake_case plural (`Set` is `sets`), a
+child links to its parent by `<parent>_id` and keeps its place in a `position` column counted from
+0, a field's column takes its kind's `suffix` (`exercise` is `exercise_id`), and a value kept inside
+its holder gets one column per part (`weight_value`, `weight_unit`). The pack also sets the rule
+choices: such a value is kept `inline` unless the person picks its own table, only the root carries
+the owner column, a part with no id of its own gets a `surrogate` id, and lists are ordered. A
+column's SQLite type is its kind's `sqlite` cell in `tables.toml`. The tables approved for the
+hand-written `TodoList` are in `scripts/expected/todo_list.tables.txt`; `scripts/regenerate.sh`
+checks them with `spellbook tables todos::TodoList`, and each aggregate's record against
+`scripts/expected/<feature>.<root>.record.toml`.
+
+An aggregate's root table carries the owner column (`owner_id`, from the root's `owner: UserId`
+field). The `user-scoped-sql` rule takes `owner_id` as it takes a model's `user_id`; an owner field
+named otherwise gives a column the rule does not know, so rename the column to `owner_id` on the
+tables screen (`TodoList#owner=owner_id`).
+
 The `user` kind (`owner:user`) is the person a row belongs to: a field of the `UserId` the app
 pack's accounts feature writes. `crud`, `model`, `form` and `add-field` make their own `user_id` and
 do not offer it. `aggregate` does.
@@ -270,14 +360,16 @@ label, its control, its default and its help.
 | `add-unique` | one field of a crud's model made unique: the index's migration, the field in `UNIQUE`, two tests |
 | `embed-form` | a model's add form on another page: the row in the page, filled in, coming back to the page |
 | `aggregate` | the start of a domain model: a root type with its id, private fields, getters, `from_parts`, `new` and a `sample()`, to finish in Rust; `spellbook model` reads it back |
+| `persistence` | how an aggregate is stored, from its approved tables: the migration, the repository port, the rows file with its three holes (and the guide for them), the SQLite and in-memory repositories, their tests; the repository in `AppState`; the aggregate's record |
 | `chart` | a line chart as inline SVG (`shared/chart.rs`) and the component that draws one |
 | `nav-link` | one link in the nav, for a page or a chart that has an address of its own |
 | `use-port`, `add-port`, `use-clock`, `question-mark` | the fixes the rules offer. `use-port` and `use-clock` look for the argument on the line of the call, so another handler that passes the same port does not hide a call that lacks it |
 
 ## Developing the pack
 
-`scripts/regenerate.sh` rebuilds `example/` from the generators (walkthrough steps 0 to 5, each
-generator followed by `cargo fmt`, as a person works),
+`scripts/regenerate.sh` rebuilds `example/` from the generators (walkthrough steps 0 to 6, each
+generator followed by `cargo fmt`, as a person works: step 6 stores a shared `Tag` and the
+hand-written `todos::TodoList` of `scripts/fixtures/todo_list.rs`),
 fills its holes from `scripts/hand_written.patch`, and runs `cargo test`, `cargo clippy -- -D
 warnings`, `spellbook check`, `spellbook sync --check` and `cargo fmt --check`. CI runs it and
 fails when the committed `example/` differs from what the generators write. It needs spellbook
@@ -289,8 +381,10 @@ fails when the committed `example/` differs from what the generators write. It n
 add-field migration is named `add_fields_to_<plural>` (a path cannot loop over the fields), an
 insert whose loop writes nothing leaves an empty line (`cargo fmt` removes it), a crud model
 without references carries an `#[allow(unused_variables)]` on its `<model>_form_choices` use case (a template
-cannot ask whether any field is a reference), and `embed-form` asks for the model's feature
-(`model_feature`) and plural, since a query cannot find the feature that holds a form. The generated code is formatted by `cargo fmt`,
+cannot ask whether any field is a reference), `embed-form` asks for the model's feature
+(`model_feature`) and plural, since a query cannot find the feature that holds a form, and
+`persistence` works around a template that cannot look a table up by name (see its
+`generator.toml`). The generated code is formatted by `cargo fmt`,
 which regenerate.sh runs: a template cannot know how long a line will be.
 
 The vendored htmx, `al.css` and the alder-ui fonts are copied byte for byte from the app

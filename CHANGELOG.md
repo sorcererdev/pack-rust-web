@@ -2,9 +2,68 @@
 
 ## Unreleased
 
-The domain model (needs spellbook 0.11.0; CI installs it from sorcerer revision 7d254df until it
+Storing an aggregate (needs the next spellbook release; CI installs it from sorcerer revision b446e48 until it
 is released):
 
+- New generator `persistence`: `spellbook new persistence --set root=TodoList` writes, from the
+  aggregate and the tables approved for it (`spellbook tables TodoList`, or the window's Tables
+  control; `--set tables="TodoList.items.estimate=inline"` on the command line), the migration
+  (`<timestamp>_create_<root>_tables.sql`), the repository port (`find`, `list`, `save`,
+  `delete`, each for one owner; none for a shared root), `adapters/<root>_rows.rs` (a row struct
+  per table, `<Root>Rows`, `RowId` for the parts with no id of their own, `position_of`, and three
+  holes: `to_rows`, `from_rows`, `full_sample`), the SQLite repository (a save is one transaction:
+  the root's row added or written over when it is the owner's, the parts' rows removed, then
+  added parent first and in order; a read joins each part up to the root's row and orders it by
+  each parent's position, then its own), an in-memory repository for the tests of use cases, and
+  their tests. `AppState` gains the repository. The plan writes the aggregate's record under
+  `.sorcerer/spellbook/records/`.
+- `guidance/mapping.md` beside the generator is the guide the three holes name: how values go
+  into rows and back, ids and added keys, positions, inlined values, corrupt rows and their
+  sentences, the full sample.
+- A reference column's id type in a row struct is `id_type!(TagId)`, a macro the rows file
+  writes from the model's references (now including those inside an enum's variants), keyed by
+  the column's `core`: a reference inside a value or an enum kept inline is typed too.
+- A reference column points at the referenced table's key column as approved
+  (`REFERENCES "tags" ("tag_key")`), from the layout's `target_column`, and so does each join; a
+  renamed root key no longer breaks the aggregates that point at it. Table and index names are
+  quoted. `id_type!` is keyed by the root and its id type (`id_type!(Tag: TagId)`).
+- `RepoError::InUse` and `refused_delete`: a persistence delete refused by a foreign key, a root
+  another aggregate still points at. `persistence` adds them (and their test) to the app's
+  `shared/repo.rs` when it lacks them, so an app made by an earlier pack builds; the `app`
+  template is unchanged. The memory repository cannot see other aggregates and says so.
+- `markers-kept` finds `model`'s domain files by `fn checked(input: `, which only `model` writes,
+  not by `fn from_parts(`: an aggregate's domain file (from `aggregate` or by hand) is no longer
+  flagged, so a new project's `spellbook check` is clean.
+- The guide asks for `return …;` only when helper `fn`s follow the story (clippy refuses a needless
+  one), and has a worked `from_rows`.
+- Saving another person's root id is `Conflict` naming the key and the owner column; a part with
+  its own id still in another aggregate is `Conflict(["id"])`, in SQLite and now in memory too.
+- The rows tests check a missing parent for each table with a parent and a gap for each list. The
+  guide covers values kept in their own table, lists of plain values and variant column names.
+- `model.toml` `[tables]` gains `variant` (a variant's column, `added_kg`) and `names = "snake"`,
+  and `tag` filters its field (`{= field|snake =}_kind`), as spellbook c93ba8f requires. The
+  templates take each table's `position` and each path step's from the layout.
+- `aggregate` no longer says persistence makes the unique index of a `:unique` field: it says to
+  add it with `spellbook new migration` once persistence has made the table.
+- A shared root's adapter carries `// spellbook:allow user-scoped-sql — <Root> is shared: every
+  person reads it` above each statement.
+- `user-scoped-sql` takes an aggregate's `owner_id` as it takes a model's `user_id` (scry's
+  `user-scoping` rule and `conventions.md` say so too).
+- The example app gains step 6: a shared `Tag` and the hand-written `todos::TodoList`
+  (`scripts/fixtures/todo_list.rs`, whose items now have an optional estimate kept in its own table and an optional blocker (an enum
+  with data) kept inline, both pointing at a tag, labels (a list of text), and
+  ordered steps with no id), both stored, with their holes filled in `scripts/hand_written.patch`.
+  `regenerate.sh` checks each record against `scripts/expected/<feature>.<root>.record.toml`,
+  with the time a step ran set to one fixed time.
+
+The domain model (needs spellbook 0.11.0; CI installs it from sorcerer revision 91eed20 until it
+is released):
+
+- `model.toml` has a `[tables]` section: the names of the tables and columns the persistence step
+  proposes (`sets`, `entry_id`, `position`, `weight_value`) and the rule choices (inline values,
+  the owner on the root, surrogate ids for parts, ordered lists), and its `kinds` line names the
+  kinds table's `suffix` column. `scripts/expected/todo_list.tables.txt` is the proposal for the
+  hand-written TodoList.
 - `.sorcerer/spellbook/model.toml` says where aggregates live (`src/features/*/domain/*.rs`, one
   per file, accounts left out), the id, reference and owner names, `from_parts` as the way a type
   is rebuilt, and where a repository lives. `spellbook model` reads aggregates with it.
@@ -19,7 +78,8 @@ is released):
   With 7 fields or more, `from_parts` (and from 8, `new`) carries an
   `#[expect(clippy::too_many_arguments)]` with its reason, so clippy stays clean.
   A field may be `:unique` (the form's Unique column): it is listed in the root's `UNIQUE`, which
-  nothing keeps yet; the persistence step makes the unique index. The feature defaults to the
+  nothing keeps by itself: once `persistence` has made the table, add the unique index with
+  `spellbook new migration` (`persistence` does not read `UNIQUE`). The feature defaults to the
   root's plural on the command line too (it went into `accounts` when that was the only feature).
 - An owned type may have an id of its own (`Item { id: ItemId, … }`): spellbook reads it as owned,
   not as a second root. `accepts` lets `text` take a `&str` parameter.

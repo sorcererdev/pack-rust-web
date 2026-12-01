@@ -1,0 +1,62 @@
+use super::*;
+
+/// `full_sample` over fresh ids: the rows are checked here without a database, so nothing it
+/// points at needs to be stored.
+fn a_full_sample() -> {= Root =} {
+    full_sample(
+{= if not root.shared =}
+        crate::features::accounts::domain::user::UserId::new(),
+{= end =}
+{= for f in root.all_references =}
+        crate::features::{= f.target_feature =}::domain::{= f.target|snake =}::{= f.core =}::new(),
+{= end =}
+    )
+}
+
+#[test]
+fn a_full_sample_comes_back_from_its_rows() {
+    let {= root_ =} = a_full_sample();
+
+    assert_eq!(from_rows(to_rows(&{= root_ =})).unwrap(), {= root_ =});
+}
+{= for t in tables.tables =}
+{= if loop.last and t.parent =}
+
+/// The guide asks the sample for parts at every level and two items in each list, so the round
+/// trip proves every table.
+#[test]
+fn a_full_sample_fills_every_table() {
+    let rows = to_rows(&a_full_sample());
+
+{= for other in tables.tables =}
+{= if other.many =}
+    assert!(rows.{= other.name =}.len() >= 2, "{= other.name =} has fewer than two rows");
+{= elif other.parent =}
+    assert!(!rows.{= other.name =}.is_empty(), "{= other.name =} has no rows");
+{= end =}
+{= end =}
+}
+{= end =}
+{= end =}
+{= for t in tables.tables =}
+{= if t.parent =}
+
+#[test]
+fn a_{= t.name =}_row_whose_parent_row_is_missing_does_not_read() {
+    let mut rows = to_rows(&a_full_sample());
+    rows.{= t.name =}.last_mut().unwrap().{= t.parent_column =} = {= for p in tables.tables =}{= if p.name == t.parent =}{= for k in p.columns =}{= if k.role == "id" =}{= p.type =}Id::new(){= elif k.role == "surrogate" =}RowId::new(){= end =}{= end =}{= end =}{= end =};
+
+    assert!(matches!(from_rows(rows), Err(RepoError::Corrupt(_))));
+}
+{= end =}
+{= if t.position =}
+
+#[test]
+fn a_gap_in_the_positions_of_{= t.name =}_does_not_read() {
+    let mut rows = to_rows(&a_full_sample());
+    rows.{= t.name =}.last_mut().unwrap().{= t.position =} += 1;
+
+    assert!(matches!(from_rows(rows), Err(RepoError::Corrupt(_))));
+}
+{= end =}
+{= end =}

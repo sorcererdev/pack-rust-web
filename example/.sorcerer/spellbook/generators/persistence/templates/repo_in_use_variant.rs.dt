@@ -1,0 +1,4 @@
+/// The row cannot be removed while rows of another table point at it (a tag a todo list still
+/// names, say). It carries the database's message.
+#[error("still in use: {0}")]
+InUse(String),

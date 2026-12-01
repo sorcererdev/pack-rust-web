@@ -17,12 +17,47 @@ pub struct TodoList {
     items: Vec<Item>,
 }
 
-/// One thing to do on a list, with an id of its own so a person can tick it off by id.
+/// One thing to do on a list, with an id of its own so a person can tick it off by id. It may
+/// have an estimate, a blocker, labels (plain text) and steps, which have no id of their own.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Item {
     id: ItemId,
     text: String,
     done: bool,
+    estimate: Option<Estimate>,
+    blocker: Option<Blocker>,
+    labels: Vec<String>,
+    steps: Vec<Step>,
+}
+
+/// How long an item should take, and the kind of work it was measured against (a tag): a value,
+/// with no id, kept inside its item.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Estimate {
+    amount: u32,
+    unit: TimeUnit,
+    category: TagId,
+}
+
+/// What an estimate counts.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TimeUnit {
+    Minutes,
+    Hours,
+}
+
+/// What an item waits for, if anything: a day, or the work of a tag. An enum whose variants hold
+/// data, kept in its item's row.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Blocker {
+    Until { day: time::Date },
+    WaitingOn { tag: TagId },
+}
+
+/// One step of an item, in order. It has no id: it is known by its place in the item.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Step {
+    text: String,
 }
 
 impl TodoList {
@@ -77,6 +112,10 @@ impl TodoList {
             id: ItemId::new(),
             text,
             done: false,
+            estimate: None,
+            blocker: None,
+            labels: Vec::new(),
+            steps: Vec::new(),
         });
         Ok(())
     }
@@ -106,8 +145,72 @@ impl Item {
         self.done
     }
 
-    pub(crate) fn from_parts(id: ItemId, text: String, done: bool) -> Item {
-        Item { id, text, done }
+    pub fn estimate(&self) -> Option<Estimate> {
+        self.estimate
+    }
+
+    pub fn blocker(&self) -> Option<Blocker> {
+        self.blocker
+    }
+
+    pub fn labels(&self) -> &[String] {
+        &self.labels
+    }
+
+    pub fn steps(&self) -> &[Step] {
+        &self.steps
+    }
+
+    pub(crate) fn from_parts(
+        id: ItemId,
+        text: String,
+        done: bool,
+        estimate: Option<Estimate>,
+        blocker: Option<Blocker>,
+        labels: Vec<String>,
+        steps: Vec<Step>,
+    ) -> Item {
+        Item {
+            id,
+            text,
+            done,
+            estimate,
+            blocker,
+            labels,
+            steps,
+        }
+    }
+}
+
+impl Estimate {
+    pub fn amount(&self) -> u32 {
+        self.amount
+    }
+
+    pub fn unit(&self) -> TimeUnit {
+        self.unit
+    }
+
+    pub fn category(&self) -> TagId {
+        self.category
+    }
+
+    pub(crate) fn from_parts(amount: u32, unit: TimeUnit, category: TagId) -> Estimate {
+        Estimate {
+            amount,
+            unit,
+            category,
+        }
+    }
+}
+
+impl Step {
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    pub(crate) fn from_parts(text: String) -> Step {
+        Step { text }
     }
 }
 

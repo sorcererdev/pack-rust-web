@@ -47,7 +47,10 @@ route is public (sign-up, log-in).
 ## Accounts and safety
 
 - Every table of a person's data has `user_id TEXT NOT NULL REFERENCES users (id)`, and every
-  repository method takes the user and puts `user_id = ?` in its SQL.
+  repository method takes the user and puts `user_id = ?` in its SQL. An aggregate `persistence`
+  stores keeps its owner on the root's table only (`owner_id`, from its `owner: UserId` field):
+  every statement on a part joins up to the root's row and names `owner_id = ?` there. A shared
+  aggregate (no owner) says so in an allow comment above each statement.
 - Sessions live in SQLite; the cookie is `HttpOnly`, `SameSite=Lax`, `Secure` in a release build.
   Log-in gives the session a new id.
 - No CSRF tokens: `shared::csrf` refuses a POST, PUT or DELETE whose `Sec-Fetch-Site` is not
