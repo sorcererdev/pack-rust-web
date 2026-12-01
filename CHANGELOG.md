@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Storing an aggregate (needs spellbook 0.12.0; CI installs it from sorcerer revision b8ad07d until it
+Storing an aggregate (needs the next spellbook release; CI installs it from sorcerer revision b446e48 until it
 is released):
 
 - New generator `persistence`: `spellbook new persistence --set root=TodoList` writes, from the
