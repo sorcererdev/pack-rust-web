@@ -380,7 +380,9 @@ pages, in crud's style, in `adapters/<root>_routes.rs` (merged into the feature'
 
 Another person's id or a missing one is `404`; a write from another site is `403`. New needs a
 constructor and Edit an edit method; a read-only shared root has the list and its page only. Each
-method's form is a macro in `components/<root>_forms.html`. The page's one hole, `layout`, lays
+method's form is a macro in `components/<root>_forms.html`. The pages use only what the step
+brings (`shared/aggregate_pages.rs`, `shared/components/aggregate_fields.html`, written once when
+missing), not the app's own `htmx.rs` or `field.html`. The page's one hole, `layout`, lays
 out the parts under their parent and calls each form beside what it acts on (the guide is beside
 the generator); a root with no parts has none. A `<select>` lists the rows of the root a
 reference points at, each shown by its label (`list_<plural>::label`: its first text field, or
