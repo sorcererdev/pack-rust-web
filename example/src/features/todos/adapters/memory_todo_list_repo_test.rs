@@ -25,12 +25,12 @@ async fn a_saved_todo_list_reads_back_and_is_replaced_whole() {
     repo.save(&smaller).await.unwrap();
 
     assert_eq!(
-        repo.find(&owner, &todo_list.id()).await.unwrap(),
+        repo.find(&owner, &todo_list.id).await.unwrap(),
         Some(smaller.clone())
     );
     assert_eq!(repo.list(&owner).await.unwrap(), vec![smaller]);
-    assert!(repo.delete(&owner, &todo_list.id()).await.unwrap());
-    assert_eq!(repo.find(&owner, &todo_list.id()).await.unwrap(), None);
+    assert!(repo.delete(&owner, &todo_list.id).await.unwrap());
+    assert_eq!(repo.find(&owner, &todo_list.id).await.unwrap(), None);
 }
 
 #[tokio::test]
@@ -40,7 +40,7 @@ async fn a_kept_sample_is_found() {
 
     let kept = repo.keep_a_sample(owner);
 
-    assert_eq!(repo.find(&owner, &kept.id()).await.unwrap(), Some(kept));
+    assert_eq!(repo.find(&owner, &kept.id).await.unwrap(), Some(kept));
 }
 
 /// SQLite keeps a part's own id once across every todo list; the memory repository does too.
@@ -75,15 +75,15 @@ async fn another_persons_todo_list_is_out_of_reach() {
 
     repo.save(&todo_list).await.unwrap();
 
-    assert_eq!(repo.find(&stranger, &todo_list.id()).await.unwrap(), None);
+    assert_eq!(repo.find(&stranger, &todo_list.id).await.unwrap(), None);
     assert_eq!(repo.list(&stranger).await.unwrap(), vec![]);
-    assert!(!repo.delete(&stranger, &todo_list.id()).await.unwrap());
+    assert!(!repo.delete(&stranger, &todo_list.id).await.unwrap());
     assert!(matches!(
         repo.save(&taken_over).await,
         Err(RepoError::Conflict(_))
     ));
     assert_eq!(
-        repo.find(&owner, &todo_list.id()).await.unwrap(),
+        repo.find(&owner, &todo_list.id).await.unwrap(),
         Some(todo_list)
     );
 }

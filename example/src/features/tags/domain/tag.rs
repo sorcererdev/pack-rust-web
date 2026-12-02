@@ -13,34 +13,21 @@ crate::id_newtype!(TagId);
 /// when there is no owner).
 pub const UNIQUE: &[&str] = &["name"];
 
-/// One tag. Its fields are private: the getters read them, and the methods that
-/// change it go in the empty `impl` below.
+/// One tag. Its fields are public: the code that reads it reads them directly, and
+/// the methods that change it go in the empty `impl` below.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tag {
-    id: TagId,
-    name: String,
+    pub id: TagId,
+    pub name: String,
 }
 
 impl Tag {
-    /// The tag's id.
-    pub fn id(&self) -> TagId {
-        self.id
-    }
-
-    /// The tag's name.
-    pub fn name(&self) -> &str {
-        self.name.as_str()
-    }
-
-    /// The one place it is put together from its parts: a new one, and one read back from
-    /// storage.
-    pub(crate) fn from_parts(id: TagId, name: String) -> Tag {
-        Tag { id, name }
-    }
-
     /// A new tag with an id of its own.
     pub fn new(name: String) -> Tag {
-        Tag::from_parts(TagId::new(), name)
+        Tag {
+            id: TagId::new(),
+            name,
+        }
     }
 
     /// Changes the values a person may edit: every field but the owner. This is the method the

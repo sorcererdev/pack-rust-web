@@ -33,7 +33,7 @@ impl MemoryExerciseRepo {
     /// use case's test starts from. Its references are fresh ids with nothing kept behind them, so
     /// a test that needs one to be the person's keeps that one itself.
     ///
-    /// Example: `let stored = repo.keep_a_sample();` then `repo.find(&stored.id())` finds it.
+    /// Example: `let stored = repo.keep_a_sample();` then `repo.find(&stored.id)` finds it.
     pub fn keep_a_sample(&self) -> Exercise {
         let sample = full_sample();
         // A lock a panicking test left behind still holds every kept value, so a helper goes on.
@@ -49,12 +49,12 @@ impl MemoryExerciseRepo {
 impl ExerciseRepo for MemoryExerciseRepo {
     async fn find(&self, id: &ExerciseId) -> Result<Option<Exercise>, RepoError> {
         let kept = self.kept()?;
-        Ok(kept.iter().find(|stored| stored.id() == *id).cloned())
+        Ok(kept.iter().find(|stored| stored.id == *id).cloned())
     }
 
     async fn list(&self) -> Result<Vec<Exercise>, RepoError> {
         let mut found = self.kept()?.clone();
-        found.sort_by_key(|stored| std::cmp::Reverse(stored.id()));
+        found.sort_by_key(|stored| std::cmp::Reverse(stored.id));
         Ok(found)
     }
 
@@ -63,7 +63,7 @@ impl ExerciseRepo for MemoryExerciseRepo {
         if parts_kept_elsewhere(&kept, exercise) {
             return Err(RepoError::Conflict(vec!["id".to_string()]));
         }
-        kept.retain(|stored| stored.id() != exercise.id());
+        kept.retain(|stored| stored.id != exercise.id);
         kept.push(exercise.clone());
         Ok(())
     }
@@ -71,7 +71,7 @@ impl ExerciseRepo for MemoryExerciseRepo {
     async fn delete(&self, id: &ExerciseId) -> Result<bool, RepoError> {
         let mut kept = self.kept()?;
         let before = kept.len();
-        kept.retain(|stored| stored.id() != *id);
+        kept.retain(|stored| stored.id != *id);
         Ok(kept.len() < before)
     }
 }
@@ -82,7 +82,7 @@ impl ExerciseRepo for MemoryExerciseRepo {
 fn parts_kept_elsewhere(kept: &[Exercise], exercise: &Exercise) -> bool {
     let ids = own_part_ids(exercise);
     kept.iter()
-        .filter(|stored| stored.id() != exercise.id())
+        .filter(|stored| stored.id != exercise.id)
         .any(|stored| own_part_ids(stored).iter().any(|id| ids.contains(id)))
 }
 

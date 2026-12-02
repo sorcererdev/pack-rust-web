@@ -11,7 +11,7 @@ async fn a_saved_exercise_reads_back_whole() {
     repo.save(&exercise).await.unwrap();
 
     assert_eq!(
-        repo.find(&exercise.id()).await.unwrap(),
+        repo.find(&exercise.id).await.unwrap(),
         Some(exercise.clone())
     );
     assert_eq!(repo.list().await.unwrap(), vec![exercise]);
@@ -27,7 +27,7 @@ async fn saving_again_replaces_its_parts() {
 
     repo.save(&smaller).await.unwrap();
 
-    assert_eq!(repo.find(&exercise.id()).await.unwrap(), Some(smaller));
+    assert_eq!(repo.find(&exercise.id).await.unwrap(), Some(smaller));
 }
 
 /// A part's own id is kept once in its table, across every exercise: a copy under a new
@@ -61,9 +61,9 @@ async fn deleting_a_exercise_deletes_its_parts() {
     let repo = SqliteExerciseRepo::new(pool.clone());
     let exercise = stored_sample(&pool, &user.id).await.unwrap();
 
-    assert!(repo.delete(&exercise.id()).await.unwrap());
+    assert!(repo.delete(&exercise.id).await.unwrap());
 
-    assert_eq!(repo.find(&exercise.id()).await.unwrap(), None);
+    assert_eq!(repo.find(&exercise.id).await.unwrap(), None);
     assert_eq!(rows_in(&pool, "exercises").await, 0, "exercises");
 }
 

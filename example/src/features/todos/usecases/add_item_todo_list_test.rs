@@ -27,16 +27,12 @@ impl Repos {
         todo_list: &TodoList,
         input: AddItemTodoListInput,
     ) {
-        let answer = self.add_item(person, &todo_list.id(), input).await;
+        let answer = self.add_item(person, &todo_list.id, input).await;
         assert!(
             matches!(answer, Err(AddItemTodoListError::Refused(_))),
             "add_item was not refused: {answer:?}"
         );
-        let kept = self
-            .todo_lists
-            .find(&person, &todo_list.id())
-            .await
-            .unwrap();
+        let kept = self.todo_lists.find(&person, &todo_list.id).await.unwrap();
         assert_eq!(kept.as_ref(), Some(todo_list), "a refusal saved a change");
     }
 }
@@ -64,9 +60,9 @@ async fn add_item_todo_list_does_what_the_todo_list_does_and_saves_it() {
     let mut expected = stored.clone();
     let outcome = expected.add_item(copy.text);
 
-    let answer = repos.add_item(person, &stored.id(), input).await;
+    let answer = repos.add_item(person, &stored.id, input).await;
 
-    let kept = repos.todo_lists.find(&person, &stored.id()).await.unwrap();
+    let kept = repos.todo_lists.find(&person, &stored.id).await.unwrap();
     match outcome {
         Ok(_) => {
             assert!(answer.is_ok(), "{answer:?}");
@@ -89,7 +85,7 @@ async fn add_item_todo_list_of_another_person_is_not_found() {
     let person = UserId::new();
     let owner = UserId::new();
     let stored = repos.todo_lists.keep_a_sample(owner);
-    let id = stored.id();
+    let id = stored.id;
     let input = AddItemTodoListInput {
         text: crate::shared::sample::Sample::sample(),
     };
@@ -101,7 +97,7 @@ async fn add_item_todo_list_of_another_person_is_not_found() {
         "{answer:?}"
     );
     assert_eq!(
-        repos.todo_lists.find(&owner, &stored.id()).await.unwrap(),
+        repos.todo_lists.find(&owner, &stored.id).await.unwrap(),
         Some(stored)
     );
 }

@@ -9,41 +9,21 @@ crate::id_newtype!(NoteId);
 /// that list too.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Note {
-    id: NoteId,
-    owner: UserId,
-    text: String,
-    list: TodoListId,
+    pub id: NoteId,
+    pub owner: UserId,
+    pub text: String,
+    pub list: TodoListId,
 }
 
 impl Note {
-    pub fn id(&self) -> NoteId {
-        self.id
-    }
-
-    pub fn owner(&self) -> UserId {
-        self.owner
-    }
-
-    pub fn text(&self) -> &str {
-        &self.text
-    }
-
-    pub fn list(&self) -> TodoListId {
-        self.list
-    }
-
-    pub(crate) fn from_parts(id: NoteId, owner: UserId, text: String, list: TodoListId) -> Note {
+    /// A new note with an id of its own.
+    pub fn new(owner: UserId, text: String, list: TodoListId) -> Note {
         Note {
-            id,
+            id: NoteId::new(),
             owner,
             text,
             list,
         }
-    }
-
-    /// A new note with an id of its own.
-    pub fn new(owner: UserId, text: String, list: TodoListId) -> Note {
-        Note::from_parts(NoteId::new(), owner, text, list)
     }
 
     /// Changes the text, which is what a person may edit. A text longer than `MAX_TEXT`

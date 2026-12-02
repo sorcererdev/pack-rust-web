@@ -17,10 +17,10 @@
       </thead>
       <tbody>
         {% for row in rows %}
-        <tr id="tag-{{ row.id() }}">
-          <td>{{ row.name() }}</td>
+        <tr id="tag-{{ row.id }}">
+          <td>{{ row.name }}</td>
           <!-- cells end -->
-          <td><a href="/tags/{{ row.id() }}">View</a></td>
+          <td><a href="/tags/{{ row.id }}">View</a></td>
         </tr>
         {% endfor %}
       </tbody>

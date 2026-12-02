@@ -42,9 +42,9 @@ async fn update_exercise_does_what_the_exercise_does_and_saves_it() {
     let mut expected = stored.clone();
     expected.edit(copy.name);
 
-    let answer = repos.edit(person, &stored.id(), input).await;
+    let answer = repos.edit(person, &stored.id, input).await;
 
-    let kept = repos.exercises.find(&stored.id()).await.unwrap();
+    let kept = repos.exercises.find(&stored.id).await.unwrap();
     assert!(answer.is_ok(), "{answer:?}");
     assert_saved(kept, &stored, &expected);
 }
@@ -67,7 +67,7 @@ async fn update_exercise_of_a_missing_id_is_not_found() {
         "{answer:?}"
     );
     assert_eq!(
-        repos.exercises.find(&stored.id()).await.unwrap(),
+        repos.exercises.find(&stored.id).await.unwrap(),
         Some(stored)
     );
 }

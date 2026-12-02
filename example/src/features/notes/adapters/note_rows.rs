@@ -41,25 +41,25 @@ pub struct NoteRows {
 pub fn to_rows(note: &Note) -> NoteRows {
     NoteRows {
         notes: NoteRow {
-            id: note.id(),
-            owner_id: note.owner(),
-            text: note.text().to_owned(),
-            list_id: note.list(),
+            id: note.id,
+            owner_id: note.owner,
+            text: note.text.clone(),
+            list_id: note.list,
         },
     }
 }
 
-/// The note the rows hold, built back with `from_parts`. A stored value that does not
+/// The note the rows hold, built back with a struct literal. A stored value that does not
 /// read as its field's type, a part whose parent row is missing, or a list whose positions are not
 /// 0, 1, 2, … is `RepoError::Corrupt`, naming the table and the row.
 pub fn from_rows(rows: NoteRows) -> Result<Note, RepoError> {
     let row = rows.notes;
-    Ok(Note::from_parts(
-        row.id,
-        row.owner_id,
-        row.text,
-        row.list_id,
-    ))
+    Ok(Note {
+        id: row.id,
+        owner: row.owner_id,
+        text: row.text,
+        list: row.list_id,
+    })
 }
 
 /// A list index as the position column keeps it, for `to_rows` and for the order `from_rows`
@@ -78,12 +78,12 @@ pub fn full_sample(
     owner: crate::features::accounts::domain::user::UserId,
     note_list: crate::features::todos::domain::todo_list::TodoListId,
 ) -> Note {
-    Note::from_parts(
-        NoteId::new(),
+    Note {
+        id: NoteId::new(),
         owner,
-        "Bring the ladder".to_owned(),
-        note_list,
-    )
+        text: "Bring the ladder".to_owned(),
+        list: note_list,
+    }
 }
 
 /// The same note with the last item of each of the root's lists taken off, and every

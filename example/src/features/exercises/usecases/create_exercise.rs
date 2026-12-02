@@ -32,7 +32,7 @@ pub async fn create_exercise(
     let CreateExerciseInput { name } = input;
     let exercise = Exercise::new(name);
     exercise_repo.save(&exercise).await?;
-    Ok(exercise.id())
+    Ok(exercise.id)
 }
 
 #[cfg(test)]

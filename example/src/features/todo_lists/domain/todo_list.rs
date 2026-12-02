@@ -13,60 +13,29 @@ crate::id_newtype!(TodoListId);
 /// when there is no owner).
 pub const UNIQUE: &[&str] = &["title"];
 
-/// One todo list. Its fields are private: the getters read them, and the methods that
-/// change it go in the empty `impl` below.
+/// One todo list. Its fields are public: the code that reads it reads them directly, and
+/// the methods that change it go in the empty `impl` below.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TodoList {
-    id: TodoListId,
-    title: String,
-    owner: crate::features::accounts::domain::user::UserId,
-    due_on: Option<time::Date>,
+    pub id: TodoListId,
+    pub title: String,
+    pub owner: crate::features::accounts::domain::user::UserId,
+    pub due_on: Option<time::Date>,
 }
 
 impl TodoList {
-    /// The todo list's id.
-    pub fn id(&self) -> TodoListId {
-        self.id
-    }
-
-    /// The todo list's title.
-    pub fn title(&self) -> &str {
-        self.title.as_str()
-    }
-
-    /// The todo list's owner.
-    pub fn owner(&self) -> crate::features::accounts::domain::user::UserId {
-        self.owner
-    }
-
-    /// The todo list's due on.
-    pub fn due_on(&self) -> Option<time::Date> {
-        self.due_on
-    }
-
-    /// The one place it is put together from its parts: a new one, and one read back from
-    /// storage.
-    pub(crate) fn from_parts(
-        id: TodoListId,
-        title: String,
-        owner: crate::features::accounts::domain::user::UserId,
-        due_on: Option<time::Date>,
-    ) -> TodoList {
-        TodoList {
-            id,
-            title,
-            owner,
-            due_on,
-        }
-    }
-
     /// A new todo list with an id of its own.
     pub fn new(
         title: String,
         owner: crate::features::accounts::domain::user::UserId,
         due_on: Option<time::Date>,
     ) -> TodoList {
-        TodoList::from_parts(TodoListId::new(), title, owner, due_on)
+        TodoList {
+            id: TodoListId::new(),
+            title,
+            owner,
+            due_on,
+        }
     }
 
     /// Changes the values a person may edit: every field but the owner. This is the method the

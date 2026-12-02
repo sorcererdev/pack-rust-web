@@ -39,9 +39,9 @@ async fn clear_note_does_what_the_note_does_and_saves_it() {
     let mut expected = stored.clone();
     expected.clear();
 
-    let answer = repos.clear(person, &stored.id(), input).await;
+    let answer = repos.clear(person, &stored.id, input).await;
 
-    let kept = repos.notes.find(&person, &stored.id()).await.unwrap();
+    let kept = repos.notes.find(&person, &stored.id).await.unwrap();
     assert!(answer.is_ok(), "{answer:?}");
     assert_saved(kept, &stored, &expected);
 }
@@ -53,7 +53,7 @@ async fn clear_note_of_another_person_is_not_found() {
     let person = UserId::new();
     let owner = UserId::new();
     let stored = repos.notes.keep_a_sample(owner);
-    let id = stored.id();
+    let id = stored.id;
     let input = ClearNoteInput {};
 
     let answer = repos.clear(person, &id, input).await;
@@ -63,7 +63,7 @@ async fn clear_note_of_another_person_is_not_found() {
         "{answer:?}"
     );
     assert_eq!(
-        repos.notes.find(&owner, &stored.id()).await.unwrap(),
+        repos.notes.find(&owner, &stored.id).await.unwrap(),
         Some(stored)
     );
 }

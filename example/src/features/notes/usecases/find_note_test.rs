@@ -7,7 +7,7 @@ async fn find_note_gives_the_stored_one() {
     let person = UserId::new();
     let stored = repo.keep_a_sample(person);
 
-    let found = find_note(&repo, &person, &stored.id()).await.unwrap();
+    let found = find_note(&repo, &person, &stored.id).await.unwrap();
 
     assert_eq!(found, stored);
 }
@@ -26,7 +26,7 @@ async fn find_note_of_another_person_is_not_found() {
     let repo = MemoryNoteRepo::default();
     let stored = repo.keep_a_sample(UserId::new());
 
-    let found = find_note(&repo, &UserId::new(), &stored.id()).await;
+    let found = find_note(&repo, &UserId::new(), &stored.id).await;
 
     assert!(matches!(found, Err(FindNoteError::NotFound)), "{found:?}");
 }

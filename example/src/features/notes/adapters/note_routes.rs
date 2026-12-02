@@ -113,7 +113,7 @@ async fn note_options(state: &AppState, user: &CurrentUser) -> Result<NoteOption
                 &user.id,
             )
             .await?,
-            |row| row.id(),
+            |row| row.id,
             crate::features::todos::usecases::list_todo_lists::label,
         ),
         relink_list: choices(
@@ -122,7 +122,7 @@ async fn note_options(state: &AppState, user: &CurrentUser) -> Result<NoteOption
                 &user.id,
             )
             .await?,
-            |row| row.id(),
+            |row| row.id,
             crate::features::todos::usecases::list_todo_lists::label,
         ),
     })
@@ -314,7 +314,7 @@ impl From<&Note> for UpdateNoteForm {
     /// The form filled in with the stored note: where editing starts.
     fn from(note: &Note) -> UpdateNoteForm {
         UpdateNoteForm {
-            text: form::shown(&note.text()),
+            text: form::shown(&note.text),
         }
     }
 }

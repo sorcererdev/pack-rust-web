@@ -19,9 +19,9 @@ pub async fn list_todo_lists(
 /// Example: a tag named `Home` is labelled `Home`; a todo list with no text is labelled by its id.
 pub fn label(todo_list: &TodoList) -> String {
     std::iter::empty::<String>()
-        .chain(std::iter::once(todo_list.title().to_string()))
+        .chain(std::iter::once(todo_list.title.to_string()))
         .next()
-        .unwrap_or_else(|| todo_list.id().to_string())
+        .unwrap_or_else(|| todo_list.id.to_string())
 }
 
 #[cfg(test)]

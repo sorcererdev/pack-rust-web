@@ -148,7 +148,7 @@ async fn {= root_ =}_options(state: &AppState, user: &CurrentUser) -> Result<{= 
 {= if root.constructor.name =}
 {= for p in root.constructor.params =}
 {= if p.role == "reference" and not p.target_part =}
-        create_{= p.name =}: choices(crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id(), crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::label),
+        create_{= p.name =}: choices(crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id, crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::label),
 {= end =}
 {= end =}
 {= end =}
@@ -156,7 +156,7 @@ async fn {= root_ =}_options(state: &AppState, user: &CurrentUser) -> Result<{= 
 {= if m.edit =}
 {= for p in m.params =}
 {= if p.role == "reference" and not p.target_part =}
-        update_{= p.name =}: choices(crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id(), crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::label),
+        update_{= p.name =}: choices(crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id, crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::label),
 {= end =}
 {= end =}
 {= end =}
@@ -164,7 +164,7 @@ async fn {= root_ =}_options(state: &AppState, user: &CurrentUser) -> Result<{= 
 {= for m in methods =}
 {= for p in m.params =}
 {= if p.role == "reference" and not p.target_part =}
-        {= m.name =}_{= p.name =}: choices(crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id(), crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::label),
+        {= m.name =}_{= p.name =}: choices(crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id, crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::label),
 {= end =}
 {= end =}
 {= end =}
@@ -428,7 +428,7 @@ impl From<&{= Root =}> for Update{= Root =}Form {
         Update{= Root =}Form {
 {= for p in m.params =}
 {= if p.role != "owner" or p.name != root.owner =}
-            {= p.name =}: {= if p.optional =}form::shown_optional(&{= root_ =}.{= p.name =}(), form::shown){= elif p.kind == "bool" =}form::shown_bool(&{= root_ =}.{= p.name =}()){= elif p.kind == "datetime" =}form::shown_datetime(&{= root_ =}.{= p.name =}()){= else =}form::shown(&{= root_ =}.{= p.name =}()){= end =},
+            {= p.name =}: {= if p.optional =}form::shown_optional(&{= root_ =}.{= p.name =}, form::shown){= elif p.kind == "bool" =}form::shown_bool(&{= root_ =}.{= p.name =}){= elif p.kind == "datetime" =}form::shown_datetime(&{= root_ =}.{= p.name =}){= else =}form::shown(&{= root_ =}.{= p.name =}){= end =},
 {= end =}
 {= end =}
         }

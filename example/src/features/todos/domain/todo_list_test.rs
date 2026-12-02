@@ -13,14 +13,14 @@ fn an_empty_item_is_refused() {
         list.add_item("  ".to_owned()),
         Err(TodoListError::EmptyItem)
     );
-    assert!(list.items().is_empty());
+    assert!(list.items.is_empty());
 }
 
 #[test]
 fn ticking_an_item_leaves_one_fewer() {
     let mut list = a_list();
     list.add_item("Paint the fence".to_owned()).unwrap();
-    let item = list.items()[0].id();
+    let item = list.items[0].id;
 
     list.tick(item).unwrap();
 

@@ -23,12 +23,12 @@ impl Repos {
     /// checks that it was refused and that the stored note did not change: a refusal
     /// saves nothing.
     async fn refused_and_unchanged(&self, person: UserId, note: &Note, input: RelinkNoteInput) {
-        let answer = self.relink(person, &note.id(), input).await;
+        let answer = self.relink(person, &note.id, input).await;
         assert!(
             matches!(answer, Err(RelinkNoteError::Refused(_))),
             "relink was not refused: {answer:?}"
         );
-        let kept = self.notes.find(&person, &note.id()).await.unwrap();
+        let kept = self.notes.find(&person, &note.id).await.unwrap();
         assert_eq!(kept.as_ref(), Some(note), "a refusal saved a change");
     }
 }
@@ -50,15 +50,15 @@ async fn relink_note_does_what_the_note_does_and_saves_it() {
     let person = UserId::new();
     let stored = repos.notes.keep_a_sample(person);
     let input = RelinkNoteInput {
-        list: repos.list.keep_a_sample(person).id(),
+        list: repos.list.keep_a_sample(person).id,
     };
     let copy = input.clone();
     let mut expected = stored.clone();
     let outcome = expected.relink(copy.list);
 
-    let answer = repos.relink(person, &stored.id(), input).await;
+    let answer = repos.relink(person, &stored.id, input).await;
 
-    let kept = repos.notes.find(&person, &stored.id()).await.unwrap();
+    let kept = repos.notes.find(&person, &stored.id).await.unwrap();
     match outcome {
         Ok(_) => {
             assert!(answer.is_ok(), "{answer:?}");
@@ -81,9 +81,9 @@ async fn relink_note_of_another_person_is_not_found() {
     let person = UserId::new();
     let owner = UserId::new();
     let stored = repos.notes.keep_a_sample(owner);
-    let id = stored.id();
+    let id = stored.id;
     let input = RelinkNoteInput {
-        list: repos.list.keep_a_sample(person).id(),
+        list: repos.list.keep_a_sample(person).id,
     };
 
     let answer = repos.relink(person, &id, input).await;
@@ -93,7 +93,7 @@ async fn relink_note_of_another_person_is_not_found() {
         "{answer:?}"
     );
     assert_eq!(
-        repos.notes.find(&owner, &stored.id()).await.unwrap(),
+        repos.notes.find(&owner, &stored.id).await.unwrap(),
         Some(stored)
     );
 }
@@ -105,17 +105,17 @@ async fn relink_note_refuses_another_persons_list() {
     let (person, stranger) = (UserId::new(), UserId::new());
     let stored = repos.notes.keep_a_sample(person);
     let input = RelinkNoteInput {
-        list: repos.list.keep_a_sample(stranger).id(),
+        list: repos.list.keep_a_sample(stranger).id,
     };
 
-    let answer = repos.relink(person, &stored.id(), input).await;
+    let answer = repos.relink(person, &stored.id, input).await;
 
     assert!(
         matches!(answer, Err(RelinkNoteError::NotYours { field: "list" })),
         "{answer:?}"
     );
     assert_eq!(
-        repos.notes.find(&person, &stored.id()).await.unwrap(),
+        repos.notes.find(&person, &stored.id).await.unwrap(),
         Some(stored)
     );
 }
@@ -131,9 +131,9 @@ async fn relink_note_refuses_and_saves_nothing() {
 
     let cases: Vec<(Note, RelinkNoteInput)> = {
         let list = repos.list.keep_a_sample(person);
-        let note = Note::new(person, "Bring the ladder".to_owned(), list.id());
+        let note = Note::new(person, "Bring the ladder".to_owned(), list.id);
         repos.notes.save(&note).await.unwrap();
-        vec![(note, RelinkNoteInput { list: list.id() })]
+        vec![(note, RelinkNoteInput { list: list.id })]
     };
 
     assert!(!cases.is_empty(), "no refusal was tried");

@@ -7,9 +7,9 @@ async fn delete_{= root_ =}_removes_it() {
     let person = UserId::new();
     let stored = repo.keep_a_sample({= if not root.shared =}person{= end =});
 
-    delete_{= root_ =}(&repo, &person, &stored.id()).await.unwrap();
+    delete_{= root_ =}(&repo, &person, &stored.id).await.unwrap();
 
-    assert_eq!(repo.find({= if not root.shared =}&person, {= end =}&stored.id()).await.unwrap(), None);
+    assert_eq!(repo.find({= if not root.shared =}&person, {= end =}&stored.id).await.unwrap(), None);
 }
 
 #[tokio::test]
@@ -29,9 +29,9 @@ async fn delete_{= root_ =}_of_another_person_is_not_found() {
     let owner = UserId::new();
     let stored = repo.keep_a_sample(owner);
 
-    let deleted = delete_{= root_ =}(&repo, &UserId::new(), &stored.id()).await;
+    let deleted = delete_{= root_ =}(&repo, &UserId::new(), &stored.id).await;
 
     assert!(matches!(deleted, Err(Delete{= Root =}Error::NotFound)), "{deleted:?}");
-    assert_eq!(repo.find(&owner, &stored.id()).await.unwrap(), Some(stored));
+    assert_eq!(repo.find(&owner, &stored.id).await.unwrap(), Some(stored));
 }
 {= end =}

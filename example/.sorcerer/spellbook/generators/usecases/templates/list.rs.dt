@@ -21,11 +21,11 @@ pub fn label({= root_ =}: &{= Root =}) -> String {
     std::iter::empty::<String>()
 {= for f in root.values =}
 {= if f.kind == "text" and not f.optional and not f.many =}
-        .chain(std::iter::once({= root_ =}.{= f.name =}().to_string()))
+        .chain(std::iter::once({= root_ =}.{= f.name =}.to_string()))
 {= end =}
 {= end =}
         .next()
-        .unwrap_or_else(|| {= root_ =}.id().to_string())
+        .unwrap_or_else(|| {= root_ =}.id.to_string())
 }
 
 #[cfg(test)]

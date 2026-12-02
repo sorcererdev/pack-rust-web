@@ -34,12 +34,12 @@ impl Repos {
     /// checks that it was refused and that the stored {= root_words =} did not change: a refusal
     /// saves nothing.
     async fn refused_and_unchanged(&self, person: UserId, {= root_ =}: &{= Root =}, input: {= item.name|pascal =}{= Root =}Input) {
-        let answer = self.{= item.name =}(person, &{= root_ =}.id(), input).await;
+        let answer = self.{= item.name =}(person, &{= root_ =}.id, input).await;
         assert!(
             matches!(answer, Err({= item.name|pascal =}{= Root =}Error::Refused(_))),
             "{= item.name =} was not refused: {answer:?}"
         );
-        let kept = self.{= roots_ =}.find({= if not root.shared =}&person, {= end =}&{= root_ =}.id()).await.unwrap();
+        let kept = self.{= roots_ =}.find({= if not root.shared =}&person, {= end =}&{= root_ =}.id).await.unwrap();
         assert_eq!(kept.as_ref(), Some({= root_ =}), "a refusal saved a change");
     }
 {= end =}
@@ -69,7 +69,7 @@ async fn {= item.name =}_{= root_ =}_does_what_the_{= root_ =}_does_and_saves_it
     let input = {= item.name|pascal =}{= Root =}Input {
 {= for q in item.params =}
 {= if q.role == "reference" and not q.target_part and not q.target_shared =}
-        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.optional =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id{= if q.optional =}){= end =},
 {= elif q.role == "reference" and q.target_part =}
         {= q.name =}: {= if q.optional =}Some({= end =}{= q.core =}::new(){= if q.optional =}){= end =},
 {= elif q.role == "reference" =}
@@ -99,9 +99,9 @@ async fn {= item.name =}_{= root_ =}_does_what_the_{= root_ =}_does_and_saves_it
 {= end =}
     );
 
-    let answer = repos.{= item.name =}(person, &stored.id(), input).await;
+    let answer = repos.{= item.name =}(person, &stored.id, input).await;
 
-    let kept = repos.{= roots_ =}.find({= if not root.shared =}&person, {= end =}&stored.id()).await.unwrap();
+    let kept = repos.{= roots_ =}.find({= if not root.shared =}&person, {= end =}&stored.id).await.unwrap();
 {= if item.error =}
 {= if item.receiver == "changes" =}
     match outcome {
@@ -141,12 +141,12 @@ async fn {= item.name =}_{= root_ =}_of_{= if root.shared =}a_missing_id{= else 
 {= else =}
     let owner = UserId::new();
     let stored = repos.{= roots_ =}.keep_a_sample(owner);
-    let id = stored.id();
+    let id = stored.id;
 {= end =}
     let input = {= item.name|pascal =}{= Root =}Input {
 {= for q in item.params =}
 {= if q.role == "reference" and not q.target_part and not q.target_shared =}
-        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.optional =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id{= if q.optional =}){= end =},
 {= elif q.role == "reference" and q.target_part =}
         {= q.name =}: {= if q.optional =}Some({= end =}{= q.core =}::new(){= if q.optional =}){= end =},
 {= elif q.role == "reference" =}
@@ -163,7 +163,7 @@ async fn {= item.name =}_{= root_ =}_of_{= if root.shared =}a_missing_id{= else 
 
     assert!(matches!(answer, Err({= item.name|pascal =}{= Root =}Error::NotFound)), "{answer:?}");
     assert_eq!(
-        repos.{= roots_ =}.find({= if not root.shared =}&owner, {= end =}&stored.id()).await.unwrap(),
+        repos.{= roots_ =}.find({= if not root.shared =}&owner, {= end =}&stored.id).await.unwrap(),
         Some(stored)
     );
 }
@@ -179,9 +179,9 @@ async fn {= item.name =}_{= root_ =}_refuses_another_persons_{= p.name =}() {
     let input = {= item.name|pascal =}{= Root =}Input {
 {= for q in item.params =}
 {= if q.name == p.name =}
-        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(stranger).id(){= if q.optional =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(stranger).id{= if q.optional =}){= end =},
 {= elif q.role == "reference" and not q.target_part and not q.target_shared =}
-        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.optional =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id{= if q.optional =}){= end =},
 {= elif q.role == "reference" and q.target_part =}
         {= q.name =}: {= if q.optional =}Some({= end =}{= q.core =}::new(){= if q.optional =}){= end =},
 {= elif q.role == "reference" =}
@@ -194,13 +194,13 @@ async fn {= item.name =}_{= root_ =}_refuses_another_persons_{= p.name =}() {
 {= end =}
     };
 
-    let answer = repos.{= item.name =}(person, &stored.id(), input).await;
+    let answer = repos.{= item.name =}(person, &stored.id, input).await;
 
     assert!(
         matches!(answer, Err({= item.name|pascal =}{= Root =}Error::NotYours { field: "{= p.name =}" })),
         "{answer:?}"
     );
-    assert_eq!(repos.{= roots_ =}.find({= if not root.shared =}&person, {= end =}&stored.id()).await.unwrap(), Some(stored));
+    assert_eq!(repos.{= roots_ =}.find({= if not root.shared =}&person, {= end =}&stored.id).await.unwrap(), Some(stored));
 }
 {= end =}
 {= end =}

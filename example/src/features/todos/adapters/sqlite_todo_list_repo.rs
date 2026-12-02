@@ -352,13 +352,13 @@ pub async fn unsaved_sample(
         *owner,
         crate::features::tags::adapters::sqlite_tag_repo::stored_sample(pool, owner)
             .await?
-            .id(),
+            .id,
         crate::features::tags::adapters::sqlite_tag_repo::stored_sample(pool, owner)
             .await?
-            .id(),
+            .id,
         crate::features::tags::adapters::sqlite_tag_repo::stored_sample(pool, owner)
             .await?
-            .id(),
+            .id,
     ))
 }
 

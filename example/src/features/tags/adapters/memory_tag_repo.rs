@@ -33,7 +33,7 @@ impl MemoryTagRepo {
     /// use case's test starts from. Its references are fresh ids with nothing kept behind them, so
     /// a test that needs one to be the person's keeps that one itself.
     ///
-    /// Example: `let stored = repo.keep_a_sample();` then `repo.find(&stored.id())` finds it.
+    /// Example: `let stored = repo.keep_a_sample();` then `repo.find(&stored.id)` finds it.
     pub fn keep_a_sample(&self) -> Tag {
         let sample = full_sample();
         // A lock a panicking test left behind still holds every kept value, so a helper goes on.
@@ -49,12 +49,12 @@ impl MemoryTagRepo {
 impl TagRepo for MemoryTagRepo {
     async fn find(&self, id: &TagId) -> Result<Option<Tag>, RepoError> {
         let kept = self.kept()?;
-        Ok(kept.iter().find(|stored| stored.id() == *id).cloned())
+        Ok(kept.iter().find(|stored| stored.id == *id).cloned())
     }
 
     async fn list(&self) -> Result<Vec<Tag>, RepoError> {
         let mut found = self.kept()?.clone();
-        found.sort_by_key(|stored| std::cmp::Reverse(stored.id()));
+        found.sort_by_key(|stored| std::cmp::Reverse(stored.id));
         Ok(found)
     }
 
@@ -63,7 +63,7 @@ impl TagRepo for MemoryTagRepo {
         if parts_kept_elsewhere(&kept, tag) {
             return Err(RepoError::Conflict(vec!["id".to_string()]));
         }
-        kept.retain(|stored| stored.id() != tag.id());
+        kept.retain(|stored| stored.id != tag.id);
         kept.push(tag.clone());
         Ok(())
     }
@@ -71,7 +71,7 @@ impl TagRepo for MemoryTagRepo {
     async fn delete(&self, id: &TagId) -> Result<bool, RepoError> {
         let mut kept = self.kept()?;
         let before = kept.len();
-        kept.retain(|stored| stored.id() != *id);
+        kept.retain(|stored| stored.id != *id);
         Ok(kept.len() < before)
     }
 }
@@ -82,7 +82,7 @@ impl TagRepo for MemoryTagRepo {
 fn parts_kept_elsewhere(kept: &[Tag], tag: &Tag) -> bool {
     let ids = own_part_ids(tag);
     kept.iter()
-        .filter(|stored| stored.id() != tag.id())
+        .filter(|stored| stored.id != tag.id)
         .any(|stored| own_part_ids(stored).iter().any(|id| ids.contains(id)))
 }
 

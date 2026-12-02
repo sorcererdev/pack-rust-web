@@ -19,9 +19,9 @@ pub async fn list_exercises(
 /// Example: a tag named `Home` is labelled `Home`; a exercise with no text is labelled by its id.
 pub fn label(exercise: &Exercise) -> String {
     std::iter::empty::<String>()
-        .chain(std::iter::once(exercise.name().to_string()))
+        .chain(std::iter::once(exercise.name.to_string()))
         .next()
-        .unwrap_or_else(|| exercise.id().to_string())
+        .unwrap_or_else(|| exercise.id.to_string())
 }
 
 #[cfg(test)]

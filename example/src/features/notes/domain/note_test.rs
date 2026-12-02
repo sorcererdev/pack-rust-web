@@ -8,7 +8,7 @@ fn a_note(text: &str) -> Note {
 #[test]
 fn relink_to_the_same_list_is_refused() {
     let mut note = a_note("Bring the ladder");
-    let list = note.list();
+    let list = note.list;
 
     assert_eq!(note.relink(list), Err(NoteError::SameList));
 }
@@ -20,7 +20,7 @@ fn a_text_over_the_limit_is_refused() {
     let edited = note.edit("x".repeat(MAX_TEXT + 1));
 
     assert_eq!(edited, Err(NoteError::TooLong { max: MAX_TEXT }));
-    assert_eq!(note.text(), "Bring the ladder");
+    assert_eq!(note.text, "Bring the ladder");
 }
 
 #[test]
@@ -29,5 +29,5 @@ fn tidy_shouts_and_adds_the_suffix() {
 
     note.tidy(true, Some("!".to_owned())).unwrap();
 
-    assert_eq!(note.text(), "BRING THE LADDER!");
+    assert_eq!(note.text, "BRING THE LADDER!");
 }

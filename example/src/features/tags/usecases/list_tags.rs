@@ -16,9 +16,9 @@ pub async fn list_tags(tag_repo: &dyn TagRepo, _user: &UserId) -> Result<Vec<Tag
 /// Example: a tag named `Home` is labelled `Home`; a tag with no text is labelled by its id.
 pub fn label(tag: &Tag) -> String {
     std::iter::empty::<String>()
-        .chain(std::iter::once(tag.name().to_string()))
+        .chain(std::iter::once(tag.name.to_string()))
         .next()
-        .unwrap_or_else(|| tag.id().to_string())
+        .unwrap_or_else(|| tag.id.to_string())
 }
 
 #[cfg(test)]

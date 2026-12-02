@@ -31,18 +31,21 @@ pub struct TagRows {
 pub fn to_rows(tag: &Tag) -> TagRows {
     TagRows {
         tags: TagRow {
-            tag_key: tag.id(),
-            name: tag.name().to_owned(),
+            tag_key: tag.id,
+            name: tag.name.clone(),
         },
     }
 }
 
-/// The tag the rows hold, built back with `from_parts`. A stored value that does not
+/// The tag the rows hold, built back with a struct literal. A stored value that does not
 /// read as its field's type, a part whose parent row is missing, or a list whose positions are not
 /// 0, 1, 2, … is `RepoError::Corrupt`, naming the table and the row.
 pub fn from_rows(rows: TagRows) -> Result<Tag, RepoError> {
     let row = rows.tags;
-    Ok(Tag::from_parts(row.tag_key, row.name))
+    Ok(Tag {
+        id: row.tag_key,
+        name: row.name,
+    })
 }
 
 /// A list index as the position column keeps it, for `to_rows` and for the order `from_rows`
@@ -58,7 +61,10 @@ pub fn position_of(index: usize) -> i64 {
 /// Tag is shared, so it has no owner; each reference is an id the caller has stored.
 #[cfg(test)]
 pub fn full_sample() -> Tag {
-    Tag::from_parts(TagId::new(), crate::shared::test::sample_text())
+    Tag {
+        id: TagId::new(),
+        name: crate::shared::test::sample_text(),
+    }
 }
 
 /// The same tag with the last item of each of the root's lists taken off, and every

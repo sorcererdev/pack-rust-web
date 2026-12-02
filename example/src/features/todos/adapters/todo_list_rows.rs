@@ -93,57 +93,57 @@ pub struct TodoListRows {
 pub fn to_rows(todo_list: &TodoList) -> TodoListRows {
     let mut rows = TodoListRows {
         todo_lists: TodoListRow {
-            id: todo_list.id(),
-            owner_id: todo_list.owner(),
-            title: todo_list.title().to_owned(),
-            due_on: todo_list.due_on(),
-            tag_id: todo_list.tag(),
+            id: todo_list.id,
+            owner_id: todo_list.owner,
+            title: todo_list.title.clone(),
+            due_on: todo_list.due_on,
+            tag_id: todo_list.tag,
         },
         items: Vec::new(),
         estimates: Vec::new(),
         item_labels: Vec::new(),
         steps: Vec::new(),
     };
-    for (item_position, item) in todo_list.items().iter().enumerate() {
+    for (item_position, item) in todo_list.items.iter().enumerate() {
         rows.items.push(ItemRow {
-            id: item.id(),
-            list_id: todo_list.id(),
+            id: item.id,
+            list_id: todo_list.id,
             position: position_of(item_position),
-            text: item.text().to_owned(),
-            done: item.done(),
-            blocker_kind: item.blocker().map(|blocker| blocker_kind(&blocker)),
-            blocker_until_day: match item.blocker() {
+            text: item.text.clone(),
+            done: item.done,
+            blocker_kind: item.blocker.map(|blocker| blocker_kind(&blocker)),
+            blocker_until_day: match item.blocker {
                 Some(Blocker::Until { day }) => Some(day),
                 _ => None,
             },
-            blocker_waiting_on_tag_id: match item.blocker() {
+            blocker_waiting_on_tag_id: match item.blocker {
                 Some(Blocker::WaitingOn { tag }) => Some(tag),
                 _ => None,
             },
         });
-        if let Some(estimate) = item.estimate() {
+        if let Some(estimate) = item.estimate {
             rows.estimates.push(EstimateRow {
                 id: RowId::new(),
-                item_id: item.id(),
-                amount: i64::from(estimate.amount()),
-                unit: unit_name(estimate.unit()),
-                category_id: estimate.category(),
+                item_id: item.id,
+                amount: i64::from(estimate.amount),
+                unit: unit_name(estimate.unit),
+                category_id: estimate.category,
             });
         }
-        for (label_position, label) in item.labels().iter().enumerate() {
+        for (label_position, label) in item.labels.iter().enumerate() {
             rows.item_labels.push(ItemLabelsRow {
                 id: RowId::new(),
-                item_id: item.id(),
+                item_id: item.id,
                 position: position_of(label_position),
                 value: label.clone(),
             });
         }
-        for (step_position, step) in item.steps().iter().enumerate() {
+        for (step_position, step) in item.steps.iter().enumerate() {
             rows.steps.push(StepRow {
                 id: RowId::new(),
-                item_id: item.id(),
+                item_id: item.id,
                 position: position_of(step_position),
-                text: step.text().to_owned(),
+                text: step.text.clone(),
             });
         }
     }
@@ -166,7 +166,7 @@ pub fn to_rows(todo_list: &TodoList) -> TodoListRows {
     }
 }
 
-/// The todo list the rows hold, built back with `from_parts`. A stored value that does not
+/// The todo list the rows hold, built back with a struct literal. A stored value that does not
 /// read as its field's type, a part whose parent row is missing, or a list whose positions are not
 /// 0, 1, 2, … is `RepoError::Corrupt`, naming the table and the row.
 pub fn from_rows(rows: TodoListRows) -> Result<TodoList, RepoError> {
@@ -204,14 +204,14 @@ pub fn from_rows(rows: TodoListRows) -> Result<TodoList, RepoError> {
         .into_iter()
         .map(|item| item_of(item, &estimates, &item_labels, &steps))
         .collect::<Result<Vec<Item>, RepoError>>()?;
-    return Ok(TodoList::from_parts(
-        root.id,
-        root.owner_id,
-        root.title,
-        root.due_on,
-        root.tag_id,
+    return Ok(TodoList {
+        id: root.id,
+        owner: root.owner_id,
+        title: root.title,
+        due_on: root.due_on,
+        tag: root.tag_id,
         items,
-    ));
+    });
 
     /// The item a row holds, with its estimate, blocker, labels and steps.
     fn item_of(
@@ -238,11 +238,17 @@ pub fn from_rows(rows: TodoListRows) -> Result<TodoList, RepoError> {
             .collect();
         let steps = in_order("steps", row.id, own_steps, |step| step.position)?
             .into_iter()
-            .map(|step| Step::from_parts(step.text))
+            .map(|step| Step { text: step.text })
             .collect();
-        Ok(Item::from_parts(
-            row.id, row.text, row.done, estimate, blocker, labels, steps,
-        ))
+        Ok(Item {
+            id: row.id,
+            text: row.text,
+            done: row.done,
+            estimate,
+            blocker,
+            labels,
+            steps,
+        })
     }
 
     /// One parent's rows sorted by position, when the positions are 0, 1, 2, …
@@ -281,11 +287,11 @@ pub fn from_rows(rows: TodoListRows) -> Result<TodoList, RepoError> {
         let amount = u32::try_from(row.amount).map_err(|_| {
             RepoError::Corrupt(format!("estimates.amount: {} is not a u32", row.amount))
         })?;
-        Ok(Some(Estimate::from_parts(
+        Ok(Some(Estimate {
             amount,
-            time_unit(&row.unit)?,
-            row.category_id,
-        )))
+            unit: time_unit(&row.unit)?,
+            category: row.category_id,
+        }))
     }
 
     /// An item's blocker: none when its kind is empty, else the variant its kind names, whose
@@ -347,52 +353,62 @@ pub fn full_sample(
     estimate_category: crate::features::tags::domain::tag::TagId,
     blocker_waiting_on_tag: crate::features::tags::domain::tag::TagId,
 ) -> TodoList {
-    let painting = Item::from_parts(
-        ItemId::new(),
-        "Paint the fence".to_owned(),
-        false,
-        Some(Estimate::from_parts(
-            90,
-            TimeUnit::Minutes,
-            estimate_category,
-        )),
-        Some(Blocker::WaitingOn {
+    let painting = Item {
+        id: ItemId::new(),
+        text: "Paint the fence".to_owned(),
+        done: false,
+        estimate: Some(Estimate {
+            amount: 90,
+            unit: TimeUnit::Minutes,
+            category: estimate_category,
+        }),
+        blocker: Some(Blocker::WaitingOn {
             tag: blocker_waiting_on_tag,
         }),
-        vec!["outside".to_owned(), "weekend".to_owned()],
-        vec![
-            Step::from_parts("Choose a colour".to_owned()),
-            Step::from_parts("Sand the old paint off".to_owned()),
+        labels: vec!["outside".to_owned(), "weekend".to_owned()],
+        steps: vec![
+            Step {
+                text: "Choose a colour".to_owned(),
+            },
+            Step {
+                text: "Sand the old paint off".to_owned(),
+            },
         ],
-    );
-    let shopping = Item::from_parts(
-        ItemId::new(),
-        "Buy brushes".to_owned(),
-        true,
-        Some(Estimate::from_parts(2, TimeUnit::Hours, estimate_category)),
-        Some(Blocker::Until {
+    };
+    let shopping = Item {
+        id: ItemId::new(),
+        text: "Buy brushes".to_owned(),
+        done: true,
+        estimate: Some(Estimate {
+            amount: 2,
+            unit: TimeUnit::Hours,
+            category: estimate_category,
+        }),
+        blocker: Some(Blocker::Until {
             day: time::macros::date!(2026 - 12 - 04),
         }),
-        vec!["errand".to_owned()],
-        Vec::new(),
-    );
-    let cleaning = Item::from_parts(
-        ItemId::new(),
-        "Clean the brushes".to_owned(),
-        false,
-        None,
-        None,
-        Vec::new(),
-        vec![Step::from_parts("Rinse them in warm water".to_owned())],
-    );
-    TodoList::from_parts(
-        TodoListId::new(),
+        labels: vec!["errand".to_owned()],
+        steps: Vec::new(),
+    };
+    let cleaning = Item {
+        id: ItemId::new(),
+        text: "Clean the brushes".to_owned(),
+        done: false,
+        estimate: None,
+        blocker: None,
+        labels: Vec::new(),
+        steps: vec![Step {
+            text: "Rinse them in warm water".to_owned(),
+        }],
+    };
+    TodoList {
+        id: TodoListId::new(),
         owner,
-        "Weekend jobs".to_owned(),
-        Some(time::macros::date!(2026 - 12 - 05)),
-        todo_list_tag,
-        vec![painting, shopping, cleaning],
-    )
+        title: "Weekend jobs".to_owned(),
+        due_on: Some(time::macros::date!(2026 - 12 - 05)),
+        tag: todo_list_tag,
+        items: vec![painting, shopping, cleaning],
+    }
 }
 
 /// The same todo list with the last item of each of the root's lists taken off, and every

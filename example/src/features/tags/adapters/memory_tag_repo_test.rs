@@ -18,10 +18,10 @@ async fn a_saved_tag_reads_back_and_is_replaced_whole() {
     repo.save(&tag).await.unwrap();
     repo.save(&smaller).await.unwrap();
 
-    assert_eq!(repo.find(&tag.id()).await.unwrap(), Some(smaller.clone()));
+    assert_eq!(repo.find(&tag.id).await.unwrap(), Some(smaller.clone()));
     assert_eq!(repo.list().await.unwrap(), vec![smaller]);
-    assert!(repo.delete(&tag.id()).await.unwrap());
-    assert_eq!(repo.find(&tag.id()).await.unwrap(), None);
+    assert!(repo.delete(&tag.id).await.unwrap());
+    assert_eq!(repo.find(&tag.id).await.unwrap(), None);
 }
 
 #[tokio::test]
@@ -30,7 +30,7 @@ async fn a_kept_sample_is_found() {
 
     let kept = repo.keep_a_sample();
 
-    assert_eq!(repo.find(&kept.id()).await.unwrap(), Some(kept));
+    assert_eq!(repo.find(&kept.id).await.unwrap(), Some(kept));
 }
 
 /// SQLite keeps a part's own id once across every tag; the memory repository does too.

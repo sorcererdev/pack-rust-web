@@ -31,18 +31,21 @@ pub struct ExerciseRows {
 pub fn to_rows(exercise: &Exercise) -> ExerciseRows {
     ExerciseRows {
         exercises: ExerciseRow {
-            id: exercise.id(),
-            name: exercise.name().to_owned(),
+            id: exercise.id,
+            name: exercise.name.clone(),
         },
     }
 }
 
-/// The exercise the rows hold, built back with `from_parts`. A stored value that does not
+/// The exercise the rows hold, built back with a struct literal. A stored value that does not
 /// read as its field's type, a part whose parent row is missing, or a list whose positions are not
 /// 0, 1, 2, … is `RepoError::Corrupt`, naming the table and the row.
 pub fn from_rows(rows: ExerciseRows) -> Result<Exercise, RepoError> {
     let row = rows.exercises;
-    Ok(Exercise::from_parts(row.id, row.name))
+    Ok(Exercise {
+        id: row.id,
+        name: row.name,
+    })
 }
 
 /// A list index as the position column keeps it, for `to_rows` and for the order `from_rows`
@@ -58,7 +61,10 @@ pub fn position_of(index: usize) -> i64 {
 /// Exercise is shared, so it has no owner; each reference is an id the caller has stored.
 #[cfg(test)]
 pub fn full_sample() -> Exercise {
-    Exercise::from_parts(ExerciseId::new(), crate::shared::test::sample_text())
+    Exercise {
+        id: ExerciseId::new(),
+        name: crate::shared::test::sample_text(),
+    }
 }
 
 /// The same exercise with the last item of each of the root's lists taken off, and every

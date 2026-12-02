@@ -7,7 +7,7 @@ async fn find_exercise_gives_the_stored_one() {
     let person = UserId::new();
     let stored = repo.keep_a_sample();
 
-    let found = find_exercise(&repo, &person, &stored.id()).await.unwrap();
+    let found = find_exercise(&repo, &person, &stored.id).await.unwrap();
 
     assert_eq!(found, stored);
 }

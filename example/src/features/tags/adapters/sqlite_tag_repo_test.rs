@@ -10,7 +10,7 @@ async fn a_saved_tag_reads_back_whole() {
 
     repo.save(&tag).await.unwrap();
 
-    assert_eq!(repo.find(&tag.id()).await.unwrap(), Some(tag.clone()));
+    assert_eq!(repo.find(&tag.id).await.unwrap(), Some(tag.clone()));
     assert_eq!(repo.list().await.unwrap(), vec![tag]);
 }
 
@@ -24,7 +24,7 @@ async fn saving_again_replaces_its_parts() {
 
     repo.save(&smaller).await.unwrap();
 
-    assert_eq!(repo.find(&tag.id()).await.unwrap(), Some(smaller));
+    assert_eq!(repo.find(&tag.id).await.unwrap(), Some(smaller));
 }
 
 /// A part's own id is kept once in its table, across every tag: a copy under a new
@@ -56,9 +56,9 @@ async fn deleting_a_tag_deletes_its_parts() {
     let repo = SqliteTagRepo::new(pool.clone());
     let tag = stored_sample(&pool, &user.id).await.unwrap();
 
-    assert!(repo.delete(&tag.id()).await.unwrap());
+    assert!(repo.delete(&tag.id).await.unwrap());
 
-    assert_eq!(repo.find(&tag.id()).await.unwrap(), None);
+    assert_eq!(repo.find(&tag.id).await.unwrap(), None);
     assert_eq!(rows_in(&pool, "tags").await, 0, "tags");
 }
 
