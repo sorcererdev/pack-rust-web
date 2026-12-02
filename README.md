@@ -176,13 +176,15 @@ optional. `scripts/hand_written.patch` is the hand-written part of these four st
 invariants, the home page's tagline, the task form on the project page and the hours trend.
 
 **5. A domain model by hand: an aggregate.** Where a record is more than a row (a todo list that
-owns its items), start from the skeleton and write the rest in Rust:
+owns its items), start from the skeleton and write the rest in Rust. The starter is optional: a root written
+entirely by hand is a root just the same, and the sequence's step 1 is done when its file and its
+tests are there and pass.
 
 ```sh
-spellbook new aggregate --set root=todo_list --set feature=todo_lists --set fields="title:text:unique,owner:user,due_on:date?"
+spellbook new aggregate-root --set root=todo_list --set feature=todo_lists --set fields="title:text:unique,owner:user,due_on:date?"
 ```
 
-`aggregate` writes `src/features/todo_lists/domain/todo_list.rs` (the feature you
+`aggregate-root` writes `src/features/todo_lists/domain/todo_list.rs` (the feature you
 name, made when it is not there; nothing fills it in from the root) and its test:
 the id, the struct with private fields, a getter for each, the unique fields in `UNIQUE` (`title`
 here: nothing keeps it by itself; once step 6 has made the table, add the unique index with
@@ -265,7 +267,7 @@ the tables as approved, the changes that made them and the model's shape at the 
 The next `spellbook tables` or `persistence` for the same root starts from its changes while the
 model's shape is the same, and says so when it is not.
 
-**A shared root.** A root with no `UserId` field (`spellbook new aggregate --set root=tag --set feature=tags --set
+**A shared root.** A root with no `UserId` field (`spellbook new aggregate-root --set root=tag --set feature=tags --set
 fields="name:text:unique"`) is everyone's: its repository takes no owner, its tables have no owner
 column, and each SQL statement of its adapter carries `// spellbook:allow user-scoped-sql — Tag
 is shared: every person reads it`, so `spellbook check` stays clean and the reason is written
@@ -408,7 +410,7 @@ checks them with `spellbook tables todos::TodoList`, and each aggregate's record
 `scripts/expected/<feature>.<root>.record.toml`.
 
 **The sequence.** `.sorcerer/spellbook/sequences/aggregate.toml` lists the steps from a domain
-model to its pages, for one root: 1. Domain model (`aggregate`, then your Rust),
+model to its pages, for one root: 1. Domain model (done by hand: your Rust, optionally started by `aggregate-root`),
 2. Persistence (`persistence`), 3. Use cases (`usecases`) and 4. Routes and pages
 (`aggregate-routes`). `spellbook steps aggregate --set
 root=TodoList` draws where the root stands:
@@ -432,16 +434,16 @@ file a step covers shows `files changed since the check`. The editor's "run chec
 `spellbook trust`, which lists the commands it would run (they come from this pack's sequence
 file); trust keeps a digest of them, so run it again after a command changes.
 `scripts/regenerate.sh` compares the screens in `scripts/expected/todo_list.*.steps.txt`: before
-persistence, at the end, and with `tick`'s use case taken away. This needs spellbook with
-sequences (CI installs the sorcerer revision that has them).
+persistence, at the end, and with `tick`'s use case taken away; and the status of the same root
+before persistence (`todo_list.before_persistence.status.txt`). This needs spellbook 0.12 (a step done by hand, `start`, `spellbook status`).
 
 **Walkthrough: from a model to pages.** First a shared root, then one a person owns. In
-Neovim, the checklist window (`spellbook steps` in the editor) runs each step's form from Enter
-and rechecks with `r`; the same steps from the command line:
+Neovim, the status buffer (`spellbook status` on the command line prints the same lines) runs each
+step's form from Enter and rechecks with `r`; the same steps from the command line:
 
 ```sh
 # Exercise: shared (no owner field), so every person reads the same ones.
-spellbook new aggregate --set root=exercise --set feature=exercises --set fields="name:text:unique"   # 1. Domain model
+spellbook new aggregate-root --set root=exercise --set feature=exercises --set fields="name:text:unique"   # 1. Domain model
 spellbook new persistence --set root=Exercise                                  # 2. Persistence
 spellbook new usecases --set root=Exercise --set writes=any-signed-in          # 3. Use cases
 spellbook new aggregate-routes --set root=Exercise --set plural=exercises                             # 4. Routes and pages
@@ -487,7 +489,7 @@ tables screen (`TodoList#owner=owner_id`).
 
 The `user` kind (`owner:user`) is the person a row belongs to: a field of the `UserId` the app
 pack's accounts feature writes. `crud`, `model`, `form` and `add-field` make their own `user_id` and
-do not offer it. `aggregate` does.
+do not offer it. `aggregate-root` does.
 
 ## The generators
 
@@ -511,7 +513,7 @@ label, its control, its default and its help.
 | `add-field` | more fields on a crud's model, at its markers, and the migration that adds the columns |
 | `add-unique` | one field of a crud's model made unique: the index's migration, the field in `UNIQUE`, two tests |
 | `embed-form` | a model's add form on another page: the form in a card of the page, filled in, coming back to the page |
-| `aggregate` | the start of a domain model: a root type with its id, private fields, getters, `from_parts`, `new` and a `sample()`, to finish in Rust; `spellbook model` reads it back |
+| `aggregate-root` | the optional start of a domain model (the sequence offers it for a new root): a root type with its id, private fields, getters, `from_parts`, `new` and a `sample()`, to finish in Rust; `spellbook model` reads it back |
 | `usecases` | an aggregate's service layer: create, find, list, delete, update (with an edit method) and one command per ticked method, each scoped to the person and checking owned references, with tests on the in-memory repository; one hole per method, its refusals |
 | `aggregate-routes` | an aggregate's plain pages: list, new, detail (its layout the one hole) and edit, a form per method, the routes that call its use cases, and their tests |
 | `persistence` | how an aggregate is stored, from its approved tables: the migration, the repository port, the rows file with its three holes (and the guide for them), the SQLite and in-memory repositories, their tests; the repository in `AppState`; the aggregate's record |

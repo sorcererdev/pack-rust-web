@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **The `aggregate` generator is now `aggregate-root`** (name "Aggregate root"; its description says
+  it is optional). The `aggregate` sequence keeps its name; its step 1, Domain model, has no
+  generator any more: it is done by hand (`id = "domain-model"`) and the sequence names
+  `start = "aggregate-root"`, the starter the status offers for a new root. `spellbook status`
+  has a screen in `scripts/expected/todo_list.before_persistence.status.txt`. Needs spellbook 0.12.
+  An existing project that runs `spellbook new aggregate` runs `spellbook new aggregate-root`.
+
 - App: `bacon serve` also restarts on a new migration (`watch = ["migrations"]`); the layout
   preloads the Geist font so the page does not flash in a fallback font; the migration's first
   line is just its name, and the `user_id` advice moved into the statements hole's description.
