@@ -49,7 +49,7 @@ pub fn to_rows({= root_ =}: &{= Root =}) -> {= Root =}Rows {
     {= ? to_rows: block | the rows of one aggregate, parents first, each part with its parent key and its position =}
 }
 
-/// The {= root_words =} the rows hold, built back with `from_parts`. A stored value that does not
+/// The {= root_words =} the rows hold, built back with a struct literal. A stored value that does not
 /// read as its field's type, a part whose parent row is missing, or a list whose positions are not
 /// 0, 1, 2, … is `RepoError::Corrupt`, naming the table and the row.
 pub fn from_rows(rows: {= Root =}Rows) -> Result<{= Root =}, RepoError> {
@@ -80,7 +80,7 @@ pub fn full_sample(
     {= f.in|snake =}{= if f.variant =}_{= f.variant|snake =}{= end =}_{= f.name =}: crate::features::{= f.target_feature =}::domain::{= f.target|snake =}::{= f.core =},
 {= end =}
 ) -> {= Root =} {
-    {= ? full_sample: block | one aggregate using every part of the model, built with from_parts from the arguments and fresh values =}
+    {= ? full_sample: block | one aggregate using every part of the model, built with struct literals from the arguments and fresh values =}
 }
 
 /// The same {= root_words =} with the last item of each of the root's lists taken off, and every

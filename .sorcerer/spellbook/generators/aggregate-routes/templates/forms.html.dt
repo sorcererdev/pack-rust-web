@@ -3,7 +3,7 @@
 {= for m in methods =}
 
 {% macro {= m.name =}({= for p in m.params =}{= if p.role == "reference" and p.target_part or p.type == "usize" =}{= p.name =}, {= end =}{= end =}) %}
-<form method="post" action="/{= plural_ =}/{{ {= root_ =}.id() }}/{= m.name =}">
+<form method="post" action="/{= plural_ =}/{{ {= root_ =}.id }}/{= m.name =}">
 <al-stack gap="sm">
   {% let errors = self.errors_for("{= m.name =}") %}
   {% let refused = self.refusal_for("{= m.name =}") %}

@@ -8,7 +8,7 @@
   <h1 slot="header">{= Root_words =}</h1>
 {= if writes != "read-only" =}
 {= if root.edit =}
-  <al-button variant="outline" slot="action"><a href="/{= plural_ =}/{{ {= root_ =}.id() }}/edit">Edit</a></al-button>
+  <al-button variant="outline" slot="action"><a href="/{= plural_ =}/{{ {= root_ =}.id }}/edit">Edit</a></al-button>
 {= end =}
   {% let refused = self.refusal_for("delete") %}
   {% if !refused.is_empty() %}
@@ -18,11 +18,11 @@
   <dl>
 {= for f in root.values =}
     <dt>{= f.name|sentence =}</dt>
-    <dd>{= if f.optional =}{% if let Some(value) = {= root_ =}.{= f.name =}() %}{{ value }}{% endif %}{= elif f.many =}{% for value in {= root_ =}.{= f.name =}() %}{{ value }} {% endfor %}{= else =}{{ {= root_ =}.{= f.name =}() }}{= end =}</dd>
+    <dd>{= if f.optional =}{% if let Some(value) = {= root_ =}.{= f.name =} %}{{ value }}{% endif %}{= elif f.many =}{% for value in {= root_ =}.{= f.name =} %}{{ value }} {% endfor %}{= else =}{{ {= root_ =}.{= f.name =} }}{= end =}</dd>
 {= end =}
 {= for f in root.references =}
     <dt>{= f.name|sentence =}</dt>
-    <dd>{= if f.optional =}{% if let Some(value) = {= root_ =}.{= f.name =}() %}{{ value }}{% endif %}{= elif f.many =}{% for value in {= root_ =}.{= f.name =}() %}{{ value }} {% endfor %}{= else =}{{ {= root_ =}.{= f.name =}() }}{= end =}</dd>
+    <dd>{= if f.optional =}{% if let Some(value) = {= root_ =}.{= f.name =} %}{{ value }}{% endif %}{= elif f.many =}{% for value in {= root_ =}.{= f.name =} %}{{ value }} {% endfor %}{= else =}{{ {= root_ =}.{= f.name =} }}{= end =}</dd>
 {= end =}
     <!-- details end -->
   </dl>
@@ -37,7 +37,7 @@
 {= end =}
   <al-stack direction="row" gap="sm">
 {= if writes != "read-only" =}
-    <form hx-delete="/{= plural_ =}/{{ {= root_ =}.id() }}" hx-confirm="Delete this {= root_words =}?" hx-target="main" hx-select="main" hx-swap="outerHTML">
+    <form hx-delete="/{= plural_ =}/{{ {= root_ =}.id }}" hx-confirm="Delete this {= root_words =}?" hx-target="main" hx-select="main" hx-swap="outerHTML">
       <al-button variant="destructive"><button type="submit">Delete</button></al-button>
     </form>
 {= end =}

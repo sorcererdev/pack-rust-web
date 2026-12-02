@@ -311,7 +311,7 @@ pub async fn unsaved_sample(
 {= for f in root.all_references =}
         crate::features::{= f.target_feature =}::adapters::sqlite_{= f.target|snake =}_repo::stored_sample(pool, owner)
             .await?
-            .id(),
+            .id,
 {= end =}
     ))
 }

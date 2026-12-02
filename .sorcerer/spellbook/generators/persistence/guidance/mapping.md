@@ -54,9 +54,9 @@ A body with no helper ends with its value as usual: `cargo clippy` refuses a nee
 
 ## Reading and building
 
-Read a value only through its getters (`workout.entries()`, `set.weight().value()`). Build a value
-only with `from_parts` (the function `model.toml` names as `rebuild`). Never call `new`: it makes a
-fresh id and runs the rules again, so loading a stored row could fail or change it.
+Read a value through its public fields (`workout.entries`, `set.weight.value`). Build a value
+with a struct literal (`Set { reps, weight }`). Never call `new`: it makes a fresh id and runs
+the rules again, so loading a stored row could fail or change it.
 
 Return every failure as a `RepoError`. The pack's rules refuse `unwrap`, `expect` and `panic!`
 outside tests, and `as` hides a bad value: none of them belong in these holes.
@@ -74,7 +74,7 @@ outside tests, and `as` hides a bad value: none of them belong in these holes.
 ## Order
 
 `position` is the item's index in its `Vec`, from 0, through `position_of`:
-`for (position, entry) in workout.entries().iter().enumerate()` gives
+`for (position, entry) in workout.entries.iter().enumerate()` gives
 `position: position_of(position)`.
 
 `from_rows` gathers each parent's parts by the parent column, sorts them by `position` and
@@ -101,7 +101,7 @@ An inlined value has one column per part, named `<field>_<part>`: `weight` is `w
 between: `blocker: Blocker` with `Until { day }` is `blocker_until_day`.
 
 - To store one, write each part into its column.
-- To read one back, build the value from its columns with `from_parts`.
+- To read one back, build the value from its columns with a struct literal.
 - An optional inlined value (`Option<Weight>`) is `None` when every one of its columns is null,
   and `Some` when every column of a required part is set. Anything between is
   `RepoError::Corrupt`, naming the row and the columns:
@@ -153,7 +153,7 @@ failure, return `RepoError::Corrupt` that names the column: `"sets.reps: -3 is n
 - Every optional value is `Some` in one place and `None` in another (`notes` is `Some("…")` here,
   and an optional inlined value is `Some` in one set and `None` in another).
 - Give each enum every variant somewhere, if the lists allow it.
-- Build every value with `from_parts`. Values differ from each other (not all `5`) so a swapped
+- Build every value with a struct literal. Values differ from each other (not all `5`) so a swapped
   column shows up as a failed test.
 
 ## Worked example: `to_rows`
@@ -165,30 +165,30 @@ table, parents before their parts, each table's rows in the order they were walk
 pub fn to_rows(workout: &Workout) -> WorkoutRows {
     let mut rows = WorkoutRows {
         workouts: WorkoutRow {
-            id: workout.id(),
-            owner_id: workout.owner(),
-            performed_on: workout.performed_on(),
-            notes: workout.notes().map(str::to_owned),
+            id: workout.id,
+            owner_id: workout.owner,
+            performed_on: workout.performed_on,
+            notes: workout.notes.clone(),
         },
         entries: Vec::new(),
         sets: Vec::new(),
     };
-    for (entry_position, entry) in workout.entries().iter().enumerate() {
+    for (entry_position, entry) in workout.entries.iter().enumerate() {
         let entry_id = RowId::new(); // fresh on every call; the sets carry it
         rows.entries.push(EntryRow {
             id: entry_id,
-            workout_id: workout.id(),
+            workout_id: workout.id,
             position: position_of(entry_position),
-            exercise_id: entry.exercise(),
+            exercise_id: entry.exercise,
         });
-        for (set_position, set) in entry.sets().iter().enumerate() {
+        for (set_position, set) in entry.sets.iter().enumerate() {
             rows.sets.push(SetRow {
                 id: RowId::new(),
                 entry_id,
                 position: position_of(set_position),
-                reps: i64::from(set.reps()),
-                weight_value: set.weight().value(),
-                weight_unit: unit_name(set.weight().unit()),
+                reps: i64::from(set.reps),
+                weight_value: set.weight.value,
+                weight_unit: unit_name(set.weight.unit),
             });
         }
     }
@@ -208,7 +208,7 @@ pub fn to_rows(workout: &Workout) -> WorkoutRows {
 
 The same story in reverse: check every part's parent is there, put each parent's parts in order,
 convert each column back (the sections above), and build the sets, then the entries, then the
-workout, each with `from_parts`.
+workout, each with a struct literal.
 
 ```rust
 pub fn from_rows(rows: WorkoutRows) -> Result<Workout, RepoError> {
@@ -232,13 +232,13 @@ pub fn from_rows(rows: WorkoutRows) -> Result<Workout, RepoError> {
         .into_iter()
         .map(|entry| entry_of(entry, &sets))
         .collect::<Result<Vec<Entry>, RepoError>>()?;
-    return Ok(Workout::from_parts(
-        root.id,
-        root.owner_id,
-        root.performed_on,
-        root.notes,
+    return Ok(Workout {
+        id: root.id,
+        owner: root.owner_id,
+        performed_on: root.performed_on,
+        notes: root.notes,
         entries,
-    ));
+    });
 
     /// The entry a row holds, with its sets in order.
     fn entry_of(row: EntryRow, sets: &[SetRow]) -> Result<Entry, RepoError> {
@@ -247,7 +247,7 @@ pub fn from_rows(rows: WorkoutRows) -> Result<Workout, RepoError> {
             .into_iter()
             .map(set_of)
             .collect::<Result<Vec<Set>, RepoError>>()?;
-        Ok(Entry::from_parts(row.exercise_id, sets))
+        Ok(Entry { exercise: row.exercise_id, sets })
     }
 
     /// The set a row holds: `reps` narrowed back to a `u32`, the weight from its two columns.
@@ -263,7 +263,7 @@ pub fn from_rows(rows: WorkoutRows) -> Result<Workout, RepoError> {
                 )));
             }
         };
-        Ok(Set::from_parts(reps, Weight::from_parts(row.weight_value, unit)))
+        Ok(Set { reps, weight: Weight { value: row.weight_value, unit } })
     }
 
     /// One parent's rows sorted by position, when the positions are 0, 1, 2, …

@@ -45,6 +45,21 @@ check_model_fixture() {
   spellbook model todos::TodoList | diff - "$pack/scripts/expected/todo_list.model.txt"
 }
 
+# A field that is not `pub` is a problem on the model screen (model.toml says `fields = "public"`):
+# the fixture's copy in the app gets one private field, and the screen says what to do. The field
+# is put back.
+check_private_field_problem() {
+  local file=src/features/todos/domain/todo_list.rs
+  cp "$file" "$file.saved"
+  sed -i.bak -E 's/^    pub title: /    title: /' "$file"
+  rm "$file.bak"
+  local screen
+  screen="$(spellbook model todos::TodoList 2>&1 || true)"
+  mv "$file.saved" "$file"
+  echo "$screen"
+  grep -qF "is private: this project's generated code reads fields directly (write it pub)" <<<"$screen"
+}
+
 # The note fixture's screen (scripts/expected/note.model.txt): the owned reference and the methods
 # the use cases step will offer (`relink`; `edit` is the convention's own).
 check_note_fixture() {
@@ -241,6 +256,7 @@ generate persistence --set root=Tag --set tables="Tag#id=tag_key" --set timestam
 # under a rename.
 generate feature --set feature=todos
 cp "$pack/scripts/fixtures/todo_list.rs" "$pack/scripts/fixtures/todo_list_test.rs" src/features/todos/domain/
+check_private_field_problem
 check_steps_before_persistence
 check_status_before_persistence
 generate persistence --set root=todos::TodoList \
