@@ -17,6 +17,7 @@ CREATE TABLE "sections" (
     "position" INTEGER NOT NULL,
     "heading" TEXT NOT NULL,
     "note" TEXT,
+    "time_box_present" INTEGER NOT NULL,
     "time_box_minutes" INTEGER,
     "time_box_strict" INTEGER,
     UNIQUE ("checklist_id", "position")

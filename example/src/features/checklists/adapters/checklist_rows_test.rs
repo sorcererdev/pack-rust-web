@@ -14,6 +14,26 @@ fn a_full_sample_comes_back_from_its_rows() {
     assert_eq!(from_rows(to_rows(&checklist)).unwrap(), checklist);
 }
 
+/// The checklist itself as the second and third items of a list are sampled: its optional
+/// fields empty, then its optional parts too, and its enums at their next variants.
+#[test]
+fn the_sample_at_each_place_in_a_list_comes_back_from_its_rows() {
+    for place in 0..3 {
+        let checklist = Sample {
+            checklist_tag: TagId::new(),
+            needs_work_of_tag: TagId::new(),
+            place,
+        }
+        .checklists();
+
+        assert_eq!(
+            from_rows(to_rows(&checklist)).unwrap(),
+            checklist,
+            "place {place}"
+        );
+    }
+}
+
 /// The sample has three items in each list and parts at every level, so the round trip proves
 /// every table.
 #[test]
@@ -87,7 +107,7 @@ fn a_gap_in_the_positions_of_actions_does_not_read() {
 #[test]
 fn a_actions_check_that_names_no_variant_does_not_read() {
     let mut rows = to_rows(&a_full_sample());
-    rows.actions.first_mut().unwrap().check = "Nothing".to_owned();
+    rows.actions.first_mut().unwrap().check = "no such variant".to_owned();
 
     assert!(matches!(from_rows(rows), Err(RepoError::Corrupt(_))));
 }
@@ -95,7 +115,7 @@ fn a_actions_check_that_names_no_variant_does_not_read() {
 #[test]
 fn a_actions_needs_kind_that_names_no_variant_does_not_read() {
     let mut rows = to_rows(&a_full_sample());
-    rows.actions.first_mut().unwrap().needs_kind = "Nothing".to_owned();
+    rows.actions.first_mut().unwrap().needs_kind = "no such variant".to_owned();
 
     assert!(matches!(from_rows(rows), Err(RepoError::Corrupt(_))));
 }

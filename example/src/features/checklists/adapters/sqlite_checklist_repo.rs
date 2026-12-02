@@ -134,8 +134,8 @@ async fn add_sections(
     rows: &[SectionRow],
 ) -> Result<(), RepoError> {
     let statement = r#"
-        INSERT INTO "sections" ("id", "checklist_id", "position", "heading", "note", "time_box_minutes", "time_box_strict")
-        VALUES (?, ?, ?, ?, ?, ?, ?)"#;
+        INSERT INTO "sections" ("id", "checklist_id", "position", "heading", "note", "time_box_present", "time_box_minutes", "time_box_strict")
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)"#;
     for row in rows {
         sqlx::query(statement)
             .bind(row.id)
@@ -143,6 +143,7 @@ async fn add_sections(
             .bind(row.position)
             .bind(&row.heading)
             .bind(&row.note)
+            .bind(row.time_box_present)
             .bind(row.time_box_minutes)
             .bind(row.time_box_strict)
             .execute(&mut *connection)
@@ -229,7 +230,7 @@ async fn read_sections(
 ) -> Result<Vec<SectionRow>, RepoError> {
     // spellbook:allow user-scoped-sql — Checklist is shared: every person reads it
     let statement = r#"
-        SELECT "sections"."id", "sections"."checklist_id", "sections"."position", "sections"."heading", "sections"."note", "sections"."time_box_minutes", "sections"."time_box_strict"
+        SELECT "sections"."id", "sections"."checklist_id", "sections"."position", "sections"."heading", "sections"."note", "sections"."time_box_present", "sections"."time_box_minutes", "sections"."time_box_strict"
         FROM "checklists"
         JOIN "sections" ON "sections"."checklist_id" = "checklists"."id"
         WHERE "checklists"."id" = ?

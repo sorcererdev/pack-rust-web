@@ -30,6 +30,7 @@ pub struct SectionRow {
     pub position: i64,
     pub heading: String,
     pub note: Option<String>,
+    pub time_box_present: bool,
     pub time_box_minutes: Option<i64>,
     pub time_box_strict: Option<bool>,
 }
@@ -128,6 +129,7 @@ fn sections_row(value: &Section, key: SectionId, parent: ChecklistId, position: 
         position,
         heading: value.heading.to_owned(),
         note: value.note.to_owned(),
+        time_box_present: its_time_box.is_some(),
         time_box_minutes: its_time_box.map(|it| i64::from(it.minutes)),
         time_box_strict: its_time_box.map(|it| it.strict.to_owned()),
     }
@@ -303,24 +305,21 @@ fn sections_value(row: &SectionRow, rows: &ChecklistRows) -> Result<Section, Rep
 }
 
 /// The time_box kept inside a row of `sections`, from its columns: none when
-/// every one of them is empty.
+/// its presence column says it is not there.
 fn time_box_in_sections(row: &SectionRow) -> Result<Option<TimeBox>, RepoError> {
-    if [
-        row.time_box_minutes.is_none(),
-        row.time_box_strict.is_none(),
-    ]
-    .into_iter()
-    .all(|empty| empty)
-    {
+    if !row.time_box_present {
         return Ok(None);
     }
     Ok(Some(TimeBox {
-        minutes: match row.time_box_minutes.map(u32::try_from) {
-            Some(Ok(value)) => value,
-            Some(Err(_)) => {
+        minutes: match row
+            .time_box_minutes
+            .map(|value| (value, u32::try_from(value)))
+        {
+            Some((_, Ok(value))) => value,
+            Some((value, Err(_))) => {
                 return Err(RepoError::Corrupt(format!(
-                    "sections.time_box_minutes: {:?} is not a u32",
-                    row.time_box_minutes
+                    "sections {}: time_box_minutes {} is not a u32",
+                    row.id, value
                 )));
             }
             None => {
@@ -385,7 +384,8 @@ fn actions_value(row: &ActionRow) -> Result<Action, RepoError> {
             "Measured" => Check::Measured,
             other => {
                 return Err(RepoError::Corrupt(format!(
-                    "actions.check: {other} is not a Check"
+                    "actions {}: check {other} is not a Check",
+                    row.id
                 )));
             }
         },
@@ -410,7 +410,8 @@ fn needs_in_actions(row: &ActionRow) -> Result<Needs, RepoError> {
             },
         }),
         other => Err(RepoError::Corrupt(format!(
-            "actions.needs_kind: {other} is not a Needs"
+            "actions {}: needs_kind {other} is not a Needs",
+            row.id
         ))),
     }
 }
@@ -424,8 +425,9 @@ pub fn position_of(index: usize) -> i64 {
 }
 
 /// One checklist that uses every part of the model, for the tests: three items in each
-/// list, parts at every level, each optional value set in the first two items of a list and empty
-/// in the third, each kind's sample value, and an enum's variants in turn down a list.
+/// list and parts at every level. Down a list, the first item sets every optional value; the
+/// second keeps its optional parts but leaves their optional fields empty; the third leaves its
+/// optional parts empty. An enum takes its variants in turn down a list.
 /// Checklist is shared, so it has no owner; each reference is an id the caller has stored.
 #[cfg(test)]
 pub fn full_sample(checklist_tag: TagId, needs_work_of_tag: TagId) -> Checklist {
@@ -449,8 +451,8 @@ struct Sample {
 
 #[cfg(test)]
 impl Sample {
-    /// The sample of the next item of a list. The third item leaves its optional values empty,
-    /// and each item takes the next variant of an enum.
+    /// The sample of the next item of a list: the second leaves optional fields empty, the third
+    /// optional parts too, and each item takes the next variant of an enum.
     fn later(self) -> Sample {
         Sample {
             place: self.place + 1,
@@ -477,10 +479,10 @@ impl Sample {
         Section {
             id: SectionId::new(),
             heading: crate::shared::test::sample_text(),
-            note: if self.place == 2 {
-                None
-            } else {
+            note: if self.place == 0 {
                 Some(crate::shared::test::sample_text())
+            } else {
+                None
             },
             keywords: vec![
                 self.section_keywords(),
