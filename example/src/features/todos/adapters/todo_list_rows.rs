@@ -38,6 +38,7 @@ pub struct ItemRow {
     pub blocker_kind: Option<String>,
     pub blocker_until_day: Option<Date>,
     pub blocker_waiting_on_tag_id: Option<TagId>,
+    pub window_present: bool,
     pub window_note: Option<String>,
     pub window_span_from: Option<Date>,
     pub window_span_until: Option<Date>,
@@ -71,9 +72,13 @@ pub struct StepRow {
     pub text: String,
     pub effort_amount: i64,
     pub effort_unit: String,
+    pub hold_present: bool,
     pub hold_reason_kind: Option<String>,
     pub hold_reason_until_day: Option<Date>,
     pub hold_reason_waiting_on_tag_id: Option<TagId>,
+    pub remark_present: bool,
+    pub remark_text: Option<String>,
+    pub remark_on: Option<Date>,
 }
 
 /// Every row of one todo list, a field per table, parents first: the root's row, then each
@@ -172,6 +177,7 @@ fn items_row(value: &Item, key: ItemId, parent: TodoListId, position: i64) -> It
             Some(Blocker::WaitingOn { tag: it, .. }) => Some(it.to_owned()),
             _ => None,
         },
+        window_present: its_window.is_some(),
         window_note: its_window.and_then(|it| it.note.to_owned()),
         window_span_from: its_window_span.map(|it| it.from.to_owned()),
         window_span_until: its_window_span.and_then(|it| it.until.to_owned()),
@@ -232,6 +238,7 @@ fn steps_row(value: &Step, key: RowId, parent: ItemId, position: i64) -> StepRow
     let its_effort = &value.effort;
     let its_hold = value.hold.as_ref();
     let its_hold_reason = its_hold.map(|it| &it.reason);
+    let its_remark = value.remark.as_ref();
     StepRow {
         id: key,
         item_id: parent,
@@ -243,6 +250,7 @@ fn steps_row(value: &Step, key: RowId, parent: ItemId, position: i64) -> StepRow
             TimeUnit::Hours => "Hours",
         }
         .to_owned(),
+        hold_present: its_hold.is_some(),
         hold_reason_kind: its_hold_reason.map(|it| {
             match it {
                 Blocker::Until { .. } => "Until",
@@ -258,6 +266,9 @@ fn steps_row(value: &Step, key: RowId, parent: ItemId, position: i64) -> StepRow
             Some(Blocker::WaitingOn { tag: it, .. }) => Some(it.to_owned()),
             _ => None,
         },
+        remark_present: its_remark.is_some(),
+        remark_text: its_remark.and_then(|it| it.text.to_owned()),
+        remark_on: its_remark.and_then(|it| it.on.to_owned()),
     }
 }
 
@@ -407,16 +418,9 @@ fn blocker_in_items(row: &ItemRow) -> Result<Option<Blocker>, RepoError> {
 }
 
 /// The window kept inside a row of `items`, from its columns: none when
-/// every one of them is empty, and those of the values kept inside it.
+/// its presence column says it is not there.
 fn window_in_items(row: &ItemRow) -> Result<Option<Window>, RepoError> {
-    if [
-        row.window_note.is_none(),
-        row.window_span_from.is_none(),
-        row.window_span_until.is_none(),
-    ]
-    .into_iter()
-    .all(|empty| empty)
-    {
+    if !row.window_present {
         return Ok(None);
     }
     Ok(Some(Window {
@@ -519,6 +523,7 @@ fn steps_value(row: &StepRow) -> Result<Step, RepoError> {
         text: row.text.to_owned(),
         effort: effort_in_steps(row)?,
         hold: hold_in_steps(row)?,
+        remark: remark_in_steps(row)?,
     })
 }
 
@@ -548,16 +553,9 @@ fn effort_in_steps(row: &StepRow) -> Result<Effort, RepoError> {
 }
 
 /// The hold kept inside a row of `steps`, from its columns: none when
-/// every one of them is empty, and those of the values kept inside it.
+/// its presence column says it is not there.
 fn hold_in_steps(row: &StepRow) -> Result<Option<Hold>, RepoError> {
-    if [
-        row.hold_reason_kind.is_none(),
-        row.hold_reason_until_day.is_none(),
-        row.hold_reason_waiting_on_tag_id.is_none(),
-    ]
-    .into_iter()
-    .all(|empty| empty)
-    {
+    if !row.hold_present {
         return Ok(None);
     }
     Ok(Some(Hold {
@@ -600,6 +598,18 @@ fn hold_reason_in_steps(row: &StepRow) -> Result<Blocker, RepoError> {
             row.id
         ))),
     }
+}
+
+/// The remark kept inside a row of `steps`, from its columns: none when
+/// its presence column says it is not there.
+fn remark_in_steps(row: &StepRow) -> Result<Option<Remark>, RepoError> {
+    if !row.remark_present {
+        return Ok(None);
+    }
+    Ok(Some(Remark {
+        text: row.remark_text.to_owned(),
+        on: row.remark_on.to_owned(),
+    }))
 }
 
 /// A list index as the position column keeps it, for `to_rows` and for the order `from_rows`
@@ -772,6 +782,11 @@ impl Sample {
             } else {
                 Some(self.hold_in_steps())
             },
+            remark: if self.place == 2 {
+                None
+            } else {
+                Some(self.remark_in_steps())
+            },
         }
     }
 
@@ -801,6 +816,22 @@ impl Sample {
             },
             _ => Blocker::Until {
                 day: time::macros::date!(2026 - 11 - 27),
+            },
+        }
+    }
+
+    /// A sample Remark for the remark kept inside a row of `steps`.
+    fn remark_in_steps(self) -> Remark {
+        Remark {
+            text: if self.place == 0 {
+                Some(crate::shared::test::sample_text())
+            } else {
+                None
+            },
+            on: if self.place == 0 {
+                Some(time::macros::date!(2026 - 11 - 27))
+            } else {
+                None
             },
         }
     }
