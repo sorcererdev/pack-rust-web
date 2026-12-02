@@ -48,6 +48,7 @@ columns = [
   { name = "position", address = "Checklist.sections#position", kind = "int", role = "position" },
   { name = "heading", address = "Checklist.sections.heading", kind = "text", role = "value" },
   { name = "note", address = "Checklist.sections.note", kind = "text", nullable = true, role = "value" },
+  { name = "time_box_present", address = "Checklist.sections.time_box#presence", kind = "bool", role = "presence" },
   { name = "time_box_minutes", address = "Checklist.sections.time_box.minutes", kind = "int", nullable = true, role = "value" },
   { name = "time_box_strict", address = "Checklist.sections.time_box.strict", kind = "bool", nullable = true, role = "value" },
 ]
