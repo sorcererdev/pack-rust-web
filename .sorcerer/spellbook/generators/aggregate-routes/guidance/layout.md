@@ -1,13 +1,23 @@
 <!-- This guide is the project's to edit. It is read by whoever fills the `layout` hole of an
-aggregate's detail page (a person, or a model asked to fill it): change it when your pages follow
-other habits, and the next fill follows them. -->
+aggregate's detail page, or restyles the page written without one (a person, or a model asked to):
+change it when your pages follow other habits, and the next fill follows them. -->
 
 # Laying out an aggregate's detail page
 
-The detail page (`adapters/pages/<root>_show.html`) is written except for one hole, `layout`,
-between the root's values (the `<dl>`) and the Delete button. The hole is askama HTML: the
-aggregate's parts, and the forms that change them. Everything else on the page, and every route,
-is written and judged by the route tests; you change none of it.
+The detail page (`adapters/pages/<root>_show.html`) is written once, and is yours from then on: a
+later change to the root does not write it again. Below the root's values (the `<dl>`) come its
+parts, in one of two ways:
+
+- **No method form to place** (a read-only root, or no method ticked): the parts are written as a
+  plain default, one askama macro per type the root holds, below the page's `{% endblock %}`.
+  `show_<root>` shows the root's parts; each part's macro (`show_item`) shows its values in a
+  `<dl>` and calls the macros of what it holds: a list as an `<al-stack>` of `<al-card>`s that
+  says so when it is empty, an optional part when it is there, an enum as its variant's name.
+  Restyle it by the rules below; the route tests still judge it.
+- **Method forms to place**: the parts and the forms are one hole, `layout`, between the `<dl>`
+  and the Delete button, because a form goes beside the part its method acts on, which the
+  template cannot tell yet. The hole is askama HTML; everything else on the page, and every
+  route, is written and judged by the route tests; you change none of it.
 
 What you have in the template:
 

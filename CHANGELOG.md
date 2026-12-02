@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **A detail page with no form to place is written whole.** When `aggregate-routes` has no method
+  form to put among the parts (a read-only root, or no method ticked), `<root>_show.html` has no
+  `layout` hole: its parts are written as a plain default, one askama macro per type the root
+  holds, each calling the macros of what it holds (values in a `<dl>`, a list as an `<al-stack>` of
+  cards that says when it is empty, an optional part when it is there, an enum as its variant's
+  name). The page is written once and is the person's from then on. With method forms the hole
+  stays: a form goes beside the part its method acts on, and the template cannot yet tell which
+  part that is (it would need, on each method, the part it acts on and whether it takes a place in
+  a list). `layout.md` covers both. A new shared fixture, `scripts/fixtures/checklist.rs`, is
+  stored with read-only pages, and `scripts/regenerate.sh` checks its page has no hole and calls a
+  macro per type. The route tests of a root with no edit and no method no longer leave `person`
+  unused.
+
 - **The rows file is written, and spellbook owns it.** `persistence` writes `to_rows`, `from_rows`
   and `full_sample` from the model and the approved tables (one function per table and one per
   value kept inside a row): values kept inline (an optional one is `None` when all its columns are

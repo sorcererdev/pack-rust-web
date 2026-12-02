@@ -166,6 +166,19 @@ check_aggregate_starter() {
   [ ! -e src/features/plans ]
 }
 
+# A detail page with no method form to place has no layout hole: its parts are written, one macro
+# per type the root holds, each called by the macro of its holder.
+check_layout_written() {
+  local page=src/features/checklists/adapters/pages/checklist_show.html
+  if spellbook holes | grep -F checklist_show.html; then
+    echo "regenerate: $page has a hole (above); its parts are written when no form goes among them" >&2
+    exit 1
+  fi
+  grep -qF '{% call show_checklist(checklist) %}' "$page"
+  grep -qF '{% call show_action(action) %}' "$page"
+  grep -qF '{% macro show_needs(needs) %}' "$page"
+}
+
 # The rows mapping is written, not filled: no hole is open in any rows file or its tests.
 check_no_persistence_holes() {
   if spellbook holes | grep -E '_rows(_test)?\.rs'; then
@@ -359,7 +372,8 @@ generate usecases --set root=notes::Note
 
 # Step 11: routes and pages, plain pages that call only the use cases. Tag is read-only: its list
 # and its page. TodoList's page lays its items out by hand (the layout hole, in
-# hand_written.patch), each with its tick form; Note has no parts, so its page needs no layout.
+# hand_written.patch), each with its tick form: a form goes beside the part its method acts on,
+# which the template cannot place yet. Note has no parts, so its page needs no layout.
 generate aggregate-routes --set root=Tag --set plural=tags --set writes=read-only
 generate aggregate-routes --set root=todos::TodoList --set plural=todo_lists
 generate aggregate-routes --set root=notes::Note --set plural=notes
@@ -370,6 +384,18 @@ generate aggregate-root --set root=exercise --set feature=exercises --set fields
 generate persistence --set root=Exercise --set timestamp=20261127000700
 generate usecases --set root=Exercise --set writes=any-signed-in
 generate aggregate-routes --set root=Exercise --set plural=exercises
+
+# Step 13: a shared checklist, finished by hand (scripts/fixtures/checklist.rs): sections with an
+# id of their own, each with a note, keywords, an optional time box and its actions (no id), each
+# action with a plain enum and one whose variant holds a reference. Read-only, so its detail page
+# places no method form and its parts are written whole: one askama macro per type, which the
+# route tests render over the full sample.
+generate feature --set feature=checklists
+cp "$pack/scripts/fixtures/checklist.rs" src/features/checklists/domain/
+generate persistence --set root=checklists::Checklist --set timestamp=20261127000800
+generate usecases --set root=checklists::Checklist --set writes=read-only
+generate aggregate-routes --set root=checklists::Checklist --set plural=checklists --set writes=read-only
+check_layout_written
 fix_record_times
 step spellbook sync
 check_no_persistence_holes
