@@ -99,6 +99,7 @@ message = "A handler calls a use case; it does not use a port or the database di
 [rules.handlers-no-unwrap]
 files   = "src/features/**.rs"
 exclude = ["**/*_test.rs"]
+except_annotated = '^#!?\[cfg\(test\)\]$'
 match   = { kind = "call_expression", regex = "\\.(unwrap|expect)\\([^()]*\\)$" }
 message = "Return the error with ? instead of unwrap or expect"
 why     = "Anything a person can cause is a variant of the use case's error, which the handler turns into a response; a panic is a 500 with no page."
@@ -115,6 +116,7 @@ replace   = [
 [rules.no-panic]
 files   = "src/features/**.rs"
 exclude = ["**/*_test.rs"]
+except_annotated = '^#!?\[cfg\(test\)\]$'
 match   = { kind = "macro_invocation", regex = "^(panic|unreachable|unimplemented)!" }
 message = "Return the failure instead of panicking"
 
