@@ -3,6 +3,11 @@
 //! and `full_sample` are written by hand or by a model; the guide beside the generator,
 //! .sorcerer/spellbook/generators/persistence/guidance/mapping.md, says how.
 
+{= for k in tables.used_kinds =}
+{= if kinds[k.kind].import =}
+{= kinds[k.kind].import =}
+{= end =}
+{= end =}
 use crate::features::{= root.feature =}::domain::{= root_ =}::*;
 use crate::shared::repo::RepoError;
 

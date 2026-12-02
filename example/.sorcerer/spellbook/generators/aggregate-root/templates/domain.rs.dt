@@ -3,6 +3,11 @@
 //! Its owned parts (a `Vec<Item>` field and the `Item` type) and its references to other roots
 //! (a `tag: TagId` field) are written here by hand. Run `spellbook model {= Root =}` to see what
 //! spellbook reads from this file.
+{= for f in fields distinct kind =}
+{= if kinds[f.kind].import =}
+{= kinds[f.kind].import =}
+{= end =}
+{= end =}
 
 crate::id_newtype!({= Root =}Id);
 

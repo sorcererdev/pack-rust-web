@@ -6,7 +6,7 @@ shared  = false
 
 [shape]
 lines = [
-  "Blocker.Until.day: time::Date",
+  "Blocker.Until.day: Date",
   "Blocker.WaitingOn.tag: TagId",
   "Estimate.amount: u32",
   "Estimate.category: TagId",

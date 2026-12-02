@@ -3,8 +3,10 @@
 //! and `full_sample` are written by hand or by a model; the guide beside the generator,
 //! .sorcerer/spellbook/generators/persistence/guidance/mapping.md, says how.
 
+use crate::features::accounts::domain::user::UserId;
 use crate::features::todos::domain::todo_list::*;
 use crate::shared::repo::RepoError;
+use time::Date;
 
 // The key of a row whose part has no id of its own: `to_rows` makes a fresh one for each such row
 // on every save (`RowId::new()`), and the rows under it carry it as their parent. Stored as text,
@@ -29,9 +31,9 @@ macro_rules! id_type {
 #[derive(Debug, Clone, PartialEq, sqlx::FromRow)]
 pub struct TodoListRow {
     pub id: TodoListId,
-    pub owner_id: crate::features::accounts::domain::user::UserId,
+    pub owner_id: UserId,
     pub title: String,
-    pub due_on: Option<time::Date>,
+    pub due_on: Option<Date>,
     pub tag_id: id_type!(Tag: TagId),
 }
 
@@ -44,7 +46,7 @@ pub struct ItemRow {
     pub text: String,
     pub done: bool,
     pub blocker_kind: Option<String>,
-    pub blocker_until_day: Option<time::Date>,
+    pub blocker_until_day: Option<Date>,
     pub blocker_waiting_on_tag_id: Option<id_type!(Tag: TagId)>,
 }
 

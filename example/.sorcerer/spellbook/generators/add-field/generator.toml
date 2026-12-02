@@ -72,6 +72,19 @@ create   = "migrations/{= timestamp =}_add_fields_to_{= plural_ =}.sql"
 template = "migration.sql.dt"
 
 # The domain: the struct, its input, and where both are put together.
+# A date field needs `Date` in the file (`OffsetDateTime` and `UserId` are always there).
+[[edits]]
+insert = "{= domain =}"
+at     = "end of imports"
+text   = """
+{= for f in fields distinct kind =}
+{= if f.kind == "date" =}
+{= kinds[f.kind].import =}
+{= end =}
+{= end =}"""
+unless = { matches = "^use time::Date;" }
+
+
 # A reference is refused where its field would go: a macro may stand for a type, so the line
 # parses and the build stops on it with the reason.
 [[edits]]
@@ -137,6 +150,18 @@ text   = """
 {= end =}"""
 
 # The SQLite adapter: the stored row, every statement, and the sample row.
+[[edits]]
+insert = "{= repo =}"
+at     = "end of imports"
+text   = """
+{= for f in fields distinct kind =}
+{= if f.kind == "date" =}
+{= kinds[f.kind].import =}
+{= end =}
+{= end =}"""
+unless = { matches = "^use time::Date;" }
+
+
 [[edits]]
 insert = "{= repo =}"
 at     = "end of class Stored{= Model =}"

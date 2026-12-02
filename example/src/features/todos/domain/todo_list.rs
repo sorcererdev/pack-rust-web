@@ -2,6 +2,7 @@
 
 use crate::features::accounts::domain::user::UserId;
 use crate::features::tags::domain::tag::TagId;
+use time::Date;
 
 crate::id_newtype!(TodoListId);
 crate::id_newtype!(ItemId);
@@ -50,7 +51,7 @@ pub enum TimeUnit {
 /// data, kept in its item's row.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Blocker {
-    Until { day: time::Date },
+    Until { day: Date },
     WaitingOn { tag: TagId },
 }
 

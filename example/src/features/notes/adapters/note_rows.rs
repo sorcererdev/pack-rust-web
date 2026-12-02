@@ -3,6 +3,7 @@
 //! and `full_sample` are written by hand or by a model; the guide beside the generator,
 //! .sorcerer/spellbook/generators/persistence/guidance/mapping.md, says how.
 
+use crate::features::accounts::domain::user::UserId;
 use crate::features::notes::domain::note::*;
 use crate::shared::repo::RepoError;
 
@@ -23,7 +24,7 @@ macro_rules! id_type {
 #[derive(Debug, Clone, PartialEq, sqlx::FromRow)]
 pub struct NoteRow {
     pub id: NoteId,
-    pub owner_id: crate::features::accounts::domain::user::UserId,
+    pub owner_id: UserId,
     pub text: String,
     pub list_id: id_type!(TodoList: TodoListId),
 }
