@@ -2,7 +2,7 @@ name        = "Aggregate routes"
 summary     = "Plain pages for a stored aggregate: its list, new, detail and edit pages, a form per method, and their route tests; every handler calls a use case"
 description = "From an aggregate with its use cases (run the use cases step first), adapters/ROOT_routes.rs and its pages, in crud's style: GET /PLURAL (the list, each row linking to its page, a New link), GET /PLURAL/new and POST /PLURAL (303 to the new one's page, or the new page again, 422), GET /PLURAL/{id} (the detail page: its values, the nested layout, a form per method, Edit and Delete), GET /PLURAL/{id}/edit and PUT /PLURAL/{id} (hx-put: 200 and HX-Redirect, or the edit page again, 422), DELETE /PLURAL/{id} (hx-delete: 200 and HX-Redirect to the list, or the page with the reason, 409) and POST /PLURAL/{id}/METHOD (303 back to the page, or the page with the message by that form, 422). Another person's id or a missing one is 404; a write from another site is 403. New and POST need a constructor, Edit and PUT an edit method; a read-only shared root gets the list and the detail page only. The detail page's nested layout (the parts under their parent, each method's form beside what it acts on) is the one hole, filled by hand or by a model with the guide beside this file; a root with no parts needs none. The handlers reach data only through the use cases: a test checks the routes file names no repository."
 language    = "rust"
-examples    = ["spellbook new aggregate-routes --set root=Note", "spellbook new aggregate-routes --set root=Workout --set plural=workouts"]
+examples    = ["spellbook new aggregate-routes --set root=Note --set plural=notes", "spellbook new aggregate-routes --set root=Workout --set plural=workouts"]
 
 [inputs.root]
 type   = "enum"
@@ -30,7 +30,6 @@ help     = "The methods with a form on the detail page: the ones the use cases s
 
 [inputs.plural]
 type    = "ident"
-default = "{= root|plural|snake =}"
 label   = "Plural"
 help    = "The address and the list's name, such as workouts."
 

@@ -179,11 +179,11 @@ invariants, the home page's tagline, the task form on the project page and the h
 owns its items), start from the skeleton and write the rest in Rust:
 
 ```sh
-spellbook new aggregate --set root=todo_list --set fields="title:text:unique,owner:user,due_on:date?"
+spellbook new aggregate --set root=todo_list --set feature=todo_lists --set fields="title:text:unique,owner:user,due_on:date?"
 ```
 
-`aggregate` writes `src/features/todo_lists/domain/todo_list.rs` (the feature follows the root,
-`todo_lists`, unless you give `--set feature=…`; it is made when it is not there) and its test:
+`aggregate` writes `src/features/todo_lists/domain/todo_list.rs` (the feature you
+name, made when it is not there; nothing fills it in from the root) and its test:
 the id, the struct with private fields, a getter for each, the unique fields in `UNIQUE` (`title`
 here: nothing keeps it by itself; once step 6 has made the table, add the unique index with
 `spellbook new migration`, `CREATE UNIQUE INDEX todo_lists_title_per_owner ON todo_lists
@@ -265,7 +265,7 @@ the tables as approved, the changes that made them and the model's shape at the 
 The next `spellbook tables` or `persistence` for the same root starts from its changes while the
 model's shape is the same, and says so when it is not.
 
-**A shared root.** A root with no `UserId` field (`spellbook new aggregate --set root=tag --set
+**A shared root.** A root with no `UserId` field (`spellbook new aggregate --set root=tag --set feature=tags --set
 fields="name:text:unique"`) is everyone's: its repository takes no owner, its tables have no owner
 column, and each SQL statement of its adapter carries `// spellbook:allow user-scoped-sql — Tag
 is shared: every person reads it`, so `spellbook check` stays clean and the reason is written
@@ -365,7 +365,7 @@ the stored aggregate did not change (the guide is beside the generator). Values 
 enum derives `Debug` and `PartialEq`. An aggregate stored with an older pack has no
 `keep_a_sample` in its `memory_<root>_repo.rs`: copy it in by hand from a newly generated one.
 
-**Routes and pages.** Then `spellbook new aggregate-routes --set root=Note` writes its plain
+**Routes and pages.** Then `spellbook new aggregate-routes --set root=Note --set plural=notes` writes its plain
 pages, in crud's style, in `adapters/<root>_routes.rs` (merged into the feature's router) and
 `adapters/pages/`. Every handler calls a use case, never a repository (a test reads the file):
 
@@ -441,10 +441,10 @@ and rechecks with `r`; the same steps from the command line:
 
 ```sh
 # Exercise: shared (no owner field), so every person reads the same ones.
-spellbook new aggregate --set root=exercise --set fields="name:text:unique"   # 1. Domain model
+spellbook new aggregate --set root=exercise --set feature=exercises --set fields="name:text:unique"   # 1. Domain model
 spellbook new persistence --set root=Exercise                                  # 2. Persistence
 spellbook new usecases --set root=Exercise --set writes=any-signed-in          # 3. Use cases
-spellbook new aggregate-routes --set root=Exercise                             # 4. Routes and pages
+spellbook new aggregate-routes --set root=Exercise --set plural=exercises                             # 4. Routes and pages
 spellbook steps aggregate --set root=Exercise --check                          # ✔ 1–4
 ```
 
@@ -460,7 +460,7 @@ spellbook steps aggregate --set root=Workout          # ◐ 1: check not run
 spellbook new persistence --set root=Workout          # 2: then fill the three holes of workout_rows.rs
 spellbook new usecases --set root=Workout             # 3: tick add_entry and log_set
                                                       #    then fill refuse_add_entry and refuse_log_set
-spellbook new aggregate-routes --set root=Workout     # 4: then fill the layout hole of workout_show.html
+spellbook new aggregate-routes --set root=Workout --set plural=workouts     # 4: then fill the layout hole of workout_show.html
 spellbook steps aggregate --set root=Workout --check  # ✔ 1–4
 ```
 
