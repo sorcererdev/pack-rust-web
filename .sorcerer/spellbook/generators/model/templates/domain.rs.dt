@@ -1,6 +1,11 @@
 //! {= model|sentence =}: one of a person's {= plural|words =}.
 
 use time::OffsetDateTime;
+{= for f in fields distinct kind =}
+{= if f.kind == "date" =}
+{= kinds[f.kind].import =}
+{= end =}
+{= end =}
 
 use crate::features::accounts::domain::user::UserId;
 {= for f in fields =}

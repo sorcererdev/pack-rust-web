@@ -24,7 +24,7 @@ owner = "UserId"
 # The kinds table says which Rust types are plain values: its `rust` column, and the `accepts`
 # column for the other types that count (an `i32` is an int). Its `suffix` column is what a column
 # name takes after the field's (`exercise` is `exercise_id`).
-kinds = { table = "kinds", type = "rust", also = "accepts", suffix = "suffix" }
+kinds = { table = "kinds", type = "rust", also = "accepts", suffix = "suffix", import = "import" }
 
 # Every field of a root and of its owned types is `pub`: the generated code reads them directly
 # and builds a type with a struct literal. A private field is a problem on the model screen.

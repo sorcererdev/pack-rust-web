@@ -60,6 +60,17 @@ check_private_field_problem() {
   grep -qF "is private: this project's generated code reads fields directly (write it pub)" <<<"$screen"
 }
 
+# A kind's type is short in every generated file and comes with its one import (`use time::Date;`),
+# the way rustfmt keeps it. The todo list fixture keeps one `time::Date` written out on purpose:
+# `spellbook model` reads a hand-written root with either spelling, which the model screens above
+# prove.
+check_no_long_paths() {
+  if grep -rn "time::Date\b\|time::OffsetDateTime\b" src --include='*.rs' --exclude=todo_list.rs | grep -v ':[0-9]*:use '; then
+    echo "regenerate: a generated file writes a date type out in full (above)" >&2
+    exit 1
+  fi
+}
+
 # The note fixture's screen (scripts/expected/note.model.txt): the owned reference and the methods
 # the use cases step will offer (`relink`; `edit` is the convention's own).
 check_note_fixture() {
@@ -322,6 +333,7 @@ step spellbook check
 step spellbook sync --check
 step cargo fmt --check
 check_aggregate_starter
+check_no_long_paths
 check_model_fixture
 check_note_fixture
 check_tables_fixture

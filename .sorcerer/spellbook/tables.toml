@@ -8,7 +8,14 @@
 #
 # label     what the form's Kind menu shows next to the key; the words before the colon are what
 #           a refusal names ("choose text, int, ... or reference")
-# rust      the Rust type (a `ref` field's type is `<Name>Id`, from its name, so its cell is empty)
+# rust      the Rust type, short: `Date`, not `time::Date` (a `ref` field's type is `<Name>Id`, from
+#           its name, so its cell is empty). A hand-written `time::Date` reads as a date too: the
+#           model reader matches a type by its last name
+# import    the `use` line that makes `rust` a name in a file ("" when it needs none). A template
+#           writes each used kind's import once: `{= for k in root.used_kinds =}` over a root, or
+#           `{= for f in fields distinct kind =}` over a list input. `model.toml` names this column
+#           (`import = "import"`), and the order of `used_kinds` is the order of these lines as
+#           rustfmt keeps `use` lines, so a generated file's imports stay as they are written
 # sqlite    the column's SQLite type
 # input     what the form shows: an <input type>, "decimal" (a number with a fraction), or
 #           "checkbox" / "select", which have their own controls
@@ -31,6 +38,7 @@
 [kinds.text]
 label   = "text: words"
 rust    = "String"
+import  = ""
 sqlite  = "TEXT"
 input   = "text"
 parse   = "form::text"
@@ -47,6 +55,7 @@ accepts = "&str"
 [kinds.int]
 label   = "int: a whole number"
 rust    = "i64"
+import  = ""
 sqlite  = "INTEGER"
 input   = "number"
 parse   = "form::int"
@@ -63,6 +72,7 @@ accepts = "i32 u32 i16 u16 u8 u64 usize"
 [kinds.float]
 label   = "float: a number with a fraction"
 rust    = "f64"
+import  = ""
 sqlite  = "REAL"
 input   = "decimal"
 parse   = "form::float"
@@ -79,6 +89,7 @@ accepts = "f32"
 [kinds.bool]
 label   = "bool: yes or no"
 rust    = "bool"
+import  = ""
 sqlite  = "INTEGER"
 input   = "checkbox"
 parse   = "form::boolean"
@@ -94,7 +105,8 @@ accepts = ""
 
 [kinds.date]
 label   = "date: a day"
-rust    = "time::Date"
+rust    = "Date"
+import  = "use time::Date;"
 sqlite  = "TEXT"
 input   = "date"
 parse   = "form::date"
@@ -110,7 +122,8 @@ accepts = ""
 
 [kinds.datetime]
 label   = "datetime: a day and a time"
-rust    = "time::OffsetDateTime"
+rust    = "OffsetDateTime"
+import  = "use time::OffsetDateTime;"
 sqlite  = "TEXT"
 input   = "datetime-local"
 parse   = "form::datetime"
@@ -127,6 +140,7 @@ accepts = ""
 [kinds.ref]
 label   = "reference: points to a row in another table"
 rust    = ""
+import  = ""
 sqlite  = "TEXT"
 input   = "select"
 parse   = "form::id"
@@ -142,13 +156,14 @@ accepts = ""
 
 [kinds.user]
 label   = "user: the person it belongs to"
-rust    = "crate::features::accounts::domain::user::UserId"
+rust    = "UserId"
+import  = "use crate::features::accounts::domain::user::UserId;"
 sqlite  = "TEXT"
 input   = "select"
 parse   = "form::id"
 show    = "form::shown"
 suffix  = "_id"
-sample  = "crate::features::accounts::domain::user::UserId::new()"
+sample  = "UserId::new()"
 typed   = ""
 distinct = ""
 bad     = "x"
