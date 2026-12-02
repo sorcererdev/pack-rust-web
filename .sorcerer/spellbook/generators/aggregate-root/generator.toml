@@ -1,8 +1,8 @@
-name        = "Aggregate"
-summary     = "The start of a domain model: one root type with its fields, its id, getters and a sample, for you to finish in Rust"
-description = "From a root's name and its own fields (name:kind, :unique when no two may share the value, ? when it may be empty; kinds are text, int, float, bool, date, datetime and user), domain/ROOT.rs: the id (ROOTId), the struct with private fields, a getter for each, the unique fields in UNIQUE (nothing keeps them by itself: once persistence has made the table, add each unique index with spellbook new migration), from_parts (builds it from stored values), new (a fresh id), an empty impl for the methods that change it, and a `sample` for tests, with its test. A `user` field is the person it belongs to (a UserId). It writes no repository, migration or page. Owned parts (a Vec<Item>) and references to other roots (tag: TagId) you write in Rust afterwards; then `spellbook model ROOT` shows what spellbook understood. A feature that is not there yet is made first."
+name        = "Aggregate root"
+summary     = "An optional start for a domain model: one root type with its fields, its id, getters and a sample, for you to finish in Rust"
+description = "Optional: the sequence's step 1 is done by hand, and a root written entirely in Rust never needs this. From a root's name and its own fields (name:kind, :unique when no two may share the value, ? when it may be empty; kinds are text, int, float, bool, date, datetime and user), domain/ROOT.rs: the id (ROOTId), the struct with private fields, a getter for each, the unique fields in UNIQUE (nothing keeps them by itself: once persistence has made the table, add each unique index with spellbook new migration), from_parts (builds it from stored values), new (a fresh id), an empty impl for the methods that change it, and a `sample` for tests, with its test. A `user` field is the person it belongs to (a UserId). It writes no repository, migration or page. Owned parts (a Vec<Item>) and references to other roots (tag: TagId) you write in Rust afterwards; then `spellbook model ROOT` shows what spellbook understood. A feature that is not there yet is made first."
 language    = "rust"
-examples    = ["spellbook new aggregate --set root=todo_list --set feature=todo_lists --set fields=\"title:text:unique,owner:user,due_on:date?\""]
+examples    = ["spellbook new aggregate-root --set root=todo_list --set feature=todo_lists --set fields=\"title:text:unique,owner:user,due_on:date?\""]
 
 [inputs.root]
 type  = "ident"
