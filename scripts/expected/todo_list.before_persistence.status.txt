@@ -1,0 +1,16 @@
+todos · TodoList   0 of 4 steps done
+
+  ◐ 1  Domain model      todo_list.rs · todo_list_test.rs
+         check not run
+  ○ 2  Persistence
+         waits for step 1
+  ○ 3  Use cases
+         waits for step 2
+  ○ 4  Routes and pages
+         waits for step 3
+
+◐ tags · Tag  0 of 4 · step 1: check not run
+◐ projects · Milestone  0 of 4 · step 1: check not run
+◐ projects · Project  0 of 4 · step 1: check not run
+◐ tasks · Task  0 of 4 · step 1: check not run
+◐ todo_lists · TodoList  0 of 4 · step 1: check not run

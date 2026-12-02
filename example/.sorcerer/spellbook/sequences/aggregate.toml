@@ -2,15 +2,18 @@ name    = "Aggregate"
 summary = "From a domain model to pages: storage, use cases, routes"
 over    = "roots"
 input   = "root"
+start   = "aggregate-root"
 
-# Step 1: the start `aggregate` writes is finished by hand (owned parts, references, methods). It
-# needs the tests beside it (`<root>_test.rs`, which the starter writes), and the check runs those
-# only: cargo's filter matches the module path `features::<feature>::domain::<root>::tests`, so a
+# Step 1: the domain model is written by hand (owned parts, references, methods), so the step has
+# no generator and is keyed by its `id`. `start` names `aggregate-root`, an optional starter the
+# status offers for a new root; it is not a step. The step is done when the root's file and the
+# tests beside it (`<root>_test.rs`, which the starter writes) are there and the check passed. The
+# check runs those tests only: cargo's filter matches the module path `features::<feature>::domain::<root>::tests`, so a
 # root with no tests shows `missing …_test.rs` instead of passing on none, and another root of the
 # feature is not run.
 [[steps]]
 name      = "Domain model"
-generator = "aggregate"
+id        = "domain-model"
 done      = { exists = ["{= root_file =}", "src/features/{= root_feature =}/domain/{= root|snake =}_test.rs"] }
 check     = ["cargo", "test", "--lib", "features::{= root_feature =}::domain::{= root|snake =}::"]
 timeout   = 600

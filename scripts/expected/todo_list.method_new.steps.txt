@@ -4,5 +4,5 @@ Aggregate   todos · TodoList
   ✔ 2  Persistence       todo_list_repo.rs · todo_list_rows.rs
   ◐ 3  Use cases         find_todo_list.rs · list_todo_lists.rs
          tick new
-         files changed since the check
+         files changed since the check: tick_todo_list.rs (changed on disk); tick_todo_list_test.rs (changed on disk)
   ○ 4  Routes and pages  waits for step 3

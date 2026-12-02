@@ -64,6 +64,12 @@ check_steps_before_persistence() {
   spellbook steps aggregate --set root=todos::TodoList | diff - "$pack/scripts/expected/todo_list.before_persistence.steps.txt"
 }
 
+# ... and the status of the same root (scripts/expected/todo_list.before_persistence.status.txt): the
+# lines the editor's status buffer draws, with step 1 done by hand and the starter offered for a new root.
+check_status_before_persistence() {
+  spellbook status todos::TodoList | diff - "$pack/scripts/expected/todo_list.before_persistence.status.txt"
+}
+
 # ... and at the end, with every hole filled and the four steps' checks run (`cargo test --lib`
 # over features::todos::domain, ::adapters, ::usecases and ::adapters::todo_list_routes, so this
 # also proves those filters match the generated test modules): all done. Then with `tick`'s use case taken away, as when a method
@@ -124,7 +130,7 @@ check_aggregate_starter() {
   # The fixture of step 8 is a TodoList too (feature todos), so the name needs its feature.
   spellbook model todo_lists::TodoList --json | diff - "$pack/scripts/expected/todo_list.skeleton.json"
   local stop
-  stop="$(spellbook new aggregate --set root=plan --set feature=plans --set fields="tag:ref" 2>&1 || true)"
+  stop="$(spellbook new aggregate-root --set root=plan --set feature=plans --set fields="tag:ref" 2>&1 || true)"
   echo "$stop"
   grep -qF '"ref" is not a kind: choose bool, date, datetime, float, int, text or user.' <<<"$stop"
   [ ! -e src/features/plans ]
@@ -150,7 +156,7 @@ check_routes_in_an_older_app() {
     quietly app --set app=todo --set title=Todo --set timestamp=20261127000000
     cp "$pack/scripts/fixtures/older_app/test.rs" src/shared/test.rs
     cp "$pack/scripts/fixtures/older_app/field.html" src/shared/components/field.html
-    quietly aggregate --set root=exercise --set feature=exercises --set fields="name:text:unique"
+    quietly aggregate-root --set root=exercise --set feature=exercises --set fields="name:text:unique"
     quietly persistence --set root=Exercise --set timestamp=20261127000700
     quietly usecases --set root=Exercise --set writes=any-signed-in
     quietly aggregate-routes --set root=Exercise --set plural=exercises
@@ -217,13 +223,13 @@ generate crud --set feature=projects --set model=milestone --set plural=mileston
 # Step 6: an aggregate, the start of a domain model. The starter writes the skeleton (its title is
 # unique, recorded for the persistence step; its owner is the person; its date optional); the owned
 # parts and references are written by hand.
-generate aggregate --set root=todo_list --set feature=todo_lists --set fields="title:text:unique,owner:user,due_on:date?"
+generate aggregate-root --set root=todo_list --set feature=todo_lists --set fields="title:text:unique,owner:user,due_on:date?"
 
 # Step 7: a shared aggregate (no owner: every person reads the same tags) and how it is stored.
 # shared/repo.rs has `RepoError::InUse` and `refused_delete` already (`model` added them through
 # repo-in-use in step 1), so persistence leaves it as it is.
 # Each SQL statement of its adapter carries the allow comment for user-scoped-sql.
-generate aggregate --set root=tag --set feature=tags --set fields="name:text:unique"
+generate aggregate-root --set root=tag --set feature=tags --set fields="name:text:unique"
 # Its key column is renamed (tag_key), so every table that points at a tag must name that column.
 generate persistence --set root=Tag --set tables="Tag#id=tag_key" --set timestamp=20261127000400
 
@@ -236,6 +242,7 @@ generate persistence --set root=Tag --set tables="Tag#id=tag_key" --set timestam
 generate feature --set feature=todos
 cp "$pack/scripts/fixtures/todo_list.rs" "$pack/scripts/fixtures/todo_list_test.rs" src/features/todos/domain/
 check_steps_before_persistence
+check_status_before_persistence
 generate persistence --set root=todos::TodoList \
   --set tables="TodoList.items.estimate=table,TodoList.items#parent=list_id" \
   --set timestamp=20261127000500
@@ -267,7 +274,7 @@ generate aggregate-routes --set root=notes::Note --set plural=notes
 
 # Step 12: the four steps for a shared root anyone may change, from the starter: Exercise has a
 # constructor and an edit method and no other method, so its routes post no method form.
-generate aggregate --set root=exercise --set feature=exercises --set fields="name:text:unique"
+generate aggregate-root --set root=exercise --set feature=exercises --set fields="name:text:unique"
 generate persistence --set root=Exercise --set timestamp=20261127000700
 generate usecases --set root=Exercise --set writes=any-signed-in
 generate aggregate-routes --set root=Exercise --set plural=exercises
