@@ -13,6 +13,7 @@ lines = [
   "Estimate.amount: u32",
   "Estimate.category: TagId",
   "Estimate.unit: TimeUnit",
+  "Hold.reason: Blocker",
   "Item.blocker: Option<Blocker>",
   "Item.done: bool",
   "Item.estimate: Option<Estimate>",
@@ -21,7 +22,10 @@ lines = [
   "Item.steps: Vec<Step>",
   "Item.text: String",
   "Item.window: Option<Window>",
+  "Span.from: time::Date",
+  "Span.until: Option<time::Date>",
   "Step.effort: Effort",
+  "Step.hold: Option<Hold>",
   "Step.text: String",
   "TimeUnit.Hours",
   "TimeUnit.Minutes",
@@ -31,8 +35,8 @@ lines = [
   "TodoList.owner: UserId",
   "TodoList.tag: TagId",
   "TodoList.title: String",
-  "Window.from: time::Date",
-  "Window.until: Option<time::Date>",
+  "Window.note: Option<String>",
+  "Window.span: Span",
 ]
 
 [tables]
@@ -61,8 +65,9 @@ columns = [
   { name = "blocker_kind", address = "TodoList.items.blocker#tag", kind = "text", nullable = true, role = "tag" },
   { name = "blocker_until_day", address = "TodoList.items.blocker.Until.day", kind = "date", nullable = true, role = "value" },
   { name = "blocker_waiting_on_tag_id", address = "TodoList.items.blocker.WaitingOn.tag", kind = "ref", nullable = true, role = "reference" },
-  { name = "window_from", address = "TodoList.items.window.from", kind = "date", nullable = true, role = "value" },
-  { name = "window_until", address = "TodoList.items.window.until", kind = "date", nullable = true, role = "value" },
+  { name = "window_note", address = "TodoList.items.window.note", kind = "text", nullable = true, role = "value" },
+  { name = "window_span_from", address = "TodoList.items.window.span.from", kind = "date", nullable = true, role = "value" },
+  { name = "window_span_until", address = "TodoList.items.window.span.until", kind = "date", nullable = true, role = "value" },
 ]
 
 [[tables.layout]]
@@ -96,6 +101,9 @@ columns = [
   { name = "text", address = "TodoList.items.steps.text", kind = "text", role = "value" },
   { name = "effort_amount", address = "TodoList.items.steps.effort.amount", kind = "int", role = "value" },
   { name = "effort_unit", address = "TodoList.items.steps.effort.unit", kind = "text", role = "variant" },
+  { name = "hold_reason_kind", address = "TodoList.items.steps.hold.reason#tag", kind = "text", nullable = true, role = "tag" },
+  { name = "hold_reason_until_day", address = "TodoList.items.steps.hold.reason.Until.day", kind = "date", nullable = true, role = "value" },
+  { name = "hold_reason_waiting_on_tag_id", address = "TodoList.items.steps.hold.reason.WaitingOn.tag", kind = "ref", nullable = true, role = "reference" },
 ]
 
 [steps.aggregate-routes]

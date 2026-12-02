@@ -151,8 +151,8 @@ async fn remove_items(
 /// Adds the `items` rows, in the order given.
 async fn add_items(connection: &mut SqliteConnection, rows: &[ItemRow]) -> Result<(), RepoError> {
     let statement = r#"
-        INSERT INTO "items" ("id", "list_id", "position", "text", "done", "blocker_kind", "blocker_until_day", "blocker_waiting_on_tag_id", "window_from", "window_until")
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"#;
+        INSERT INTO "items" ("id", "list_id", "position", "text", "done", "blocker_kind", "blocker_until_day", "blocker_waiting_on_tag_id", "window_note", "window_span_from", "window_span_until")
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"#;
     for row in rows {
         sqlx::query(statement)
             .bind(row.id)
@@ -163,8 +163,9 @@ async fn add_items(connection: &mut SqliteConnection, rows: &[ItemRow]) -> Resul
             .bind(&row.blocker_kind)
             .bind(row.blocker_until_day)
             .bind(row.blocker_waiting_on_tag_id)
-            .bind(row.window_from)
-            .bind(row.window_until)
+            .bind(&row.window_note)
+            .bind(row.window_span_from)
+            .bind(row.window_span_until)
             .execute(&mut *connection)
             .await?;
     }
@@ -215,8 +216,8 @@ async fn add_item_labels(
 /// Adds the `steps` rows, in the order given.
 async fn add_steps(connection: &mut SqliteConnection, rows: &[StepRow]) -> Result<(), RepoError> {
     let statement = r#"
-        INSERT INTO "steps" ("id", "item_id", "position", "text", "effort_amount", "effort_unit")
-        VALUES (?, ?, ?, ?, ?, ?)"#;
+        INSERT INTO "steps" ("id", "item_id", "position", "text", "effort_amount", "effort_unit", "hold_reason_kind", "hold_reason_until_day", "hold_reason_waiting_on_tag_id")
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"#;
     for row in rows {
         sqlx::query(statement)
             .bind(row.id)
@@ -225,6 +226,9 @@ async fn add_steps(connection: &mut SqliteConnection, rows: &[StepRow]) -> Resul
             .bind(&row.text)
             .bind(row.effort_amount)
             .bind(&row.effort_unit)
+            .bind(&row.hold_reason_kind)
+            .bind(row.hold_reason_until_day)
+            .bind(row.hold_reason_waiting_on_tag_id)
             .execute(&mut *connection)
             .await?;
     }
@@ -270,7 +274,7 @@ async fn read_items(
     id: &TodoListId,
 ) -> Result<Vec<ItemRow>, RepoError> {
     let statement = r#"
-        SELECT "items"."id", "items"."list_id", "items"."position", "items"."text", "items"."done", "items"."blocker_kind", "items"."blocker_until_day", "items"."blocker_waiting_on_tag_id", "items"."window_from", "items"."window_until"
+        SELECT "items"."id", "items"."list_id", "items"."position", "items"."text", "items"."done", "items"."blocker_kind", "items"."blocker_until_day", "items"."blocker_waiting_on_tag_id", "items"."window_note", "items"."window_span_from", "items"."window_span_until"
         FROM "todo_lists"
         JOIN "items" ON "items"."list_id" = "todo_lists"."id"
         WHERE "todo_lists"."id" = ? AND "todo_lists"."owner_id" = ?
@@ -332,7 +336,7 @@ async fn read_steps(
     id: &TodoListId,
 ) -> Result<Vec<StepRow>, RepoError> {
     let statement = r#"
-        SELECT "steps"."id", "steps"."item_id", "steps"."position", "steps"."text", "steps"."effort_amount", "steps"."effort_unit"
+        SELECT "steps"."id", "steps"."item_id", "steps"."position", "steps"."text", "steps"."effort_amount", "steps"."effort_unit", "steps"."hold_reason_kind", "steps"."hold_reason_until_day", "steps"."hold_reason_waiting_on_tag_id"
         FROM "todo_lists"
         JOIN "items" ON "items"."list_id" = "todo_lists"."id"
         JOIN "steps" ON "steps"."item_id" = "items"."id"
