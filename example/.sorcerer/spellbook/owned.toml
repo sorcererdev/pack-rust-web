@@ -2,6 +2,14 @@
 # from its generator's template and these inputs. Commit this file. To take a file back, remove
 # its entry and the file's first line.
 
+["src/features/checklists/adapters/checklist_rows.rs"]
+generator = "persistence"
+inputs    = { root = "checklists::Checklist", tables = "" }
+
+["src/features/checklists/adapters/checklist_rows_test.rs"]
+generator = "persistence"
+inputs    = { root = "checklists::Checklist", tables = "" }
+
 ["src/features/exercises/adapters/exercise_rows.rs"]
 generator = "persistence"
 inputs    = { root = "Exercise", tables = "" }

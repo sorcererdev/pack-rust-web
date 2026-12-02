@@ -72,7 +72,11 @@ async fn its_page_shows_it{= if writes != "read-only" =}{= if methods =}_and_its
 /// {= if root.shared =}A missing {= root_words =}{= else =}Another person's {= root_words =}, or a missing one,{= end =} is `404` on every route that names one.
 #[tokio::test]
 async fn {= if root.shared =}a_missing_one_is_404{= else =}another_persons_or_a_missing_one_is_404{= end =}() {
+{= if writes != "read-only" and root.edit or writes != "read-only" and methods =}
     let (app, person) = signed_in().await;
+{= else =}
+    let (app, _) = signed_in().await;
+{= end =}
 {= if root.shared =}
     let ids = [{= Root =}Id::new()];
 {= else =}
@@ -88,8 +92,6 @@ async fn {= if root.shared =}a_missing_one_is_404{= else =}another_persons_or_a_
 {= for m in methods =}
     let {= m.name =}_form = a_{= m.name =}_form(&app, &person).await;
 {= end =}
-{= else =}
-    let _ = person;
 {= end =}
 
     for id in ids {

@@ -1,0 +1,31 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}Checklists{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">Checklists</h1>
+  {% if rows.is_empty() %}
+  <p>No checklists yet.</p>
+  {% else %}
+  <al-table striped>
+    <table>
+      <thead>
+        <tr>
+          <th>Title</th>
+          <!-- headers end -->
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr id="checklist-{{ row.id }}">
+          <td>{{ row.title }}</td>
+          <!-- cells end -->
+          <td><a href="/checklists/{{ row.id }}">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </al-table>
+  {% endif %}
+</al-card>
+{% endblock %}
