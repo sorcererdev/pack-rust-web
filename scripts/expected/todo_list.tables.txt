@@ -2,13 +2,17 @@ todo_lists    id TEXT, owner_id TEXT → users, title TEXT, due_on TEXT optional
 items         id TEXT, list_id TEXT → todo_lists · from the record, position INTEGER, text TEXT, done INTEGER,
               blocker_kind TEXT optional, blocker_until_day TEXT optional, blocker_waiting_on_tag_id TEXT optional → tags,
               blocker: inline columns · default · not reviewed · alternative: own table
-              window_from TEXT optional, window_until TEXT optional
+              window_note TEXT optional,
               window: inline columns · default · not reviewed · alternative: own table
+              window_span_from TEXT optional, window_span_until TEXT optional
+              window.span: inline columns · default · not reviewed · alternative: own table
 estimates     id TEXT (surrogate), item_id TEXT → items, amount INTEGER, unit TEXT, category_id TEXT → tags
               estimate: own table · from the record
 item_labels   id TEXT (surrogate), item_id TEXT → items, position INTEGER, value TEXT
 steps         id TEXT (surrogate), item_id TEXT → items, position INTEGER, text TEXT,
-              effort_amount INTEGER, effort_unit TEXT
+              effort_amount INTEGER, effort_unit TEXT,
               effort: inline columns · default · not reviewed · alternative: own table
+              hold_reason_kind TEXT optional, hold_reason_until_day TEXT optional, hold_reason_waiting_on_tag_id TEXT optional → tags
+              hold.reason: inline columns · default · not reviewed · alternative: own table
 
 record: .sorcerer/spellbook/records/todos.todo_list.toml · current

@@ -245,8 +245,8 @@ spellbook new persistence --set root=TodoList --set tables="TodoList.items.estim
   row. `from_rows` refuses, as `RepoError::Corrupt` naming the table and the row, a part whose
   parent row is missing, a gap in a list's positions, a value in a table of its own with no row
   (or two), an empty column a value needs, a variant name that is no variant, and a number out of
-  its field's range. An optional value kept inline is `None` when every one of its columns is
-  empty. The file (and its tests) is **spellbook's**: its first line says so,
+  its field's range. An optional value kept inline is `None` when every one of its columns, and of the values
+  inlined inside it, is empty. The file (and its tests) is **spellbook's**: its first line says so,
   `.sorcerer/spellbook/owned.toml` lists it, and `spellbook sync` (and a save in the editor)
   writes it again when the root or the template would give something else. It follows the
   tables the record approved: after a field is added to a stored root, the file waits (`spellbook
@@ -261,7 +261,8 @@ spellbook new persistence --set root=TodoList --set tables="TodoList.items.estim
   `RepoError::InUse`;
 - `adapters/memory_todo_list_repo.rs`: the same promises in memory, for the tests of use cases;
 - the tests beside them: the rows round trip, every table filled, a missing parent, a gap in a
-  list, a second row of a single value, an unknown variant name and a number out of range refused, then through SQLite the round trip, a save that replaces the
+  list, a second row of a single value, an unknown variant name and a number out of range refused,
+  the root sampled as each of the three items of a list, then through SQLite the round trip, a save that replaces the
   parts, a save that fails halfway leaving the stored list whole, another person's list out of
   reach, and delete.
 
@@ -494,15 +495,32 @@ the new method yet: the routes step does not add one to files it already wrote.
   again.
 
 **Known limits** of the rows file:
-- After a field is added to a stored root, the rows file waits for persistence to run again, and
-  its `from_rows` (a struct literal) does not build until then: run persistence again, or add the
-  column by hand to the migration and the SQL of `sqlite_<root>_repo.rs` too.
+- After the root's shape changes (a field, a variant), the rows file waits for persistence to run
+  again, and until then it may not build (`from_rows` is a struct literal, a `match` names every
+  variant): run persistence again, and add the column by hand to the migration and the SQL of
+  `sqlite_<root>_repo.rs` too.
+- An optional value kept inline whose every field may be empty (`Option<Pane { from: Option<Date>,
+  note: Option<String> }>`) cannot tell `Some(Pane { from: None, note: None })` from `None`: its row
+  has no column that says the value is there. The rows test of the sample's second item fails for
+  it. Keep such a value in a table of its own (`=table`). An optional value with no column of its
+  own (`Option<Hold { reason: Blocker }>`) or whose own fields are all optional but which holds a
+  required value (`Option<Window { note: Option<String>, span: Span }>`) is read from the columns
+  of the values inside it too, and comes back whole.
 - Not written: a value kept inline inside an enum variant (`Load::Added { weight: Weight }` kept in
   the row), a list or table under a value kept inline, a list of references, a value inlined three
-  deep (`a.b.c`), a narrowing from `f64` to `f32`, and a single-variant enum with data. The rows
-  file does not build for them; keep such a value in a table of its own.
-- `full_sample` builds three items in each list; an enum takes its variants in turn down a list,
-  so a variant past the list's depth plus one is not in the sample.
+  deep (`a.b.c`), and a single-variant enum with data. The rows file does not build for them; keep
+  such a value in a table of its own. `u64`, `usize` and `f32` fields are not read as kinds (the
+  model screen names them), since an `i64` or `f64` column does not hold every value of theirs.
+- A root with no lists whose enum has a reference in its second or a later variant: the sample
+  never builds that variant, so the reference is never read and clippy refuses the `Sample` field.
+- `full_sample` builds three items in each list: the first sets every optional value, the second
+  keeps its optional parts with their optional fields empty, the third leaves its optional parts
+  empty. An enum takes its variants in turn down a list, so a variant past the third is not in the
+  sample; the rows tests round-trip the root sampled at each of the three places.
+- One type kept in two tables of its own gets one row struct per table: the first is named for the
+  type (`LoadRow`), the next for the type and its table (`LoadKeptLoadsRow`).
+- The generated functions use the names `key`, `value`, `parent`, `position`, `rows`, `row` and
+  `later`; a root or a table named so would clash.
 
 An aggregate's root table carries the owner column (`owner_id`, from the root's `owner: UserId`
 field). The `user-scoped-sql` rule takes `owner_id` as it takes a model's `user_id`; an owner field

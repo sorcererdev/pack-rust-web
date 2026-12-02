@@ -19,6 +19,28 @@ fn a_full_sample_comes_back_from_its_rows() {
 
     assert_eq!(from_rows(to_rows(&{= root_ =})).unwrap(), {= root_ =});
 }
+{= if tables.has_lists =}
+
+/// The {= root_words =} itself as the second and third items of a list are sampled: its optional
+/// fields empty, then its optional parts too, and its enums at their next variants.
+#[test]
+fn the_sample_at_each_place_in_a_list_comes_back_from_its_rows() {
+    for place in 0..3 {
+        let {= root_ =} = Sample {
+{= if not root.shared =}
+            owner: UserId::new(),
+{= end =}
+{= for f in root.all_references =}
+            {= f.in|snake =}{= if f.variant =}_{= f.variant|snake =}{= end =}_{= f.name =}: {= f.core =}::new(),
+{= end =}
+            place,
+        }
+        .{= tables.root_table =}();
+
+        assert_eq!(from_rows(to_rows(&{= root_ =})).unwrap(), {= root_ =}, "place {place}");
+    }
+}
+{= end =}
 {= if tables.has_parts =}
 
 /// The sample has three items in each list and parts at every level, so the round trip proves
@@ -74,7 +96,7 @@ fn a_second_{= t.name =}_row_for_one_{= t.parent =}_row_does_not_read() {
 #[test]
 fn a_{= t.name =}_{= c.name =}_that_names_no_variant_does_not_read() {
     let mut rows = to_rows(&a_full_sample());
-    rows.{= t.name =}{= if t.parent =}.first_mut().unwrap(){= end =}.{= c.name =} = {= if c.nullable =}Some("Nothing".to_owned()){= else =}"Nothing".to_owned(){= end =};
+    rows.{= t.name =}{= if t.parent =}.first_mut().unwrap(){= end =}.{= c.name =} = {= if c.nullable =}Some("no such variant".to_owned()){= else =}"no such variant".to_owned(){= end =};
 
     assert!(matches!(from_rows(rows), Err(RepoError::Corrupt(_))));
 }
