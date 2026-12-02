@@ -1,2 +1,2 @@
--- {= name|sentence =}. Every table a person's data goes in has user_id TEXT NOT NULL REFERENCES users (id).
-{= ? statements: stmt | the statements, ids as TEXT PRIMARY KEY NOT NULL and times as TEXT =}
+-- {= name|sentence =}.
+{= ? statements: stmt | the statements: a table of a person's data has user_id TEXT NOT NULL REFERENCES users (id); ids as TEXT PRIMARY KEY NOT NULL and times as TEXT; a seed inserts fixed ids =}

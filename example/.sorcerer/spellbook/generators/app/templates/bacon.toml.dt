@@ -1,4 +1,5 @@
-# bacon (https://dystroy.org/bacon): `bacon serve` restarts the app on save, `bacon test` reruns tests.
+# bacon (https://dystroy.org/bacon): `bacon serve` restarts the app on save and on a new migration,
+# `bacon test` reruns tests. bacon's own `run` job never restarts a server, so use `serve`.
 default_job = "check"
 
 [jobs.check]
@@ -18,4 +19,5 @@ command = ["cargo", "run"]
 need_stdout = true
 allow_warnings = true
 background = false
+watch = ["migrations"]
 on_change_strategy = "kill_then_restart"

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- App: `bacon serve` also restarts on a new migration (`watch = ["migrations"]`); the layout
+  preloads the Geist font so the page does not flash in a fallback font; the migration's first
+  line is just its name, and the `user_id` advice moved into the statements hole's description.
 - Review fixes for the pages:
   - an error variant with data no longer stops `aggregate-routes`;
   - a method with no parameters, or only optional and bool ones, builds clean and is tested by
