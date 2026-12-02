@@ -280,6 +280,14 @@
       "variants": []
     }
   ],
+  "used_kinds": [
+    {
+      "kind": "date"
+    },
+    {
+      "kind": "text"
+    }
+  ],
   "values": [
     {
       "address": "TodoList.title",

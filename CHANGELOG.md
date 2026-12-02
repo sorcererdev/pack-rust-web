@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Public fields** (`model.toml`: `fields = "public"`, `rebuild` removed). Every generator reads
+  fields (`stored.id`, `workout.entries`) and builds with struct literals: `aggregate-root` writes
+  `pub` fields with no getters and no `from_parts` (`new` builds a literal), and `persistence`,
+  `usecases`, `aggregate-routes`, their tests, pages and guides (`mapping.md`, `refusals.md`,
+  `layout.md`) follow. The fixtures and `hand_written.patch` are rewritten the same way.
+  `scripts/regenerate.sh` checks a private field is a model problem. `crud`'s model keeps its
+  private `from_parts` helper (its `// fields` marker is add-field's insert point). Needs
+  spellbook 0.12. An existing project writes its fields `pub` before running a generator again.
+
 - **The `aggregate` generator is now `aggregate-root`** (name "Aggregate root"; its description says
   it is optional). The `aggregate` sequence keeps its name; its step 1, Domain model, has no
   generator any more: it is done by hand (`id = "domain-model"`) and the sequence names

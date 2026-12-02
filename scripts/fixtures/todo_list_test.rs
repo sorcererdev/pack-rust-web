@@ -10,7 +10,7 @@ fn an_empty_item_is_refused() {
     let mut list = a_list();
 
     assert_eq!(list.add_item("  ".to_owned()), Err(TodoListError::EmptyItem));
-    assert!(list.items().is_empty());
+    assert!(list.items.is_empty());
 }
 
 #[test]

@@ -186,15 +186,15 @@ spellbook new aggregate-root --set root=todo_list --set feature=todo_lists --set
 
 `aggregate-root` writes `src/features/todo_lists/domain/todo_list.rs` (the feature you
 name, made when it is not there; nothing fills it in from the root) and its test:
-the id, the struct with private fields, a getter for each, the unique fields in `UNIQUE` (`title`
+the id, the struct with public fields (no getters), the unique fields in `UNIQUE` (`title`
 here: nothing keeps it by itself; once step 6 has made the table, add the unique index with
 `spellbook new migration`, `CREATE UNIQUE INDEX todo_lists_title_per_owner ON todo_lists
-(owner_id, "title")`), `from_parts`,
+(owner_id, "title")`),
 `new` (the constructor), `edit` (`pub fn edit(&mut self, <every field but the owner>)`, yours from
 then on: add the rule checks there), an empty `impl` for the other methods that change it, and a
 `sample()` for tests. `cargo test` is
 green on arrival. It writes no repository, migration or page. Add an owned part (a `Vec<Item>`
-and the `Item` type, with its getters and `from_parts`) and a reference to another root (a `tag:
+and the `Item` type, with `pub` fields) and a reference to another root (a `tag:
 TagId`) by hand: the starter does not offer `ref`, since a reference needs the other root. Then:
 
 ```sh
@@ -321,8 +321,9 @@ the code says what you meant. The pack tells spellbook where to look in
 - **Who owns it.** A root with a field `UserId` belongs to one person. Without one it is shared.
 - **Which fields are plain values.** The kinds in `tables.toml` (a `String` is text, an `i32` is an
   int, a `time::Date` is a date). The `accepts` column lists the other Rust types a kind counts for.
-- **How a type is rebuilt.** Each type has a `from_parts` that builds it from its parts, which the
-  generated tests use to check it.
+- **Fields are public.** `fields = "public"`: every field of a root and of the types it owns is
+  `pub`, the generated code reads them directly and builds a type with a struct literal. A private
+  field is a problem on the `spellbook model` screen (write it `pub`). Needs spellbook 0.12.
 - **The constructor and the edit method.** `constructor = "new"` names the public associated
   function that makes a new root (`TodoList::new(owner, title, due_on, tag)`); the use cases step
   writes `create` from it, and a root without one gets no create. `edit = "edit"` names the
@@ -513,7 +514,7 @@ label, its control, its default and its help.
 | `add-field` | more fields on a crud's model, at its markers, and the migration that adds the columns |
 | `add-unique` | one field of a crud's model made unique: the index's migration, the field in `UNIQUE`, two tests |
 | `embed-form` | a model's add form on another page: the form in a card of the page, filled in, coming back to the page |
-| `aggregate-root` | the optional start of a domain model (the sequence offers it for a new root): a root type with its id, private fields, getters, `from_parts`, `new` and a `sample()`, to finish in Rust; `spellbook model` reads it back |
+| `aggregate-root` | the optional start of a domain model (the sequence offers it for a new root): a root type with its id, public fields, `new` and a `sample()`, to finish in Rust; `spellbook model` reads it back |
 | `usecases` | an aggregate's service layer: create, find, list, delete, update (with an edit method) and one command per ticked method, each scoped to the person and checking owned references, with tests on the in-memory repository; one hole per method, its refusals |
 | `aggregate-routes` | an aggregate's plain pages: list, new, detail (its layout the one hole) and edit, a form per method, the routes that call its use cases, and their tests |
 | `persistence` | how an aggregate is stored, from its approved tables: the migration, the repository port, the rows file with its three holes (and the guide for them), the SQLite and in-memory repositories, their tests; the repository in `AppState`; the aggregate's record |
