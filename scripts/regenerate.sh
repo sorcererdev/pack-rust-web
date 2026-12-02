@@ -166,6 +166,67 @@ check_aggregate_starter() {
   [ ! -e src/features/plans ]
 }
 
+# The rows mapping is written, not filled: no hole is open in any rows file or its tests.
+check_no_persistence_holes() {
+  if spellbook holes | grep -E '_rows(_test)?\.rs'; then
+    echo "regenerate: a rows file has a hole (above); persistence writes the whole mapping" >&2
+    exit 1
+  fi
+}
+
+# Every rows file and its tests are spellbook's: the first line says so, and owned.toml lists it.
+check_rows_owned() {
+  local file
+  for file in src/features/*/adapters/*_rows.rs src/features/*/adapters/*_rows_test.rs; do
+    head -1 "$file" | grep -qF "// spellbook:owned by persistence." || {
+      echo "regenerate: $file does not start with the owned line" >&2
+      exit 1
+    }
+    grep -qF "[\"$file\"]" .sorcerer/spellbook/owned.toml || {
+      echo "regenerate: .sorcerer/spellbook/owned.toml does not list $file" >&2
+      exit 1
+    }
+  done
+}
+
+# The formatter and the keeper agree: right after generation, cargo fmt reflows the owned files
+# and the next sync sees no difference (else the two would trade edits on every save).
+check_formatter_peace() {
+  step cargo fmt
+  step spellbook sync --check
+}
+
+# A hand edit to an owned file is written again by the next sync (as the template writes it, which
+# cargo fmt then formats as before).
+check_hand_edit_written_again() {
+  local file=src/features/todos/adapters/todo_list_rows.rs
+  cp "$file" "$file.saved"
+  echo "// a hand edit" >>"$file"
+  spellbook sync >/dev/null
+  cargo fmt
+  cmp "$file" "$file.saved"
+  rm "$file.saved"
+}
+
+# The rows file follows the record's approved tables: a field added to the stored root makes the
+# record stale, and sync leaves the rows file as it is (check says owned-waits) until persistence
+# runs again. The field is taken out again.
+check_stale_record_waits() {
+  local root=src/features/todos/domain/todo_list.rs
+  local file=src/features/todos/adapters/todo_list_rows.rs
+  cp "$root" "$root.saved"
+  cp "$file" "$file.saved"
+  perl -0pi -e 's/^    pub done: bool,\n/    pub done: bool,\n    pub note: String,\n/m' "$root"
+  grep -qF "pub note: String," "$root"
+  spellbook sync >/dev/null
+  cmp "$file" "$file.saved"
+  local findings
+  findings="$(spellbook check 2>&1 || true)"
+  mv "$root.saved" "$root"
+  rm "$file.saved"
+  echo "$findings" | grep -F owned-waits
+}
+
 # The app is built outside the pack's checkout: inside it, spellbook would find the pack's own
 # .sorcerer/ above and refuse `init --pack`. example/ is replaced once the checks pass.
 work="$(mktemp -d)"
@@ -175,7 +236,7 @@ cd "$work"
 # The routes step in an app made by an older pack, whose shared files lack the helpers the pages
 # use (htmx::navigate_to, TestApp::form_from_another_site, test::with_field) and whose field.html
 # controls take a leading form_id (scripts/fixtures/older_app/): the step brings its own, so the
-# pages build, pass their tests and clippy there too. Exercise's rows are filled as in the example.
+# pages build, pass their tests and clippy there too. Exercise's rows are written by persistence.
 check_routes_in_an_older_app() {
   local older
   older="$(mktemp -d)"
@@ -190,7 +251,6 @@ check_routes_in_an_older_app() {
     quietly persistence --set root=Exercise --set timestamp=20261127000700
     quietly usecases --set root=Exercise --set writes=any-signed-in
     quietly aggregate-routes --set root=Exercise --set plural=exercises
-    git apply --include='src/features/exercises/*' "$pack/scripts/hand_written.patch"
     cargo fmt
     step in_time 900 cargo test --quiet features::exercises
     step in_time 900 cargo clippy --quiet --all-targets -- -D warnings
@@ -264,7 +324,8 @@ generate aggregate-root --set root=tag --set feature=tags --set fields="name:tex
 generate persistence --set root=Tag --set tables="Tag#id=tag_key" --set timestamp=20261127000400
 
 # Step 8: an aggregate finished by hand (scripts/fixtures/todo_list.rs: items with an estimate and
-# a blocker that point at a tag, labels, and steps under each item), stored. It points at a tag,
+# a blocker that point at a tag, a window of days, labels, and steps under each item, each with its
+# effort), stored. The window and the effort are values kept in their holder's row. It points at a tag,
 # so Tag is stored first. The estimate is kept in a table of its own (`=table`, the judgement's
 # other choice); the blocker, an enum with data, stays in the item's row. The items' link to their
 # list is renamed (`list_id`), so the joins and deletes that follow a parent column are checked
@@ -311,6 +372,9 @@ generate usecases --set root=Exercise --set writes=any-signed-in
 generate aggregate-routes --set root=Exercise --set plural=exercises
 fix_record_times
 step spellbook sync
+check_no_persistence_holes
+check_rows_owned
+check_formatter_peace
 
 if [ "$mode" = "--raw" ]; then
   replace_example
@@ -319,9 +383,9 @@ if [ "$mode" = "--raw" ]; then
 fi
 
 # The holes, filled by hand: each model's invariants, the home page's tagline, the project page
-# and the hours trend (their use cases, handlers and pages), how Tag, TodoList and Note map to
-# rows, the refusals of each method's use case, and how a todo list's page lays out its items.
-# Exercise's rows are filled here too.
+# and the hours trend (their use cases, handlers and pages), the refusals of each method's use
+# case, and how a todo list's page lays out its items. The rows files have none: persistence
+# writes them whole.
 step patch -p1 --quiet --input "$pack/scripts/hand_written.patch"
 step spellbook sync
 step cargo fmt
@@ -336,6 +400,8 @@ step in_time 900 cargo clippy --quiet --all-targets -- -D warnings
 step spellbook check
 step spellbook sync --check
 step cargo fmt --check
+check_hand_edit_written_again
+check_stale_record_waits
 check_aggregate_starter
 check_no_long_paths
 check_model_fixture

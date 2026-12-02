@@ -239,11 +239,18 @@ spellbook new persistence --set root=TodoList --set tables="TodoList.items.estim
   `UNIQUE (parent, position)`;
 - `ports/todo_list_repo.rs`: `TodoListRepo` with `find`, `list` (newest first), `save` and
   `delete`, each for one owner;
-- `adapters/todo_list_rows.rs`: a row struct per table, `TodoListRows`, and three holes,
-  `to_rows`, `from_rows` and `full_sample` (a test sample using every part of the model). They
-  are the judgement of the mapping, and the guide beside the generator,
-  `.sorcerer/spellbook/generators/persistence/guidance/mapping.md`, says how to fill them: a
-  person reads it, and `spellbook holes` and conjure send it with each hole. It is yours to edit;
+- `adapters/todo_list_rows.rs`: a row struct per table, `TodoListRows`, and the mapping, written
+  whole from the model and the approved tables: `to_rows`, `from_rows` and `full_sample` (a test
+  sample using every part of the model), one function per table and one per value kept inside a
+  row. `from_rows` refuses, as `RepoError::Corrupt` naming the table and the row, a part whose
+  parent row is missing, a gap in a list's positions, a value in a table of its own with no row
+  (or two), an empty column a value needs, a variant name that is no variant, and a number out of
+  its field's range. An optional value kept inline is `None` when every one of its columns is
+  empty. The file (and its tests) is **spellbook's**: its first line says so,
+  `.sorcerer/spellbook/owned.toml` lists it, and `spellbook sync` (and a save in the editor)
+  writes it again when the root or the template would give something else. It follows the
+  tables the record approved: after a field is added to a stored root, the file waits (`spellbook
+  check` says `owned-waits`) until persistence runs again;
 - `adapters/sqlite_todo_list_repo.rs`: `save` is one transaction (the root's row added or written
   over, the parts' rows removed, then added parent first and in order), `find` reads the root's
   row and then each part's, joined up to the root and ordered by each parent's position, then
@@ -253,14 +260,14 @@ spellbook new persistence --set root=TodoList --set tables="TodoList.items.estim
   person checks that it is theirs. Deleting a root another aggregate points at is refused as
   `RepoError::InUse`;
 - `adapters/memory_todo_list_repo.rs`: the same promises in memory, for the tests of use cases;
-- the tests beside them, which judge the holes: the rows round trip, every table filled, a missing
-  parent or a gap in a list refused, then through SQLite the round trip, a save that replaces the
+- the tests beside them: the rows round trip, every table filled, a missing parent, a gap in a
+  list, a second row of a single value, an unknown variant name and a number out of range refused, then through SQLite the round trip, a save that replaces the
   parts, a save that fails halfway leaving the stored list whole, another person's list out of
   reach, and delete.
 
 A table name must be new to the database: the tables screen refuses a name another aggregate's
 record uses, but not a table `crud` or `auth` made (`tasks`, `users`), which fails when the
-migration runs. `AppState` gains `todo_list_repo`. Fill the three holes, then `cargo test todos::adapters`.
+migration runs. `AppState` gains `todo_list_repo`. Nothing is left to fill: `cargo test todos::adapters`.
 
 The plan also writes the aggregate's **record**, `.sorcerer/spellbook/records/todos.todo_list.toml`:
 the tables as approved, the changes that made them and the model's shape at the time. Commit it.
@@ -428,8 +435,8 @@ Aggregate   todos · TodoList
   ✔ 4  Routes and pages  todo_list_routes.rs
 ```
 
-A step is done when its files are there, its holes are filled (persistence's three, each
-`refuse_…` of the use cases) and its check has passed on those files; step 3 also needs every
+A step is done when its files are there, its holes are filled (each `refuse_…` of the use cases
+and the page's layout; persistence has none) and its check has passed on those files; step 3 also needs every
 method written or left out: a method added to the domain later shows as `tick new` until the
 use cases step runs again (it offers only that one). The checks are `cargo test --lib
 features::<feature>::domain`, `::adapters`, `::usecases` and `::adapters::<root>_routes`. `spellbook steps aggregate --set
@@ -463,7 +470,7 @@ would give find and list only, and the list and detail pages only.
 # `entries: Vec<Entry>` (each with `exercise: ExerciseId` and `sets: Vec<Set>`), `new`,
 # `add_entry(exercise)`, `log_set(entry, reps, weight)` and `enum WorkoutError`.
 spellbook steps aggregate --set root=Workout          # ◐ 1: check not run
-spellbook new persistence --set root=Workout          # 2: then fill the three holes of workout_rows.rs
+spellbook new persistence --set root=Workout          # 2: nothing to fill: workout_rows.rs is written
 spellbook new usecases --set root=Workout             # 3: tick add_entry and log_set
                                                       #    then fill refuse_add_entry and refuse_log_set
 spellbook new aggregate-routes --set root=Workout --set plural=workouts     # 4: then fill the layout hole of workout_show.html
@@ -485,6 +492,17 @@ the new method yet: the routes step does not add one to files it already wrote.
   and offers it, but the routes step does not add to files it already wrote, and step 4 shows done
   again once step 3 is. Add its route and form by hand, or delete the routes files and run the step
   again.
+
+**Known limits** of the rows file:
+- After a field is added to a stored root, the rows file waits for persistence to run again, and
+  its `from_rows` (a struct literal) does not build until then: run persistence again, or add the
+  column by hand to the migration and the SQL of `sqlite_<root>_repo.rs` too.
+- Not written: a value kept inline inside an enum variant (`Load::Added { weight: Weight }` kept in
+  the row), a list or table under a value kept inline, a list of references, a value inlined three
+  deep (`a.b.c`), a narrowing from `f64` to `f32`, and a single-variant enum with data. The rows
+  file does not build for them; keep such a value in a table of its own.
+- `full_sample` builds three items in each list; an enum takes its variants in turn down a list,
+  so a variant past the list's depth plus one is not in the sample.
 
 An aggregate's root table carries the owner column (`owner_id`, from the root's `owner: UserId`
 field). The `user-scoped-sql` rule takes `owner_id` as it takes a model's `user_id`; an owner field
@@ -520,7 +538,7 @@ label, its control, its default and its help.
 | `aggregate-root` | the optional start of a domain model (the sequence offers it for a new root): a root type with its id, public fields, `new` and a `sample()`, to finish in Rust; `spellbook model` reads it back |
 | `usecases` | an aggregate's service layer: create, find, list, delete, update (with an edit method) and one command per ticked method, each scoped to the person and checking owned references, with tests on the in-memory repository; one hole per method, its refusals |
 | `aggregate-routes` | an aggregate's plain pages: list, new, detail (its layout the one hole) and edit, a form per method, the routes that call its use cases, and their tests |
-| `persistence` | how an aggregate is stored, from its approved tables: the migration, the repository port, the rows file with its three holes (and the guide for them), the SQLite and in-memory repositories, their tests; the repository in `AppState`; the aggregate's record |
+| `persistence` | how an aggregate is stored, from its approved tables: the migration, the repository port, the rows file (written whole and kept by `spellbook sync`), the SQLite and in-memory repositories, their tests; the repository in `AppState`; the aggregate's record |
 | `chart` | a line chart as inline SVG (`shared/chart.rs`) and the component that draws one |
 | `nav-link` | one link in the nav, for a page or a chart that has an address of its own |
 | `repo-in-use` | `RepoError::InUse` and `refused_delete` in `shared/repo.rs` when the app lacks them; `model` and `persistence` use it |
@@ -544,8 +562,7 @@ insert whose loop writes nothing leaves an empty line (`cargo fmt` removes it), 
 without references carries an `#[allow(unused_variables)]` on its `<model>_form_choices` use case (a template
 cannot ask whether any field is a reference), `embed-form` asks for the model's feature
 (`model_feature`) and plural, since a query cannot find the feature that holds a form, and
-`persistence` works around a template that cannot look a table up by name (see its
-`generator.toml`). The generated code is formatted by `cargo fmt`,
+persistence's migration is named for the root, not its table. The generated code is formatted by `cargo fmt`,
 which regenerate.sh runs: a template cannot know how long a line will be.
 
 The vendored htmx, `al.css` and the alder-ui fonts are copied byte for byte from the app

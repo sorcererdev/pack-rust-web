@@ -1,16 +1,11 @@
 name        = "Persistence"
 summary     = "How an aggregate is stored: the migration, the repository port, its SQLite and in-memory adapters, the rows mapping and the round-trip test"
-description = "From an aggregate spellbook model reads (a root with its owned parts and references) and the tables approved for it (spellbook tables ROOT, edited in the window or with --set tables=…): migrations/TIMESTAMP_create_ROOT_tables.sql (a table per table of the layout, the root's first), ports/ROOT_repo.rs (find, list, save, delete, each for one owner unless the root is shared), adapters/ROOT_rows.rs (a row struct per table and three holes, to_rows, from_rows and full_sample, filled by hand or by a model with the guide beside this file), adapters/sqlite_ROOT_repo.rs (a save is one transaction: the root's row, then its parts' rows replaced in order) and adapters/memory_ROOT_repo.rs (for the tests of use cases), with the tests that judge the holes. AppState gains the repository. The aggregate's record (.sorcerer/spellbook/records/) keeps the approved tables. A root it refers to must be stored first."
+description = "From an aggregate spellbook model reads (a root with its owned parts and references) and the tables approved for it (spellbook tables ROOT, edited in the window or with --set tables=…): migrations/TIMESTAMP_create_ROOT_tables.sql (a table per table of the layout, the root's first), ports/ROOT_repo.rs (find, list, save, delete, each for one owner unless the root is shared), adapters/ROOT_rows.rs (a row struct per table, and to_rows, from_rows and full_sample written from the model and the tables; spellbook owns it and writes it again when the root changes), adapters/sqlite_ROOT_repo.rs (a save is one transaction: the root's row, then its parts' rows replaced in order) and adapters/memory_ROOT_repo.rs (for the tests of use cases), with their tests. AppState gains the repository. The aggregate's record (.sorcerer/spellbook/records/) keeps the approved tables. A root it refers to must be stored first."
 language    = "rust"
 examples    = ["spellbook new persistence --set root=Tag", "spellbook new persistence --set root=Workout --set tables=\"Workout.entries.sets.weight=table\""]
 
-# gap: a template cannot look a table up by name, so the templates find a parent's key column, a
-# row's struct and the join up to the root with nested loops over `tables.tables` and an `if` on
-# the name. A template cannot ask whether any table is a list, so `position_of` is `pub` and
-# `RowId` always declared (an unused private item fails clippy), and the tests about parts are written when the
-# last table has a parent (`loop.last`). A reference inside a value kept inline gets no Rust type in
-# Two roots of one name in different features clash in `AppState` (`<root>_repo`) and in
-# `id_type!` (keyed by the root's name and its id type), which the build names.
+# Two roots of one name in different features clash in `AppState` (`<root>_repo`), which the build
+# names.
 
 [inputs.root]
 type   = "enum"
@@ -23,11 +18,6 @@ type  = "tables"
 of    = "root"
 label = "Tables"
 help  = "How Workout is stored. Rename a table or column, or choose how a value is kept; kinds follow the Rust."
-
-[notes]
-after = [
-  "Fill the three holes in {= root_ =}_rows.rs (the guide is beside the generator), then cargo test {= root_feature =}::adapters.",
-]
 
 [derive]
 Root        = "{= root|pascal =}"
@@ -49,13 +39,17 @@ template = "migration.sql.dt"
 create   = "{= dir =}/ports/{= root_ =}_repo.rs"
 template = "repo.rs.dt"
 
+# The rows file and its tests are spellbook's: `spellbook sync` writes them again whenever the
+# model or the template would give something else, following the tables the record approved.
 [[edits]]
 create   = "{= dir =}/adapters/{= root_ =}_rows.rs"
 template = "rows.rs.dt"
+owned    = true
 
 [[edits]]
 create   = "{= dir =}/adapters/{= root_ =}_rows_test.rs"
 template = "rows_test.rs.dt"
+owned    = true
 
 [[edits]]
 create   = "{= dir =}/adapters/sqlite_{= root_ =}_repo.rs"
@@ -97,17 +91,6 @@ insert = "src/app.rs"
 at     = "end of call AppState in state"
 text   = "{= root_ =}_repo: Arc::new(Sqlite{= Root =}Repo::new(pool.clone()))"
 unless = { matches = "^\\s*{= root_ =}_repo: Arc::new\\(Sqlite{= Root =}Repo::new" }
-
-# The three holes carry the judgement of the mapping; the guide says how to fill them, and the
-# round-trip tests judge the fill.
-[holes.to_rows]
-guide = "mapping"
-
-[holes.from_rows]
-guide = "mapping"
-
-[holes.full_sample]
-guide = "mapping"
 
 # A delete a foreign key refuses is `RepoError::InUse`: shared/repo.rs gains the variant and
 # `refused_delete` when the app has none (an app made by an older pack).

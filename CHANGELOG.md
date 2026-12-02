@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- **The rows file is written, and spellbook owns it.** `persistence` writes `to_rows`, `from_rows`
+  and `full_sample` from the model and the approved tables (one function per table and one per
+  value kept inside a row): values kept inline (an optional one is `None` when all its columns are
+  empty), enums with data, plain enums by variant name, narrowing casts (`u32` kept as `i64`),
+  lists of plain values, values in tables of their own and references. `rows.rs` and
+  `rows_test.rs` are owned files (`owned = true`): the first line says so,
+  `.sorcerer/spellbook/owned.toml` lists them, and `spellbook sync` writes them again from the
+  record's approved tables. The three holes, their note and `guidance/mapping.md` are gone, as are
+  `id_type!` (reference ids are imported once each) and the persistence parts of
+  `hand_written.patch`. The rows tests also refuse a second row of a single value, an unknown
+  variant name and a number out of range. The TodoList fixture gains a value kept inline
+  (`Item.window`, optional) and one in each step (`Step.effort`). `scripts/regenerate.sh` checks no
+  rows hole, the owned line and entry, formatter peace (`cargo fmt` then `sync --check`), a hand
+  edit written again, and a rows file that waits while the record is stale. Needs spellbook 0.12
+  with the rows data (sorcerer #31, #32).
+
 - **Short kinds and one import each.** `tables.toml`'s `rust` column is short (`Date`,
   `OffsetDateTime`, `UserId`) and a new `import` column holds the `use` line; `model.toml` names it
   (`kinds = { …, import = "import" }`). `aggregate-root`, `model` (for a date field), `add-field`

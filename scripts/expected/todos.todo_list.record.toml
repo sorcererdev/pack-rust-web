@@ -8,6 +8,8 @@ shared  = false
 lines = [
   "Blocker.Until.day: Date",
   "Blocker.WaitingOn.tag: TagId",
+  "Effort.amount: u32",
+  "Effort.unit: TimeUnit",
   "Estimate.amount: u32",
   "Estimate.category: TagId",
   "Estimate.unit: TimeUnit",
@@ -18,6 +20,8 @@ lines = [
   "Item.labels: Vec<String>",
   "Item.steps: Vec<Step>",
   "Item.text: String",
+  "Item.window: Option<Window>",
+  "Step.effort: Effort",
   "Step.text: String",
   "TimeUnit.Hours",
   "TimeUnit.Minutes",
@@ -27,6 +31,8 @@ lines = [
   "TodoList.owner: UserId",
   "TodoList.tag: TagId",
   "TodoList.title: String",
+  "Window.from: time::Date",
+  "Window.until: Option<time::Date>",
 ]
 
 [tables]
@@ -55,6 +61,8 @@ columns = [
   { name = "blocker_kind", address = "TodoList.items.blocker#tag", kind = "text", nullable = true, role = "tag" },
   { name = "blocker_until_day", address = "TodoList.items.blocker.Until.day", kind = "date", nullable = true, role = "value" },
   { name = "blocker_waiting_on_tag_id", address = "TodoList.items.blocker.WaitingOn.tag", kind = "ref", nullable = true, role = "reference" },
+  { name = "window_from", address = "TodoList.items.window.from", kind = "date", nullable = true, role = "value" },
+  { name = "window_until", address = "TodoList.items.window.until", kind = "date", nullable = true, role = "value" },
 ]
 
 [[tables.layout]]
@@ -86,6 +94,8 @@ columns = [
   { name = "item_id", address = "TodoList.items.steps#parent", kind = "ref", role = "parent" },
   { name = "position", address = "TodoList.items.steps#position", kind = "int", role = "position" },
   { name = "text", address = "TodoList.items.steps.text", kind = "text", role = "value" },
+  { name = "effort_amount", address = "TodoList.items.steps.effort.amount", kind = "int", role = "value" },
+  { name = "effort_unit", address = "TodoList.items.steps.effort.unit", kind = "text", role = "variant" },
 ]
 
 [steps.aggregate-routes]
