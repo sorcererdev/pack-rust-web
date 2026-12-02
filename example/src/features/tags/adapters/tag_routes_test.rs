@@ -59,9 +59,8 @@ async fn its_page_shows_it() {
 /// A missing tag is `404` on every route that names one.
 #[tokio::test]
 async fn a_missing_one_is_404() {
-    let (app, person) = signed_in().await;
+    let (app, _) = signed_in().await;
     let ids = [TagId::new()];
-    let _ = person;
 
     for id in ids {
         let here = format!("/tags/{id}");
