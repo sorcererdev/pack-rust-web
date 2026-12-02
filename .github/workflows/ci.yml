@@ -20,7 +20,9 @@ jobs:
         with:
           workspaces: ". -> target"
       - name: Install spellbook
-        run: cargo install --locked sorcerer-spellbook --version 0.11.0
+        # The aggregate-root steps, owned rows.rs and short kinds need an engine newer than 0.12.0:
+        # pinned to sorcerer main until the release that carries them.
+        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 9aeb88e4eeaa40e16f8b6f88c1ca062f3524be26 sorcerer-spellbook --bin spellbook
       - name: Regenerate and check example/
         run: scripts/regenerate.sh
       - name: The committed example/ is up to date
