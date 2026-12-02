@@ -21,5 +21,7 @@ Root        TodoList                src/features/todos/domain/todo_list.rs
                   owns   unit: one of Minutes, Hours
                 owns   hold: optional Hold
                   owns   reason: one of Until(…), WaitingOn(…)
+                owns   remark: optional Remark
+                  fields text: Option<String>, on: Option<time::Date>
   methods   add_item(text) · refuses EmptyItem, NoSuchItem
             tick(item) · refuses EmptyItem, NoSuchItem

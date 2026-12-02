@@ -24,6 +24,11 @@
   (`LoadKeptLoadsRow`); Corrupt messages name the row; `tables.toml` no longer accepts `u64`,
   `usize` or `f32` for a kind. The fixture's `Window` holds a `Span` and an optional note, and a
   step may have a `Hold`.
+  An optional value kept inline has a presence column (`model.toml`: `present =
+  "{= field =}_present"`, `kinds = { …, presence = "bool" }`, spellbook #32): `to_rows` writes
+  `true`, `from_rows` reads absence from it alone, so a value whose every field is empty comes
+  back (the fixture's `Step.remark: Option<Remark>`). An existing project's migration lacks the
+  column: add it (`<field>_present INTEGER NOT NULL DEFAULT 1` where the value is there).
 
 - **Short kinds and one import each.** `tables.toml`'s `rust` column is short (`Date`,
   `OffsetDateTime`, `UserId`) and a new `import` column holds the `use` line; `model.toml` names it

@@ -245,8 +245,8 @@ spellbook new persistence --set root=TodoList --set tables="TodoList.items.estim
   row. `from_rows` refuses, as `RepoError::Corrupt` naming the table and the row, a part whose
   parent row is missing, a gap in a list's positions, a value in a table of its own with no row
   (or two), an empty column a value needs, a variant name that is no variant, and a number out of
-  its field's range. An optional value kept inline is `None` when every one of its columns, and of the values
-  inlined inside it, is empty. The file (and its tests) is **spellbook's**: its first line says so,
+  its field's range. An optional value kept inline has a presence column (`model.toml`'s `present` rule:
+  `remark_present`), so `Some(Remark { text: None, on: None })` reads back as itself. The file (and its tests) is **spellbook's**: its first line says so,
   `.sorcerer/spellbook/owned.toml` lists it, and `spellbook sync` (and a save in the editor)
   writes it again when the root or the template would give something else. It follows the
   tables the record approved: after a field is added to a stored root, the file waits (`spellbook
@@ -499,13 +499,6 @@ the new method yet: the routes step does not add one to files it already wrote.
   again, and until then it may not build (`from_rows` is a struct literal, a `match` names every
   variant): run persistence again, and add the column by hand to the migration and the SQL of
   `sqlite_<root>_repo.rs` too.
-- An optional value kept inline whose every field may be empty (`Option<Pane { from: Option<Date>,
-  note: Option<String> }>`) cannot tell `Some(Pane { from: None, note: None })` from `None`: its row
-  has no column that says the value is there. The rows test of the sample's second item fails for
-  it. Keep such a value in a table of its own (`=table`). An optional value with no column of its
-  own (`Option<Hold { reason: Blocker }>`) or whose own fields are all optional but which holds a
-  required value (`Option<Window { note: Option<String>, span: Span }>`) is read from the columns
-  of the values inside it too, and comes back whole.
 - Not written: a value kept inline inside an enum variant (`Load::Added { weight: Weight }` kept in
   the row), a list or table under a value kept inline, a list of references, a value inlined three
   deep (`a.b.c`), and a single-variant enum with data. The rows file does not build for them; keep

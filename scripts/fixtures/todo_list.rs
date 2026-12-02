@@ -73,12 +73,21 @@ pub struct Span {
 }
 
 /// One step of an item, in order. It has no id: it is known by its place in the item. It may be
-/// held back.
+/// held back, and carry a remark.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Step {
     pub text: String,
     pub effort: Effort,
     pub hold: Option<Hold>,
+    pub remark: Option<Remark>,
+}
+
+/// A remark on a step, every part of which may be left empty: kept in its step's row, where a
+/// column says whether there is one, so an empty remark still reads back as a remark.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Remark {
+    pub text: Option<String>,
+    pub on: Option<time::Date>,
 }
 
 /// Why a step is held back: a value kept in its step's row with no column of its own, only those
@@ -157,6 +166,9 @@ impl Effort {
 }
 
 impl Hold {
+}
+
+impl Remark {
 }
 
 #[derive(Debug, PartialEq)]
