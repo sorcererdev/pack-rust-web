@@ -1,3 +1,4 @@
+// spellbook:owned by persistence. Edits are lost: spellbook sync writes this file again (template .sorcerer/spellbook/generators/persistence/templates/rows_test.rs.dt, inputs in .sorcerer/spellbook/owned.toml).
 use super::*;
 
 /// `full_sample` over fresh ids: the rows are checked here without a database, so nothing it

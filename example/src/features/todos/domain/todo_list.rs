@@ -19,7 +19,8 @@ pub struct TodoList {
 }
 
 /// One thing to do on a list, with an id of its own so a person can tick it off by id. It may
-/// have an estimate, a blocker, labels (plain text) and steps, which have no id of their own.
+/// have an estimate, a blocker, a window of days, labels (plain text) and steps, which have no id
+/// of their own.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Item {
     pub id: ItemId,
@@ -27,6 +28,7 @@ pub struct Item {
     pub done: bool,
     pub estimate: Option<Estimate>,
     pub blocker: Option<Blocker>,
+    pub window: Option<Window>,
     pub labels: Vec<String>,
     pub steps: Vec<Step>,
 }
@@ -55,10 +57,26 @@ pub enum Blocker {
     WaitingOn { tag: TagId },
 }
 
+/// The days an item may be done in: from a day, and until another when it has an end. A value
+/// kept in its item's row; no window leaves its columns empty.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Window {
+    pub from: time::Date,
+    pub until: Option<time::Date>,
+}
+
 /// One step of an item, in order. It has no id: it is known by its place in the item.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Step {
     pub text: String,
+    pub effort: Effort,
+}
+
+/// How much work a step is: a value kept in its step's row.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Effort {
+    pub amount: u32,
+    pub unit: TimeUnit,
 }
 
 impl TodoList {
@@ -85,6 +103,7 @@ impl TodoList {
             done: false,
             estimate: None,
             blocker: None,
+            window: None,
             labels: Vec::new(),
             steps: Vec::new(),
         });
@@ -109,7 +128,11 @@ impl Item {}
 
 impl Estimate {}
 
+impl Window {}
+
 impl Step {}
+
+impl Effort {}
 
 #[derive(Debug, PartialEq)]
 pub enum TodoListError {

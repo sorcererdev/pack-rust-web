@@ -1,12 +1,10 @@
+// spellbook:owned by persistence. Edits are lost: spellbook sync writes this file again (template .sorcerer/spellbook/generators/persistence/templates/rows_test.rs.dt, inputs in .sorcerer/spellbook/owned.toml).
 use super::*;
 
 /// `full_sample` over fresh ids: the rows are checked here without a database, so nothing it
 /// points at needs to be stored.
 fn a_full_sample() -> Note {
-    full_sample(
-        crate::features::accounts::domain::user::UserId::new(),
-        crate::features::todos::domain::todo_list::TodoListId::new(),
-    )
+    full_sample(UserId::new(), TodoListId::new())
 }
 
 #[test]

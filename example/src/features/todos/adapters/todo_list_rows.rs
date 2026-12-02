@@ -1,31 +1,21 @@
+// spellbook:owned by persistence. Edits are lost: spellbook sync writes this file again (template .sorcerer/spellbook/generators/persistence/templates/rows.rs.dt, inputs in .sorcerer/spellbook/owned.toml).
 //! The rows of one todo list: a struct per table, a field per column as the migration made
-//! them, and the three functions that turn a `TodoList` into rows and back. `to_rows`, `from_rows`
-//! and `full_sample` are written by hand or by a model; the guide beside the generator,
-//! .sorcerer/spellbook/generators/persistence/guidance/mapping.md, says how.
+//! them, and the functions that turn a `TodoList` into rows and back. Every function here is
+//! written from the model and the approved tables: one per table and one per value kept inside a
+//! row, each calling the functions of what it holds.
 
 use crate::features::accounts::domain::user::UserId;
+use time::Date;
+
 use crate::features::todos::domain::todo_list::*;
 use crate::shared::repo::RepoError;
-use time::Date;
+
+use crate::features::tags::domain::tag::TagId;
 
 // The key of a row whose part has no id of its own: `to_rows` makes a fresh one for each such row
 // on every save (`RowId::new()`), and the rows under it carry it as their parent. Stored as text,
 // like every id.
 crate::id_newtype!(RowId);
-
-// The path of each id type a reference column keeps, from the root it refers to and the type's
-// name: `id_type!(Tag: TagId)` is `crate::features::tags::domain::tag::TagId`.
-macro_rules! id_type {
-    (Tag: TagId) => {
-        crate::features::tags::domain::tag::TagId
-    };
-    (Tag: TagId) => {
-        crate::features::tags::domain::tag::TagId
-    };
-    (Tag: TagId) => {
-        crate::features::tags::domain::tag::TagId
-    };
-}
 
 /// A row of `todo_lists`: one TodoList.
 #[derive(Debug, Clone, PartialEq, sqlx::FromRow)]
@@ -34,7 +24,7 @@ pub struct TodoListRow {
     pub owner_id: UserId,
     pub title: String,
     pub due_on: Option<Date>,
-    pub tag_id: id_type!(Tag: TagId),
+    pub tag_id: TagId,
 }
 
 /// A row of `items`: one Item, under its row of `todo_lists`.
@@ -47,7 +37,9 @@ pub struct ItemRow {
     pub done: bool,
     pub blocker_kind: Option<String>,
     pub blocker_until_day: Option<Date>,
-    pub blocker_waiting_on_tag_id: Option<id_type!(Tag: TagId)>,
+    pub blocker_waiting_on_tag_id: Option<TagId>,
+    pub window_from: Option<Date>,
+    pub window_until: Option<Date>,
 }
 
 /// A row of `estimates`: one Estimate, under its row of `items`.
@@ -57,7 +49,7 @@ pub struct EstimateRow {
     pub item_id: ItemId,
     pub amount: i64,
     pub unit: String,
-    pub category_id: id_type!(Tag: TagId),
+    pub category_id: TagId,
 }
 
 /// A row of `item_labels`: one value of the list, under its row of `items`.
@@ -76,6 +68,8 @@ pub struct StepRow {
     pub item_id: ItemId,
     pub position: i64,
     pub text: String,
+    pub effort_amount: i64,
+    pub effort_unit: String,
 }
 
 /// Every row of one todo list, a field per table, parents first: the root's row, then each
@@ -93,248 +87,425 @@ pub struct TodoListRows {
 /// list in its order. A part's row carries its parent's key and, in a list, its place from 0
 /// (`position_of`).
 pub fn to_rows(todo_list: &TodoList) -> TodoListRows {
+    let key = todo_list.id;
     let mut rows = TodoListRows {
-        todo_lists: TodoListRow {
-            id: todo_list.id,
-            owner_id: todo_list.owner,
-            title: todo_list.title.clone(),
-            due_on: todo_list.due_on,
-            tag_id: todo_list.tag,
-        },
+        todo_lists: todo_lists_row(todo_list, key),
         items: Vec::new(),
         estimates: Vec::new(),
         item_labels: Vec::new(),
         steps: Vec::new(),
     };
-    for (item_position, item) in todo_list.items.iter().enumerate() {
-        rows.items.push(ItemRow {
-            id: item.id,
-            list_id: todo_list.id,
-            position: position_of(item_position),
-            text: item.text.clone(),
-            done: item.done,
-            blocker_kind: item.blocker.map(|blocker| blocker_kind(&blocker)),
-            blocker_until_day: match item.blocker {
-                Some(Blocker::Until { day }) => Some(day),
-                _ => None,
-            },
-            blocker_waiting_on_tag_id: match item.blocker {
-                Some(Blocker::WaitingOn { tag }) => Some(tag),
-                _ => None,
-            },
-        });
-        if let Some(estimate) = item.estimate {
-            rows.estimates.push(EstimateRow {
-                id: RowId::new(),
-                item_id: item.id,
-                amount: i64::from(estimate.amount),
-                unit: unit_name(estimate.unit),
-                category_id: estimate.category,
-            });
-        }
-        for (label_position, label) in item.labels.iter().enumerate() {
-            rows.item_labels.push(ItemLabelsRow {
-                id: RowId::new(),
-                item_id: item.id,
-                position: position_of(label_position),
-                value: label.clone(),
-            });
-        }
-        for (step_position, step) in item.steps.iter().enumerate() {
-            rows.steps.push(StepRow {
-                id: RowId::new(),
-                item_id: item.id,
-                position: position_of(step_position),
-                text: step.text.clone(),
-            });
-        }
-    }
-    return rows;
+    add_todo_lists_parts(&mut rows, todo_list, key);
+    rows
+}
 
-    /// Which variant a blocker is, as its column keeps it: the variant's name.
-    fn blocker_kind(blocker: &Blocker) -> String {
-        match blocker {
-            Blocker::Until { .. } => "Until".to_owned(),
-            Blocker::WaitingOn { .. } => "WaitingOn".to_owned(),
-        }
-    }
-
-    /// A time unit as its column keeps it: the variant's name.
-    fn unit_name(unit: TimeUnit) -> String {
-        match unit {
-            TimeUnit::Minutes => "Minutes".to_owned(),
-            TimeUnit::Hours => "Hours".to_owned(),
-        }
+/// Adds the rows of everything one TodoList holds, under its key: each list item at its
+/// place.
+fn add_todo_lists_parts(rows: &mut TodoListRows, value: &TodoList, key: TodoListId) {
+    for (index, item) in value.items.iter().enumerate() {
+        add_items(rows, item, key, position_of(index));
     }
 }
 
-/// The todo list the rows hold, built back with a struct literal. A stored value that does not
-/// read as its field's type, a part whose parent row is missing, or a list whose positions are not
-/// 0, 1, 2, … is `RepoError::Corrupt`, naming the table and the row.
-pub fn from_rows(rows: TodoListRows) -> Result<TodoList, RepoError> {
-    let TodoListRows {
-        todo_lists: root,
-        items,
-        estimates,
-        item_labels,
-        steps,
-    } = rows;
-    if let Some(orphan) = items.iter().find(|item| item.list_id != root.id) {
-        return Err(RepoError::Corrupt(format!(
-            "items {}: list_id {} is no row of todo_lists",
-            orphan.id, orphan.list_id
-        )));
+/// The row of `todo_lists` that holds one TodoList: each column from its field, and
+/// a value kept inside the row from its parts.
+fn todo_lists_row(value: &TodoList, key: TodoListId) -> TodoListRow {
+    TodoListRow {
+        id: key,
+        owner_id: value.owner.to_owned(),
+        title: value.title.to_owned(),
+        due_on: value.due_on.to_owned(),
+        tag_id: value.tag.to_owned(),
     }
-    let item_ids: Vec<ItemId> = items.iter().map(|item| item.id).collect();
-    let orphans = estimates
-        .iter()
-        .map(|row| ("estimates", row.id, row.item_id))
-        .chain(
-            item_labels
-                .iter()
-                .map(|row| ("item_labels", row.id, row.item_id)),
-        )
-        .chain(steps.iter().map(|row| ("steps", row.id, row.item_id)));
-    for (table, id, item_id) in orphans {
-        if !item_ids.contains(&item_id) {
+}
+
+/// Adds the row of one Item to `items`, under its parent's key,
+/// at its place in the list. Then the rows of what it holds.
+fn add_items(rows: &mut TodoListRows, value: &Item, parent: TodoListId, position: i64) {
+    let key = value.id;
+    rows.items.push(items_row(value, key, parent, position));
+    add_items_parts(rows, value, key);
+}
+
+/// Adds the rows of everything one Item holds, under its key: each list item at its
+/// place.
+fn add_items_parts(rows: &mut TodoListRows, value: &Item, key: ItemId) {
+    if let Some(item) = &value.estimate {
+        add_estimates(rows, item, key);
+    }
+    for (index, item) in value.labels.iter().enumerate() {
+        add_item_labels(rows, item, key, position_of(index));
+    }
+    for (index, item) in value.steps.iter().enumerate() {
+        add_steps(rows, item, key, position_of(index));
+    }
+}
+
+/// The row of `items` that holds one Item: each column from its field, and
+/// a value kept inside the row from its parts.
+fn items_row(value: &Item, key: ItemId, parent: TodoListId, position: i64) -> ItemRow {
+    let its_blocker = value.blocker.as_ref();
+    let its_window = value.window.as_ref();
+    ItemRow {
+        id: key,
+        list_id: parent,
+        position,
+        text: value.text.to_owned(),
+        done: value.done.to_owned(),
+        blocker_kind: its_blocker.map(|it| {
+            match it {
+                Blocker::Until { .. } => "Until",
+                Blocker::WaitingOn { .. } => "WaitingOn",
+            }
+            .to_owned()
+        }),
+        blocker_until_day: match its_blocker {
+            Some(Blocker::Until { day: it, .. }) => Some(it.to_owned()),
+            _ => None,
+        },
+        blocker_waiting_on_tag_id: match its_blocker {
+            Some(Blocker::WaitingOn { tag: it, .. }) => Some(it.to_owned()),
+            _ => None,
+        },
+        window_from: its_window.map(|it| it.from.to_owned()),
+        window_until: its_window.and_then(|it| it.until.to_owned()),
+    }
+}
+
+/// Adds the row of one Estimate to `estimates`, under its parent's key.
+fn add_estimates(rows: &mut TodoListRows, value: &Estimate, parent: ItemId) {
+    let key = RowId::new();
+    rows.estimates.push(estimates_row(value, key, parent));
+}
+
+/// The row of `estimates` that holds one Estimate: each column from its field, and
+/// a value kept inside the row from its parts.
+fn estimates_row(value: &Estimate, key: RowId, parent: ItemId) -> EstimateRow {
+    EstimateRow {
+        id: key,
+        item_id: parent,
+        amount: i64::from(value.amount),
+        unit: match value.unit {
+            TimeUnit::Minutes => "Minutes",
+            TimeUnit::Hours => "Hours",
+        }
+        .to_owned(),
+        category_id: value.category.to_owned(),
+    }
+}
+
+/// Adds the row of one value to `item_labels`, under its parent's key,
+/// at its place in the list.
+fn add_item_labels(rows: &mut TodoListRows, value: &String, parent: ItemId, position: i64) {
+    let key = RowId::new();
+    rows.item_labels
+        .push(item_labels_row(value, key, parent, position));
+}
+
+/// The row of `item_labels` that holds one value of the list: each column from its field, and
+/// a value kept inside the row from its parts.
+fn item_labels_row(value: &String, key: RowId, parent: ItemId, position: i64) -> ItemLabelsRow {
+    ItemLabelsRow {
+        id: key,
+        item_id: parent,
+        position,
+        value: value.to_owned(),
+    }
+}
+
+/// Adds the row of one Step to `steps`, under its parent's key,
+/// at its place in the list.
+fn add_steps(rows: &mut TodoListRows, value: &Step, parent: ItemId, position: i64) {
+    let key = RowId::new();
+    rows.steps.push(steps_row(value, key, parent, position));
+}
+
+/// The row of `steps` that holds one Step: each column from its field, and
+/// a value kept inside the row from its parts.
+fn steps_row(value: &Step, key: RowId, parent: ItemId, position: i64) -> StepRow {
+    let its_effort = &value.effort;
+    StepRow {
+        id: key,
+        item_id: parent,
+        position,
+        text: value.text.to_owned(),
+        effort_amount: i64::from(its_effort.amount),
+        effort_unit: match its_effort.unit {
+            TimeUnit::Minutes => "Minutes",
+            TimeUnit::Hours => "Hours",
+        }
+        .to_owned(),
+    }
+}
+
+/// The todo list the rows hold, built back with struct literals. A part whose parent row is
+/// missing, a list whose positions are not 0, 1, 2, …, a value kept in a table of its own with no
+/// row or two, or a stored value that does not read as its field's type is `RepoError::Corrupt`,
+/// naming the table and the row.
+pub fn from_rows(rows: TodoListRows) -> Result<TodoList, RepoError> {
+    parents_are_there(&rows)?;
+    todo_lists_value(&rows.todo_lists, &rows)
+}
+
+/// Every part's row points at a row of its parent's table. The first that does not is
+/// `RepoError::Corrupt`, naming the row, its parent column and the parent's table.
+///
+/// Example: `sets 0192f0c1-…: entry_id 0192f0c2-… is no row of entries`.
+fn parents_are_there(rows: &TodoListRows) -> Result<(), RepoError> {
+    for row in &rows.items {
+        if row.list_id != rows.todo_lists.id {
             return Err(RepoError::Corrupt(format!(
-                "{table} {id}: item_id {item_id} is no row of items"
+                "items {}: list_id {} is no row of todo_lists",
+                row.id, row.list_id
             )));
         }
     }
-    let items = in_order("items", root.id, items, |item| item.position)?
+    for row in &rows.estimates {
+        if !rows.items.iter().any(|parent| parent.id == row.item_id) {
+            return Err(RepoError::Corrupt(format!(
+                "estimates {}: item_id {} is no row of items",
+                row.id, row.item_id
+            )));
+        }
+    }
+    for row in &rows.item_labels {
+        if !rows.items.iter().any(|parent| parent.id == row.item_id) {
+            return Err(RepoError::Corrupt(format!(
+                "item_labels {}: item_id {} is no row of items",
+                row.id, row.item_id
+            )));
+        }
+    }
+    for row in &rows.steps {
+        if !rows.items.iter().any(|parent| parent.id == row.item_id) {
+            return Err(RepoError::Corrupt(format!(
+                "steps {}: item_id {} is no row of items",
+                row.id, row.item_id
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// One parent's rows sorted by position, when the positions are 0, 1, 2, … A gap or a repeat is
+/// `RepoError::Corrupt`, naming the table and the parent.
+///
+/// Example: `sets of 0192…: position 1 is missing or repeated`.
+fn in_order<'a, R>(
+    table: &str,
+    parent: impl std::fmt::Display,
+    mut rows: Vec<&'a R>,
+    position: impl Fn(&R) -> i64,
+) -> Result<Vec<&'a R>, RepoError> {
+    rows.sort_by_key(|row| position(row));
+    let first_wrong = (0..rows.len()).find(|index| position(rows[*index]) != position_of(*index));
+    match first_wrong {
+        Some(index) => Err(RepoError::Corrupt(format!(
+            "{table} of {parent}: position {index} is missing or repeated"
+        ))),
+        None => Ok(rows),
+    }
+}
+
+/// The TodoList one row of `todo_lists` holds. What it holds comes
+/// from the rows of its parts.
+fn todo_lists_value(row: &TodoListRow, rows: &TodoListRows) -> Result<TodoList, RepoError> {
+    Ok(TodoList {
+        id: row.id.to_owned(),
+        owner: row.owner_id.to_owned(),
+        title: row.title.to_owned(),
+        due_on: row.due_on.to_owned(),
+        tag: row.tag_id.to_owned(),
+        items: items_of(row.id, rows)?,
+    })
+}
+
+/// The items of one TodoList, from its rows in `items`,
+/// in their order.
+fn items_of(parent: TodoListId, rows: &TodoListRows) -> Result<Vec<Item>, RepoError> {
+    let own = rows
+        .items
+        .iter()
+        .filter(|row| row.list_id == parent)
+        .collect();
+    in_order("items", parent, own, |row| row.position)?
         .into_iter()
-        .map(|item| item_of(item, &estimates, &item_labels, &steps))
-        .collect::<Result<Vec<Item>, RepoError>>()?;
-    return Ok(TodoList {
-        id: root.id,
-        owner: root.owner_id,
-        title: root.title,
-        due_on: root.due_on,
-        tag: root.tag_id,
-        items,
-    });
+        .map(|row| items_value(row, rows))
+        .collect()
+}
 
-    /// The item a row holds, with its estimate, blocker, labels and steps.
-    fn item_of(
-        row: ItemRow,
-        estimates: &[EstimateRow],
-        labels: &[ItemLabelsRow],
-        steps: &[StepRow],
-    ) -> Result<Item, RepoError> {
-        let estimate = estimate_of(&row, estimates)?;
-        let blocker = blocker_of(&row)?;
-        let own_labels = labels
-            .iter()
-            .filter(|label| label.item_id == row.id)
-            .cloned()
-            .collect();
-        let labels = in_order("item_labels", row.id, own_labels, |label| label.position)?
-            .into_iter()
-            .map(|label| label.value)
-            .collect();
-        let own_steps = steps
-            .iter()
-            .filter(|step| step.item_id == row.id)
-            .cloned()
-            .collect();
-        let steps = in_order("steps", row.id, own_steps, |step| step.position)?
-            .into_iter()
-            .map(|step| Step { text: step.text })
-            .collect();
-        Ok(Item {
-            id: row.id,
-            text: row.text,
-            done: row.done,
-            estimate,
-            blocker,
-            labels,
-            steps,
-        })
+/// The Item one row of `items` holds. What it holds comes
+/// from the rows of its parts.
+fn items_value(row: &ItemRow, rows: &TodoListRows) -> Result<Item, RepoError> {
+    Ok(Item {
+        id: row.id.to_owned(),
+        text: row.text.to_owned(),
+        done: row.done.to_owned(),
+        estimate: estimates_of(row.id, rows)?,
+        blocker: blocker_in_items(row)?,
+        window: window_in_items(row)?,
+        labels: item_labels_of(row.id, rows)?,
+        steps: steps_of(row.id, rows)?,
+    })
+}
+
+/// The blocker kept inside a row of `items`: the variant its kind column names,
+/// from that variant's columns.
+fn blocker_in_items(row: &ItemRow) -> Result<Option<Blocker>, RepoError> {
+    match row.blocker_kind.as_deref() {
+        None => Ok(None),
+        Some("Until") => Ok(Some(Blocker::Until {
+            day: match row.blocker_until_day.to_owned() {
+                Some(value) => value,
+                None => {
+                    return Err(RepoError::Corrupt(format!(
+                        "items {}: blocker_until_day is empty",
+                        row.id
+                    )));
+                }
+            },
+        })),
+        Some("WaitingOn") => Ok(Some(Blocker::WaitingOn {
+            tag: match row.blocker_waiting_on_tag_id.to_owned() {
+                Some(value) => value,
+                None => {
+                    return Err(RepoError::Corrupt(format!(
+                        "items {}: blocker_waiting_on_tag_id is empty",
+                        row.id
+                    )));
+                }
+            },
+        })),
+        Some(other) => Err(RepoError::Corrupt(format!(
+            "items.blocker_kind: {other} is not a Blocker"
+        ))),
     }
+}
 
-    /// One parent's rows sorted by position, when the positions are 0, 1, 2, …
-    fn in_order<R>(
-        table: &str,
-        parent: impl std::fmt::Display,
-        mut rows: Vec<R>,
-        position: impl Fn(&R) -> i64,
-    ) -> Result<Vec<R>, RepoError> {
-        rows.sort_by_key(&position);
-        let first_wrong =
-            (0..rows.len()).find(|index| position(&rows[*index]) != position_of(*index));
-        match first_wrong {
-            Some(index) => Err(RepoError::Corrupt(format!(
-                "{table} of {parent}: position {index} is missing or repeated"
-            ))),
-            None => Ok(rows),
-        }
+/// The window kept inside a row of `items`, from its columns: none when
+/// every one of them is empty.
+fn window_in_items(row: &ItemRow) -> Result<Option<Window>, RepoError> {
+    if [row.window_from.is_none(), row.window_until.is_none()]
+        .into_iter()
+        .all(|empty| empty)
+    {
+        return Ok(None);
     }
-
-    /// An item's estimate: its one row in `estimates`, none when it has no row there.
-    fn estimate_of(
-        item: &ItemRow,
-        estimates: &[EstimateRow],
-    ) -> Result<Option<Estimate>, RepoError> {
-        let mut own = estimates.iter().filter(|row| row.item_id == item.id);
-        let (Some(row), None) = (own.next(), own.next()) else {
-            return match estimates.iter().any(|row| row.item_id == item.id) {
-                true => Err(RepoError::Corrupt(format!(
-                    "estimates of {}: more than one row",
-                    item.id
-                ))),
-                false => Ok(None),
-            };
-        };
-        let amount = u32::try_from(row.amount).map_err(|_| {
-            RepoError::Corrupt(format!("estimates.amount: {} is not a u32", row.amount))
-        })?;
-        Ok(Some(Estimate {
-            amount,
-            unit: time_unit(&row.unit)?,
-            category: row.category_id,
-        }))
-    }
-
-    /// An item's blocker: none when its kind is empty, else the variant its kind names, whose
-    /// column must be set.
-    fn blocker_of(row: &ItemRow) -> Result<Option<Blocker>, RepoError> {
-        let missing = |column: &str| {
-            RepoError::Corrupt(format!(
-                "items {}: {column} is empty for its blocker",
-                row.id
-            ))
-        };
-        match row.blocker_kind.as_deref() {
-            None => Ok(None),
-            Some("Until") => {
-                let day = row
-                    .blocker_until_day
-                    .ok_or_else(|| missing("blocker_until_day"))?;
-                Ok(Some(Blocker::Until { day }))
+    Ok(Some(Window {
+        from: match row.window_from.to_owned() {
+            Some(value) => value,
+            None => {
+                return Err(RepoError::Corrupt(format!(
+                    "items {}: window_from is empty",
+                    row.id
+                )));
             }
-            Some("WaitingOn") => {
-                let tag = row
-                    .blocker_waiting_on_tag_id
-                    .ok_or_else(|| missing("blocker_waiting_on_tag_id"))?;
-                Ok(Some(Blocker::WaitingOn { tag }))
-            }
-            Some(other) => Err(RepoError::Corrupt(format!(
-                "items.blocker_kind: {other} is not a Blocker"
-            ))),
-        }
-    }
+        },
+        until: row.window_until.to_owned(),
+    }))
+}
 
-    /// The time unit a column names.
-    fn time_unit(name: &str) -> Result<TimeUnit, RepoError> {
-        match name {
-            "Minutes" => Ok(TimeUnit::Minutes),
-            "Hours" => Ok(TimeUnit::Hours),
-            other => Err(RepoError::Corrupt(format!(
-                "estimates.unit: {other} is not a TimeUnit"
-            ))),
-        }
+/// The estimate of one Item, from its rows in `estimates`.
+fn estimates_of(parent: ItemId, rows: &TodoListRows) -> Result<Option<Estimate>, RepoError> {
+    let mut own = rows.estimates.iter().filter(|row| row.item_id == parent);
+    match (own.next(), own.next()) {
+        (None, _) => Ok(None),
+        (Some(row), None) => estimates_value(row).map(Some),
+        (Some(_), Some(_)) => Err(RepoError::Corrupt(format!(
+            "estimates of {parent}: more than one row"
+        ))),
     }
+}
+
+/// The Estimate one row of `estimates` holds.
+fn estimates_value(row: &EstimateRow) -> Result<Estimate, RepoError> {
+    Ok(Estimate {
+        amount: match u32::try_from(row.amount) {
+            Ok(value) => value,
+            Err(_) => {
+                return Err(RepoError::Corrupt(format!(
+                    "estimates.amount: {} is not a u32",
+                    row.amount
+                )));
+            }
+        },
+        unit: match row.unit.as_str() {
+            "Minutes" => TimeUnit::Minutes,
+            "Hours" => TimeUnit::Hours,
+            other => {
+                return Err(RepoError::Corrupt(format!(
+                    "estimates.unit: {other} is not a TimeUnit"
+                )));
+            }
+        },
+        category: row.category_id.to_owned(),
+    })
+}
+
+/// The labels of one Item, from its rows in `item_labels`,
+/// in their order.
+fn item_labels_of(parent: ItemId, rows: &TodoListRows) -> Result<Vec<String>, RepoError> {
+    let own = rows
+        .item_labels
+        .iter()
+        .filter(|row| row.item_id == parent)
+        .collect();
+    in_order("item_labels", parent, own, |row| row.position)?
+        .into_iter()
+        .map(item_labels_value)
+        .collect()
+}
+
+/// The value one row of `item_labels` holds.
+fn item_labels_value(row: &ItemLabelsRow) -> Result<String, RepoError> {
+    let value = row.value.to_owned();
+    Ok(value)
+}
+
+/// The steps of one Item, from its rows in `steps`,
+/// in their order.
+fn steps_of(parent: ItemId, rows: &TodoListRows) -> Result<Vec<Step>, RepoError> {
+    let own = rows
+        .steps
+        .iter()
+        .filter(|row| row.item_id == parent)
+        .collect();
+    in_order("steps", parent, own, |row| row.position)?
+        .into_iter()
+        .map(steps_value)
+        .collect()
+}
+
+/// The Step one row of `steps` holds.
+fn steps_value(row: &StepRow) -> Result<Step, RepoError> {
+    Ok(Step {
+        text: row.text.to_owned(),
+        effort: effort_in_steps(row)?,
+    })
+}
+
+/// The effort kept inside a row of `steps`, from its columns.
+fn effort_in_steps(row: &StepRow) -> Result<Effort, RepoError> {
+    Ok(Effort {
+        amount: match u32::try_from(row.effort_amount) {
+            Ok(value) => value,
+            Err(_) => {
+                return Err(RepoError::Corrupt(format!(
+                    "steps.effort_amount: {} is not a u32",
+                    row.effort_amount
+                )));
+            }
+        },
+        unit: match row.effort_unit.as_str() {
+            "Minutes" => TimeUnit::Minutes,
+            "Hours" => TimeUnit::Hours,
+            other => {
+                return Err(RepoError::Corrupt(format!(
+                    "steps.effort_unit: {other} is not a TimeUnit"
+                )));
+            }
+        },
+    })
 }
 
 /// A list index as the position column keeps it, for `to_rows` and for the order `from_rows`
@@ -345,71 +516,159 @@ pub fn position_of(index: usize) -> i64 {
     i64::try_from(index).unwrap_or(i64::MAX)
 }
 
-/// One todo list that uses every part of the model, for the tests: two items or more in each
-/// list, parts at every level, each optional value set in one place and empty in another.
+/// One todo list that uses every part of the model, for the tests: three items in each
+/// list, parts at every level, each optional value set in the first two items of a list and empty
+/// in the third, each kind's sample value, and an enum's variants in turn down a list.
 /// It belongs to `owner`; each reference is an id the caller has stored.
 #[cfg(test)]
 pub fn full_sample(
-    owner: crate::features::accounts::domain::user::UserId,
-    todo_list_tag: crate::features::tags::domain::tag::TagId,
-    estimate_category: crate::features::tags::domain::tag::TagId,
-    blocker_waiting_on_tag: crate::features::tags::domain::tag::TagId,
+    owner: UserId,
+    todo_list_tag: TagId,
+    estimate_category: TagId,
+    blocker_waiting_on_tag: TagId,
 ) -> TodoList {
-    let painting = Item {
-        id: ItemId::new(),
-        text: "Paint the fence".to_owned(),
-        done: false,
-        estimate: Some(Estimate {
-            amount: 90,
-            unit: TimeUnit::Minutes,
-            category: estimate_category,
-        }),
-        blocker: Some(Blocker::WaitingOn {
-            tag: blocker_waiting_on_tag,
-        }),
-        labels: vec!["outside".to_owned(), "weekend".to_owned()],
-        steps: vec![
-            Step {
-                text: "Choose a colour".to_owned(),
-            },
-            Step {
-                text: "Sand the old paint off".to_owned(),
-            },
-        ],
-    };
-    let shopping = Item {
-        id: ItemId::new(),
-        text: "Buy brushes".to_owned(),
-        done: true,
-        estimate: Some(Estimate {
-            amount: 2,
-            unit: TimeUnit::Hours,
-            category: estimate_category,
-        }),
-        blocker: Some(Blocker::Until {
-            day: time::macros::date!(2026 - 12 - 04),
-        }),
-        labels: vec!["errand".to_owned()],
-        steps: Vec::new(),
-    };
-    let cleaning = Item {
-        id: ItemId::new(),
-        text: "Clean the brushes".to_owned(),
-        done: false,
-        estimate: None,
-        blocker: None,
-        labels: Vec::new(),
-        steps: vec![Step {
-            text: "Rinse them in warm water".to_owned(),
-        }],
-    };
-    TodoList {
-        id: TodoListId::new(),
+    Sample {
         owner,
-        title: "Weekend jobs".to_owned(),
-        due_on: Some(time::macros::date!(2026 - 12 - 05)),
-        tag: todo_list_tag,
-        items: vec![painting, shopping, cleaning],
+        todo_list_tag,
+        estimate_category,
+        blocker_waiting_on_tag,
+        place: 0,
+    }
+    .todo_lists()
+}
+
+/// What `full_sample` builds from: the ids it was given, and the place of the
+/// item being built in its list (0 for the first).
+#[cfg(test)]
+#[derive(Clone, Copy)]
+struct Sample {
+    owner: UserId,
+    todo_list_tag: TagId,
+    estimate_category: TagId,
+    blocker_waiting_on_tag: TagId,
+    place: usize,
+}
+
+#[cfg(test)]
+impl Sample {
+    /// The sample of the next item of a list. The third item leaves its optional values empty,
+    /// and each item takes the next variant of an enum.
+    fn later(self) -> Sample {
+        Sample {
+            place: self.place + 1,
+            ..self
+        }
+    }
+
+    /// A sample TodoList for `todo_lists`.
+    fn todo_lists(self) -> TodoList {
+        TodoList {
+            id: TodoListId::new(),
+            owner: self.owner,
+            title: crate::shared::test::sample_text(),
+            due_on: if self.place == 2 {
+                None
+            } else {
+                Some(time::macros::date!(2026 - 11 - 27))
+            },
+            tag: self.todo_list_tag,
+            items: vec![
+                self.items(),
+                self.later().items(),
+                self.later().later().items(),
+            ],
+        }
+    }
+
+    /// A sample Item for `items`.
+    fn items(self) -> Item {
+        Item {
+            id: ItemId::new(),
+            text: crate::shared::test::sample_text(),
+            done: true,
+            estimate: if self.place == 2 {
+                None
+            } else {
+                Some(self.estimates())
+            },
+            blocker: if self.place == 2 {
+                None
+            } else {
+                Some(self.blocker_in_items())
+            },
+            window: if self.place == 2 {
+                None
+            } else {
+                Some(self.window_in_items())
+            },
+            labels: vec![
+                self.item_labels(),
+                self.later().item_labels(),
+                self.later().later().item_labels(),
+            ],
+            steps: vec![
+                self.steps(),
+                self.later().steps(),
+                self.later().later().steps(),
+            ],
+        }
+    }
+
+    /// A sample Blocker for the blocker kept inside a row of `items`.
+    fn blocker_in_items(self) -> Blocker {
+        match self.place + 1 {
+            1 => Blocker::Until {
+                day: time::macros::date!(2026 - 11 - 27),
+            },
+            2 => Blocker::WaitingOn {
+                tag: self.blocker_waiting_on_tag,
+            },
+            _ => Blocker::Until {
+                day: time::macros::date!(2026 - 11 - 27),
+            },
+        }
+    }
+
+    /// A sample Window for the window kept inside a row of `items`.
+    fn window_in_items(self) -> Window {
+        Window {
+            from: time::macros::date!(2026 - 11 - 27),
+            until: if self.place == 2 {
+                None
+            } else {
+                Some(time::macros::date!(2026 - 11 - 27))
+            },
+        }
+    }
+
+    /// A sample Estimate for `estimates`.
+    fn estimates(self) -> Estimate {
+        Estimate {
+            amount: 5,
+            unit: TimeUnit::Minutes,
+            category: self.estimate_category,
+        }
+    }
+
+    /// A sample value for `item_labels`.
+    fn item_labels(self) -> String {
+        crate::shared::test::sample_text()
+    }
+
+    /// A sample Step for `steps`.
+    fn steps(self) -> Step {
+        Step {
+            text: crate::shared::test::sample_text(),
+            effort: self.effort_in_steps(),
+        }
+    }
+
+    /// A sample Effort for the effort kept inside a row of `steps`.
+    fn effort_in_steps(self) -> Effort {
+        Effort {
+            amount: 5,
+            unit: TimeUnit::Minutes,
+        }
     }
 }
 

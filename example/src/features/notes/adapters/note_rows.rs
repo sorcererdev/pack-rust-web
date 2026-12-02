@@ -1,24 +1,20 @@
+// spellbook:owned by persistence. Edits are lost: spellbook sync writes this file again (template .sorcerer/spellbook/generators/persistence/templates/rows.rs.dt, inputs in .sorcerer/spellbook/owned.toml).
 //! The rows of one note: a struct per table, a field per column as the migration made
-//! them, and the three functions that turn a `Note` into rows and back. `to_rows`, `from_rows`
-//! and `full_sample` are written by hand or by a model; the guide beside the generator,
-//! .sorcerer/spellbook/generators/persistence/guidance/mapping.md, says how.
+//! them, and the functions that turn a `Note` into rows and back. Every function here is
+//! written from the model and the approved tables: one per table and one per value kept inside a
+//! row, each calling the functions of what it holds.
 
 use crate::features::accounts::domain::user::UserId;
+
 use crate::features::notes::domain::note::*;
 use crate::shared::repo::RepoError;
+
+use crate::features::todos::domain::todo_list::TodoListId;
 
 // The key of a row whose part has no id of its own: `to_rows` makes a fresh one for each such row
 // on every save (`RowId::new()`), and the rows under it carry it as their parent. Stored as text,
 // like every id.
 crate::id_newtype!(RowId);
-
-// The path of each id type a reference column keeps, from the root it refers to and the type's
-// name: `id_type!(Tag: TagId)` is `crate::features::tags::domain::tag::TagId`.
-macro_rules! id_type {
-    (TodoList: TodoListId) => {
-        crate::features::todos::domain::todo_list::TodoListId
-    };
-}
 
 /// A row of `notes`: one Note.
 #[derive(Debug, Clone, PartialEq, sqlx::FromRow)]
@@ -26,7 +22,7 @@ pub struct NoteRow {
     pub id: NoteId,
     pub owner_id: UserId,
     pub text: String,
-    pub list_id: id_type!(TodoList: TodoListId),
+    pub list_id: TodoListId,
 }
 
 /// Every row of one note, a field per table, parents first: the root's row, then each
@@ -40,26 +36,38 @@ pub struct NoteRows {
 /// list in its order. A part's row carries its parent's key and, in a list, its place from 0
 /// (`position_of`).
 pub fn to_rows(note: &Note) -> NoteRows {
+    let key = note.id;
     NoteRows {
-        notes: NoteRow {
-            id: note.id,
-            owner_id: note.owner,
-            text: note.text.clone(),
-            list_id: note.list,
-        },
+        notes: notes_row(note, key),
     }
 }
 
-/// The note the rows hold, built back with a struct literal. A stored value that does not
-/// read as its field's type, a part whose parent row is missing, or a list whose positions are not
-/// 0, 1, 2, … is `RepoError::Corrupt`, naming the table and the row.
+/// The row of `notes` that holds one Note: each column from its field, and
+/// a value kept inside the row from its parts.
+fn notes_row(value: &Note, key: NoteId) -> NoteRow {
+    NoteRow {
+        id: key,
+        owner_id: value.owner.to_owned(),
+        text: value.text.to_owned(),
+        list_id: value.list.to_owned(),
+    }
+}
+
+/// The note the rows hold, built back with struct literals. A part whose parent row is
+/// missing, a list whose positions are not 0, 1, 2, …, a value kept in a table of its own with no
+/// row or two, or a stored value that does not read as its field's type is `RepoError::Corrupt`,
+/// naming the table and the row.
 pub fn from_rows(rows: NoteRows) -> Result<Note, RepoError> {
-    let row = rows.notes;
+    notes_value(&rows.notes)
+}
+
+/// The Note one row of `notes` holds.
+fn notes_value(row: &NoteRow) -> Result<Note, RepoError> {
     Ok(Note {
-        id: row.id,
-        owner: row.owner_id,
-        text: row.text,
-        list: row.list_id,
+        id: row.id.to_owned(),
+        owner: row.owner_id.to_owned(),
+        text: row.text.to_owned(),
+        list: row.list_id.to_owned(),
     })
 }
 
@@ -71,19 +79,33 @@ pub fn position_of(index: usize) -> i64 {
     i64::try_from(index).unwrap_or(i64::MAX)
 }
 
-/// One note that uses every part of the model, for the tests: two items or more in each
-/// list, parts at every level, each optional value set in one place and empty in another.
+/// One note that uses every part of the model, for the tests: three items in each
+/// list, parts at every level, each optional value set in the first two items of a list and empty
+/// in the third, each kind's sample value, and an enum's variants in turn down a list.
 /// It belongs to `owner`; each reference is an id the caller has stored.
 #[cfg(test)]
-pub fn full_sample(
-    owner: crate::features::accounts::domain::user::UserId,
-    note_list: crate::features::todos::domain::todo_list::TodoListId,
-) -> Note {
-    Note {
-        id: NoteId::new(),
-        owner,
-        text: "Bring the ladder".to_owned(),
-        list: note_list,
+pub fn full_sample(owner: UserId, note_list: TodoListId) -> Note {
+    Sample { owner, note_list }.notes()
+}
+
+/// What `full_sample` builds from: the ids it was given.
+#[cfg(test)]
+#[derive(Clone, Copy)]
+struct Sample {
+    owner: UserId,
+    note_list: TodoListId,
+}
+
+#[cfg(test)]
+impl Sample {
+    /// A sample Note for `notes`.
+    fn notes(self) -> Note {
+        Note {
+            id: NoteId::new(),
+            owner: self.owner,
+            text: crate::shared::test::sample_text(),
+            list: self.note_list,
+        }
     }
 }
 
