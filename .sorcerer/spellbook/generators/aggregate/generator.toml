@@ -17,11 +17,12 @@ help      = "The feature it belongs to, such as todo_lists; a new name makes the
 allow_new = true
 
 [inputs.fields]
-type    = "list"
-item    = "{name}:{kind}"
-keys_of = { kind = "kinds" }
-label   = "Fields"
-help    = "The root's own fields, one per row. Owned parts and references to other roots you write in Rust afterwards."
+type     = "list"
+item     = "{name}:{kind}"
+keys_of  = { kind = "kinds" }
+optional = true
+label    = "Fields"
+help     = "The root's own fields, one per row; none is fine, to write them all in Rust. Owned parts and references to other roots you write in Rust afterwards."
 
 [inputs.fields.parts.name]
 label = "Name"
