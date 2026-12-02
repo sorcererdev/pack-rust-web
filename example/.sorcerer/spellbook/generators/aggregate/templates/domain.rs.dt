@@ -75,6 +75,13 @@ impl {= Root =} {
     )]
     {= end =}
     {= end =}
+    {= if not fields =}
+    // `allow`, not `expect`: once you give it fields, `new` takes them and the lint is quiet.
+    #[allow(
+        clippy::new_without_default,
+        reason = "a root has no default: new takes its fields once it has them"
+    )]
+    {= end =}
     pub fn new(
         {= for f in fields =}
         {= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].rust =}{= if f.optional =}>{= end =},
