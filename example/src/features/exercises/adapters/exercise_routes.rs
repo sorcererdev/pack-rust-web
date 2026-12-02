@@ -274,7 +274,7 @@ impl From<&Exercise> for UpdateExerciseForm {
     /// The form filled in with the stored exercise: where editing starts.
     fn from(exercise: &Exercise) -> UpdateExerciseForm {
         UpdateExerciseForm {
-            name: form::shown(&exercise.name()),
+            name: form::shown(&exercise.name),
         }
     }
 }

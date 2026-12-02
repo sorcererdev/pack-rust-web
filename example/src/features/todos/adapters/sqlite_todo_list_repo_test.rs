@@ -11,7 +11,7 @@ async fn a_saved_todo_list_reads_back_whole() {
     repo.save(&todo_list).await.unwrap();
 
     assert_eq!(
-        repo.find(&user.id, &todo_list.id()).await.unwrap(),
+        repo.find(&user.id, &todo_list.id).await.unwrap(),
         Some(todo_list.clone())
     );
     assert_eq!(repo.list(&user.id).await.unwrap(), vec![todo_list]);
@@ -28,7 +28,7 @@ async fn saving_again_replaces_its_parts() {
     repo.save(&smaller).await.unwrap();
 
     assert_eq!(
-        repo.find(&user.id, &todo_list.id()).await.unwrap(),
+        repo.find(&user.id, &todo_list.id).await.unwrap(),
         Some(smaller)
     );
 }
@@ -49,7 +49,7 @@ async fn a_save_that_fails_halfway_leaves_the_stored_todo_list_whole() {
 
     assert!(saved.is_err(), "{saved:?}");
     assert_eq!(
-        repo.find(&user.id, &todo_list.id()).await.unwrap(),
+        repo.find(&user.id, &todo_list.id).await.unwrap(),
         Some(todo_list)
     );
 }
@@ -65,18 +65,15 @@ async fn another_persons_todo_list_is_out_of_reach() {
     rows.todo_lists.owner_id = stranger.id;
     let taken_over = from_rows(rows).unwrap();
 
-    assert_eq!(
-        repo.find(&stranger.id, &todo_list.id()).await.unwrap(),
-        None
-    );
+    assert_eq!(repo.find(&stranger.id, &todo_list.id).await.unwrap(), None);
     assert_eq!(repo.list(&stranger.id).await.unwrap(), vec![]);
-    assert!(!repo.delete(&stranger.id, &todo_list.id()).await.unwrap());
+    assert!(!repo.delete(&stranger.id, &todo_list.id).await.unwrap());
     assert!(matches!(
         repo.save(&taken_over).await,
         Err(RepoError::Conflict(_))
     ));
     assert_eq!(
-        repo.find(&user.id, &todo_list.id()).await.unwrap(),
+        repo.find(&user.id, &todo_list.id).await.unwrap(),
         Some(todo_list)
     );
 }
@@ -111,9 +108,9 @@ async fn deleting_a_todo_list_deletes_its_parts() {
     let repo = SqliteTodoListRepo::new(pool.clone());
     let todo_list = stored_sample(&pool, &user.id).await.unwrap();
 
-    assert!(repo.delete(&user.id, &todo_list.id()).await.unwrap());
+    assert!(repo.delete(&user.id, &todo_list.id).await.unwrap());
 
-    assert_eq!(repo.find(&user.id, &todo_list.id()).await.unwrap(), None);
+    assert_eq!(repo.find(&user.id, &todo_list.id).await.unwrap(), None);
     assert_eq!(rows_in(&pool, "todo_lists").await, 0, "todo_lists");
     assert_eq!(rows_in(&pool, "items").await, 0, "items");
     assert_eq!(rows_in(&pool, "estimates").await, 0, "estimates");

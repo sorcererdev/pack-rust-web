@@ -19,11 +19,11 @@
       </thead>
       <tbody>
         {% for row in rows %}
-        <tr id="todo_list-{{ row.id() }}">
-          <td>{{ row.title() }}</td>
-          <td>{% if let Some(value) = row.due_on() %}{{ value }}{% endif %}</td>
+        <tr id="todo_list-{{ row.id }}">
+          <td>{{ row.title }}</td>
+          <td>{% if let Some(value) = row.due_on %}{{ value }}{% endif %}</td>
           <!-- cells end -->
-          <td><a href="/todo_lists/{{ row.id() }}">View</a></td>
+          <td><a href="/todo_lists/{{ row.id }}">View</a></td>
         </tr>
         {% endfor %}
       </tbody>

@@ -3,6 +3,7 @@
 
 use async_trait::async_trait;
 use sqlx::{AssertSqlSafe, SqlitePool};
+use time::Date;
 use time::OffsetDateTime;
 
 use crate::features::accounts::domain::user::UserId;
@@ -42,7 +43,7 @@ struct StoredMilestone {
     user_id: UserId,
     project_id: ProjectId,
     title: String,
-    due_on: Option<time::Date>,
+    due_on: Option<Date>,
     created_at: OffsetDateTime,
     updated_at: OffsetDateTime,
 }

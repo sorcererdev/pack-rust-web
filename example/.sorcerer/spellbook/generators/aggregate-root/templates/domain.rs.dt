@@ -3,6 +3,11 @@
 //! Its owned parts (a `Vec<Item>` field and the `Item` type) and its references to other roots
 //! (a `tag: TagId` field) are written here by hand. Run `spellbook model {= Root =}` to see what
 //! spellbook reads from this file.
+{= for f in fields distinct kind =}
+{= if kinds[f.kind].import =}
+{= kinds[f.kind].import =}
+{= end =}
+{= end =}
 
 crate::id_newtype!({= Root =}Id);
 
@@ -19,53 +24,17 @@ pub const UNIQUE: &[&str] = &[
     {= end =}
 ];
 
-/// One {= root|words =}. Its fields are private: the getters read them, and the methods that
-/// change it go in the empty `impl` below.
+/// One {= root|words =}. Its fields are public: the code that reads it reads them directly, and
+/// the methods that change it go in the empty `impl` below.
 #[derive(Debug, Clone, PartialEq)]
 pub struct {= Root =} {
-    id: {= Root =}Id,
+    pub id: {= Root =}Id,
     {= for f in fields =}
-    {= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].rust =}{= if f.optional =}>{= end =},
+    pub {= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].rust =}{= if f.optional =}>{= end =},
     {= end =}
 }
 
 impl {= Root =} {
-    /// The {= root|words =}'s id.
-    pub fn id(&self) -> {= Root =}Id {
-        self.id
-    }
-    {= for f in fields =}
-
-    /// The {= root|words =}'s {= f.name|words =}.
-    pub fn {= f.name =}(&self) -> {= if f.optional =}Option<{= end =}{= if f.kind == "text" =}&str{= else =}{= kinds[f.kind].rust =}{= end =}{= if f.optional =}>{= end =} {
-        self.{= f.name =}{= if f.kind == "text" and f.optional =}.as_deref(){= elif f.kind == "text" =}.as_str(){= end =}
-    }
-    {= end =}
-
-    /// The one place it is put together from its parts: a new one, and one read back from
-    /// storage.
-    {= for f in fields =}
-    {= if loop.index == "7" =}
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "from_parts takes every field, as the struct holds them"
-    )]
-    {= end =}
-    {= end =}
-    pub(crate) fn from_parts(
-        id: {= Root =}Id,
-        {= for f in fields =}
-        {= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].rust =}{= if f.optional =}>{= end =},
-        {= end =}
-    ) -> {= Root =} {
-        {= Root =} {
-            id,
-            {= for f in fields =}
-            {= f.name =},
-            {= end =}
-        }
-    }
-
     /// A new {= root|words =} with an id of its own.
     {= for f in fields =}
     {= if loop.index == "8" =}
@@ -87,12 +56,12 @@ impl {= Root =} {
         {= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].rust =}{= if f.optional =}>{= end =},
         {= end =}
     ) -> {= Root =} {
-        {= Root =}::from_parts(
-            {= Root =}Id::new(),
+        {= Root =} {
+            id: {= Root =}Id::new(),
             {= for f in fields =}
             {= f.name =},
             {= end =}
-        )
+        }
     }
 
     /// Changes the values a person may edit: every field but the owner. This is the method the

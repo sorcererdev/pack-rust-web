@@ -36,7 +36,7 @@ impl Memory{= Root =}Repo {
     /// use case's test starts from. Its references are fresh ids with nothing kept behind them, so
     /// a test that needs one to be the person's keeps that one itself.
     ///
-    /// Example: `let stored = repo.keep_a_sample({= if not root.shared =}owner{= end =});` then `repo.find({= if not root.shared =}&owner, {= end =}&stored.id())` finds it.
+    /// Example: `let stored = repo.keep_a_sample({= if not root.shared =}owner{= end =});` then `repo.find({= if not root.shared =}&owner, {= end =}&stored.id)` finds it.
     pub fn keep_a_sample(&self{= if not root.shared =}, owner: UserId{= end =}) -> {= Root =} {
         let sample = full_sample(
 {= if not root.shared =}
@@ -60,12 +60,12 @@ impl {= Root =}Repo for Memory{= Root =}Repo {
 {= if root.shared =}
     async fn find(&self, id: &{= Root =}Id) -> Result<Option<{= Root =}>, RepoError> {
         let kept = self.kept()?;
-        Ok(kept.iter().find(|stored| stored.id() == *id).cloned())
+        Ok(kept.iter().find(|stored| stored.id == *id).cloned())
     }
 
     async fn list(&self) -> Result<Vec<{= Root =}>, RepoError> {
         let mut found = self.kept()?.clone();
-        found.sort_by_key(|stored| std::cmp::Reverse(stored.id()));
+        found.sort_by_key(|stored| std::cmp::Reverse(stored.id));
         Ok(found)
     }
 
@@ -74,7 +74,7 @@ impl {= Root =}Repo for Memory{= Root =}Repo {
         if parts_kept_elsewhere(&kept, {= root_ =}) {
             return Err(RepoError::Conflict(vec!["id".to_string()]));
         }
-        kept.retain(|stored| stored.id() != {= root_ =}.id());
+        kept.retain(|stored| stored.id != {= root_ =}.id);
         kept.push({= root_ =}.clone());
         Ok(())
     }
@@ -82,7 +82,7 @@ impl {= Root =}Repo for Memory{= Root =}Repo {
     async fn delete(&self, id: &{= Root =}Id) -> Result<bool, RepoError> {
         let mut kept = self.kept()?;
         let before = kept.len();
-        kept.retain(|stored| stored.id() != *id);
+        kept.retain(|stored| stored.id != *id);
         Ok(kept.len() < before)
     }
 {= else =}
@@ -90,7 +90,7 @@ impl {= Root =}Repo for Memory{= Root =}Repo {
         let kept = self.kept()?;
         Ok(kept
             .iter()
-            .find(|stored| stored.id() == *id && stored.{= root.owner =}() == *owner)
+            .find(|stored| stored.id == *id && stored.{= root.owner =} == *owner)
             .cloned())
     }
 
@@ -98,10 +98,10 @@ impl {= Root =}Repo for Memory{= Root =}Repo {
         let mut found: Vec<{= Root =}> = self
             .kept()?
             .iter()
-            .filter(|stored| stored.{= root.owner =}() == *owner)
+            .filter(|stored| stored.{= root.owner =} == *owner)
             .cloned()
             .collect();
-        found.sort_by_key(|stored| std::cmp::Reverse(stored.id()));
+        found.sort_by_key(|stored| std::cmp::Reverse(stored.id));
         Ok(found)
     }
 
@@ -109,14 +109,14 @@ impl {= Root =}Repo for Memory{= Root =}Repo {
         let mut kept = self.kept()?;
         let taken_by_another = kept
             .iter()
-            .any(|stored| stored.id() == {= root_ =}.id() && stored.{= root.owner =}() != {= root_ =}.{= root.owner =}());
+            .any(|stored| stored.id == {= root_ =}.id && stored.{= root.owner =} != {= root_ =}.{= root.owner =});
         if taken_by_another {
             return Err(RepoError::Conflict(vec![{= for t in tables.tables =}{= if not t.parent =}{= for c in t.columns =}{= if c.role == "id" =}"{= c.name =}".to_string(){= end =}{= end =}{= for c in t.columns =}{= if c.role == "owner" =}, "{= c.name =}".to_string(){= end =}{= end =}{= end =}{= end =}]));
         }
         if parts_kept_elsewhere(&kept, {= root_ =}) {
             return Err(RepoError::Conflict(vec!["id".to_string()]));
         }
-        kept.retain(|stored| stored.id() != {= root_ =}.id());
+        kept.retain(|stored| stored.id != {= root_ =}.id);
         kept.push({= root_ =}.clone());
         Ok(())
     }
@@ -124,7 +124,7 @@ impl {= Root =}Repo for Memory{= Root =}Repo {
     async fn delete(&self, owner: &UserId, id: &{= Root =}Id) -> Result<bool, RepoError> {
         let mut kept = self.kept()?;
         let before = kept.len();
-        kept.retain(|stored| !(stored.id() == *id && stored.{= root.owner =}() == *owner));
+        kept.retain(|stored| !(stored.id == *id && stored.{= root.owner =} == *owner));
         Ok(kept.len() < before)
     }
 {= end =}
@@ -136,7 +136,7 @@ impl {= Root =}Repo for Memory{= Root =}Repo {
 fn parts_kept_elsewhere(kept: &[{= Root =}], {= root_ =}: &{= Root =}) -> bool {
     let ids = own_part_ids({= root_ =});
     kept.iter()
-        .filter(|stored| stored.id() != {= root_ =}.id())
+        .filter(|stored| stored.id != {= root_ =}.id)
         .any(|stored| own_part_ids(stored).iter().any(|id| ids.contains(id)))
 }
 

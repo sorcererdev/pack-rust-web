@@ -1,0 +1,43 @@
+# The files spellbook owns. `spellbook sync` (and a save in the editor) writes each again, whole,
+# from its generator's template and these inputs. Commit this file. To take a file back, remove
+# its entry and the file's first line.
+
+["src/features/checklists/adapters/checklist_rows.rs"]
+generator = "persistence"
+inputs    = { root = "checklists::Checklist", tables = "" }
+
+["src/features/checklists/adapters/checklist_rows_test.rs"]
+generator = "persistence"
+inputs    = { root = "checklists::Checklist", tables = "" }
+
+["src/features/exercises/adapters/exercise_rows.rs"]
+generator = "persistence"
+inputs    = { root = "Exercise", tables = "" }
+
+["src/features/exercises/adapters/exercise_rows_test.rs"]
+generator = "persistence"
+inputs    = { root = "Exercise", tables = "" }
+
+["src/features/notes/adapters/note_rows.rs"]
+generator = "persistence"
+inputs    = { root = "notes::Note", tables = "" }
+
+["src/features/notes/adapters/note_rows_test.rs"]
+generator = "persistence"
+inputs    = { root = "notes::Note", tables = "" }
+
+["src/features/tags/adapters/tag_rows.rs"]
+generator = "persistence"
+inputs    = { root = "Tag", tables = "Tag#id=tag_key" }
+
+["src/features/tags/adapters/tag_rows_test.rs"]
+generator = "persistence"
+inputs    = { root = "Tag", tables = "Tag#id=tag_key" }
+
+["src/features/todos/adapters/todo_list_rows.rs"]
+generator = "persistence"
+inputs    = { root = "todos::TodoList", tables = "TodoList.items.estimate=table,TodoList.items#parent=list_id" }
+
+["src/features/todos/adapters/todo_list_rows_test.rs"]
+generator = "persistence"
+inputs    = { root = "todos::TodoList", tables = "TodoList.items.estimate=table,TodoList.items#parent=list_id" }

@@ -42,9 +42,9 @@ async fn update_note_does_what_the_note_does_and_saves_it() {
     let mut expected = stored.clone();
     let outcome = expected.edit(copy.text);
 
-    let answer = repos.edit(person, &stored.id(), input).await;
+    let answer = repos.edit(person, &stored.id, input).await;
 
-    let kept = repos.notes.find(&person, &stored.id()).await.unwrap();
+    let kept = repos.notes.find(&person, &stored.id).await.unwrap();
     match outcome {
         Ok(_) => {
             assert!(answer.is_ok(), "{answer:?}");
@@ -67,7 +67,7 @@ async fn update_note_of_another_person_is_not_found() {
     let person = UserId::new();
     let owner = UserId::new();
     let stored = repos.notes.keep_a_sample(owner);
-    let id = stored.id();
+    let id = stored.id;
     let input = UpdateNoteInput {
         text: crate::shared::sample::Sample::sample(),
     };
@@ -79,7 +79,7 @@ async fn update_note_of_another_person_is_not_found() {
         "{answer:?}"
     );
     assert_eq!(
-        repos.notes.find(&owner, &stored.id()).await.unwrap(),
+        repos.notes.find(&owner, &stored.id).await.unwrap(),
         Some(stored)
     );
 }

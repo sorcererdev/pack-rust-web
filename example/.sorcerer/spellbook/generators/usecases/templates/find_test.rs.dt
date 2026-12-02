@@ -7,7 +7,7 @@ async fn find_{= root_ =}_gives_the_stored_one() {
     let person = UserId::new();
     let stored = repo.keep_a_sample({= if not root.shared =}person{= end =});
 
-    let found = find_{= root_ =}(&repo, &person, &stored.id()).await.unwrap();
+    let found = find_{= root_ =}(&repo, &person, &stored.id).await.unwrap();
 
     assert_eq!(found, stored);
 }
@@ -27,7 +27,7 @@ async fn find_{= root_ =}_of_another_person_is_not_found() {
     let repo = Memory{= Root =}Repo::default();
     let stored = repo.keep_a_sample(UserId::new());
 
-    let found = find_{= root_ =}(&repo, &UserId::new(), &stored.id()).await;
+    let found = find_{= root_ =}(&repo, &UserId::new(), &stored.id).await;
 
     assert!(matches!(found, Err(Find{= Root =}Error::NotFound)), "{found:?}");
 }

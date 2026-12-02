@@ -56,7 +56,7 @@ async fn update_{= root_ =}_does_what_the_{= root_ =}_does_and_saves_it() {
     let input = Update{= Root =}Input {
 {= for q in m.params =}
 {= if q.role == "reference" and not q.target_part and not q.target_shared =}
-        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.optional =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id{= if q.optional =}){= end =},
 {= elif q.role == "reference" and q.target_part =}
         {= q.name =}: {= if q.optional =}Some({= end =}{= q.core =}::new(){= if q.optional =}){= end =},
 {= elif q.role == "reference" =}
@@ -86,9 +86,9 @@ async fn update_{= root_ =}_does_what_the_{= root_ =}_does_and_saves_it() {
 {= end =}
     );
 
-    let answer = repos.{= m.name =}(person, &stored.id(), input).await;
+    let answer = repos.{= m.name =}(person, &stored.id, input).await;
 
-    let kept = repos.{= roots_ =}.find({= if not root.shared =}&person, {= end =}&stored.id()).await.unwrap();
+    let kept = repos.{= roots_ =}.find({= if not root.shared =}&person, {= end =}&stored.id).await.unwrap();
 {= if m.error =}
 {= if m.receiver == "changes" =}
     match outcome {
@@ -128,12 +128,12 @@ async fn update_{= root_ =}_of_{= if root.shared =}a_missing_id{= else =}another
 {= else =}
     let owner = UserId::new();
     let stored = repos.{= roots_ =}.keep_a_sample(owner);
-    let id = stored.id();
+    let id = stored.id;
 {= end =}
     let input = Update{= Root =}Input {
 {= for q in m.params =}
 {= if q.role == "reference" and not q.target_part and not q.target_shared =}
-        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.optional =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id{= if q.optional =}){= end =},
 {= elif q.role == "reference" and q.target_part =}
         {= q.name =}: {= if q.optional =}Some({= end =}{= q.core =}::new(){= if q.optional =}){= end =},
 {= elif q.role == "reference" =}
@@ -150,7 +150,7 @@ async fn update_{= root_ =}_of_{= if root.shared =}a_missing_id{= else =}another
 
     assert!(matches!(answer, Err(Update{= Root =}Error::NotFound)), "{answer:?}");
     assert_eq!(
-        repos.{= roots_ =}.find({= if not root.shared =}&owner, {= end =}&stored.id()).await.unwrap(),
+        repos.{= roots_ =}.find({= if not root.shared =}&owner, {= end =}&stored.id).await.unwrap(),
         Some(stored)
     );
 }
@@ -166,9 +166,9 @@ async fn update_{= root_ =}_refuses_another_persons_{= p.name =}() {
     let input = Update{= Root =}Input {
 {= for q in m.params =}
 {= if q.name == p.name =}
-        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(stranger).id(){= if q.optional =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(stranger).id{= if q.optional =}){= end =},
 {= elif q.role == "reference" and not q.target_part and not q.target_shared =}
-        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.optional =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id{= if q.optional =}){= end =},
 {= elif q.role == "reference" and q.target_part =}
         {= q.name =}: {= if q.optional =}Some({= end =}{= q.core =}::new(){= if q.optional =}){= end =},
 {= elif q.role == "reference" =}
@@ -181,13 +181,13 @@ async fn update_{= root_ =}_refuses_another_persons_{= p.name =}() {
 {= end =}
     };
 
-    let answer = repos.{= m.name =}(person, &stored.id(), input).await;
+    let answer = repos.{= m.name =}(person, &stored.id, input).await;
 
     assert!(
         matches!(answer, Err(Update{= Root =}Error::NotYours { field: "{= p.name =}" })),
         "{answer:?}"
     );
-    assert_eq!(repos.{= roots_ =}.find({= if not root.shared =}&person, {= end =}&stored.id()).await.unwrap(), Some(stored));
+    assert_eq!(repos.{= roots_ =}.find({= if not root.shared =}&person, {= end =}&stored.id).await.unwrap(), Some(stored));
 }
 {= end =}
 {= end =}

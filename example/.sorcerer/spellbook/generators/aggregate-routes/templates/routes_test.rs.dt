@@ -44,9 +44,9 @@ async fn the_list_shows_{= if root.shared =}every_{= root_ =}{= else =}the_perso
     let response = app.get("/{= plural_ =}").await;
 
     assert_eq!(response.status, 200, "{}", response.body);
-    assert!(response.body.contains(&format!("/{= plural_ =}/{}", own.id())), "{}", response.body);
+    assert!(response.body.contains(&format!("/{= plural_ =}/{}", own.id)), "{}", response.body);
 {= if not root.shared =}
-    assert!(!response.body.contains(&theirs.id().to_string()), "{}", response.body);
+    assert!(!response.body.contains(&theirs.id.to_string()), "{}", response.body);
 {= end =}
 }
 
@@ -55,13 +55,13 @@ async fn its_page_shows_it{= if writes != "read-only" =}{= if methods =}_and_its
     let (app, person) = signed_in().await;
     let stored = stored_sample(&app.pool, &person).await.unwrap();
 
-    let response = app.get(&format!("/{= plural_ =}/{}", stored.id())).await;
+    let response = app.get(&format!("/{= plural_ =}/{}", stored.id)).await;
 
     assert_eq!(response.status, 200, "{}", response.body);
 {= if writes != "read-only" =}
 {= for m in methods =}
     assert!(
-        response.body.contains(&format!("action=\"/{= plural_ =}/{}/{= m.name =}\"", stored.id())),
+        response.body.contains(&format!("action=\"/{= plural_ =}/{}/{= m.name =}\"", stored.id)),
         "no {= m.name =} form: {}",
         response.body
     );
@@ -72,12 +72,16 @@ async fn its_page_shows_it{= if writes != "read-only" =}{= if methods =}_and_its
 /// {= if root.shared =}A missing {= root_words =}{= else =}Another person's {= root_words =}, or a missing one,{= end =} is `404` on every route that names one.
 #[tokio::test]
 async fn {= if root.shared =}a_missing_one_is_404{= else =}another_persons_or_a_missing_one_is_404{= end =}() {
+{= if writes != "read-only" and root.edit or writes != "read-only" and methods =}
     let (app, person) = signed_in().await;
+{= else =}
+    let (app, _) = signed_in().await;
+{= end =}
 {= if root.shared =}
     let ids = [{= Root =}Id::new()];
 {= else =}
     let theirs = stored_sample(&app.pool, &a_stranger(&app).await).await.unwrap();
-    let ids = [theirs.id(), {= Root =}Id::new()];
+    let ids = [theirs.id, {= Root =}Id::new()];
 {= end =}
 {= if writes != "read-only" =}
 {= for m in root.methods =}
@@ -88,8 +92,6 @@ async fn {= if root.shared =}a_missing_one_is_404{= else =}another_persons_or_a_
 {= for m in methods =}
     let {= m.name =}_form = a_{= m.name =}_form(&app, &person).await;
 {= end =}
-{= else =}
-    let _ = person;
 {= end =}
 
     for id in ids {
@@ -116,7 +118,7 @@ async fn {= if root.shared =}a_missing_one_is_404{= else =}another_persons_or_a_
 #[tokio::test]
 async fn a_write_from_another_site_is_403() {
     let (app, person) = signed_in().await;
-    let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id());
+    let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id);
 
 {= if root.constructor.name =}
     assert_eq!(testing::from_another_site(&app, "POST", "/{= plural_ =}").await, 403);
@@ -185,7 +187,7 @@ async fn create_with_another_persons_{= p.name =}_is_422() {
     let theirs = crate::features::{= p.target_feature =}::adapters::sqlite_{= p.target|snake =}_repo::stored_sample(&app.pool, &stranger)
         .await
         .unwrap();
-    let form = testing::with_field(a_create_form(&app, &person).await, "{= p.name =}", &theirs.id().to_string());
+    let form = testing::with_field(a_create_form(&app, &person).await, "{= p.name =}", &theirs.id.to_string());
 
     let response = app.post_form("/{= plural_ =}", &form).await;
 
@@ -201,7 +203,7 @@ async fn a_create_form(app: &TestApp, person: &UserId) -> Vec<(&'static str, Str
     vec![
 {= for p in root.constructor.params =}
 {= if p.role == "reference" and not p.target_part =}
-        ("{= p.name =}", crate::features::{= p.target_feature =}::adapters::sqlite_{= p.target|snake =}_repo::stored_sample(&app.pool, person).await.unwrap().id().to_string()),
+        ("{= p.name =}", crate::features::{= p.target_feature =}::adapters::sqlite_{= p.target|snake =}_repo::stored_sample(&app.pool, person).await.unwrap().id.to_string()),
 {= elif p.role == "reference" and p.target_part =}
         ("{= p.name =}", {= p.core =}::new().to_string()),
 {= elif p.role == "owner" and p.name != root.owner =}
@@ -225,17 +227,17 @@ async fn the_edit_page_sends_a_put() {
     let (app, person) = signed_in().await;
     let stored = stored_sample(&app.pool, &person).await.unwrap();
 
-    let response = app.get(&format!("/{= plural_ =}/{}/edit", stored.id())).await;
+    let response = app.get(&format!("/{= plural_ =}/{}/edit", stored.id)).await;
 
     assert_eq!(response.status, 200, "{}", response.body);
-    assert!(response.body.contains(&format!("hx-put=\"/{= plural_ =}/{}\"", stored.id())), "{}", response.body);
+    assert!(response.body.contains(&format!("hx-put=\"/{= plural_ =}/{}\"", stored.id)), "{}", response.body);
 }
 
 #[tokio::test]
 async fn saving_answers_hx_redirect_to_its_page() {
     let (app, person) = signed_in().await;
     let stored = stored_sample(&app.pool, &person).await.unwrap();
-    let here = format!("/{= plural_ =}/{}", stored.id());
+    let here = format!("/{= plural_ =}/{}", stored.id);
     let form = an_update_form(&app, &person).await;
 
     let response = app.htmx_form("PUT", &here, &form).await;
@@ -243,7 +245,7 @@ async fn saving_answers_hx_redirect_to_its_page() {
     assert_eq!(response.status, 200, "{}", response.body);
     assert_eq!(response.header("hx-redirect"), Some(here.as_str()));
     let saved = crate::features::{= root_feature =}::adapters::sqlite_{= root_ =}_repo::Sqlite{= Root =}Repo::new(app.pool.clone())
-        .find({= if not root.shared =}&person, {= end =}&stored.id())
+        .find({= if not root.shared =}&person, {= end =}&stored.id)
         .await
         .unwrap()
         .unwrap();
@@ -276,7 +278,7 @@ async fn update_with_a_bad_{= p.name =}_is_422() {
     let stored = stored_sample(&app.pool, &person).await.unwrap();
     let form = testing::with_field(an_update_form(&app, &person).await, "{= p.name =}", bad);
 
-    let response = app.htmx_form("PUT", &format!("/{= plural_ =}/{}", stored.id()), &form).await;
+    let response = app.htmx_form("PUT", &format!("/{= plural_ =}/{}", stored.id), &form).await;
 
     assert_eq!(response.status, 422, "{}", response.body);
 }
@@ -296,9 +298,9 @@ async fn update_with_another_persons_{= p.name =}_is_422() {
         .await
         .unwrap();
     let stored = stored_sample(&app.pool, &person).await.unwrap();
-    let form = testing::with_field(an_update_form(&app, &person).await, "{= p.name =}", &theirs.id().to_string());
+    let form = testing::with_field(an_update_form(&app, &person).await, "{= p.name =}", &theirs.id.to_string());
 
-    let response = app.htmx_form("PUT", &format!("/{= plural_ =}/{}", stored.id()), &form).await;
+    let response = app.htmx_form("PUT", &format!("/{= plural_ =}/{}", stored.id), &form).await;
 
     assert_eq!(response.status, 422, "{}", response.body);
     assert!(response.body.contains(crate::shared::form::NOT_YOURS), "{}", response.body);
@@ -312,7 +314,7 @@ async fn an_update_form(app: &TestApp, person: &UserId) -> Vec<(&'static str, St
     vec![
 {= for p in m.params =}
 {= if p.role == "reference" and not p.target_part =}
-        ("{= p.name =}", crate::features::{= p.target_feature =}::adapters::sqlite_{= p.target|snake =}_repo::stored_sample(&app.pool, person).await.unwrap().id().to_string()),
+        ("{= p.name =}", crate::features::{= p.target_feature =}::adapters::sqlite_{= p.target|snake =}_repo::stored_sample(&app.pool, person).await.unwrap().id.to_string()),
 {= elif p.role == "reference" and p.target_part =}
         ("{= p.name =}", {= p.core =}::new().to_string()),
 {= elif p.role == "owner" and p.name != root.owner =}
@@ -333,7 +335,7 @@ async fn an_update_form(app: &TestApp, person: &UserId) -> Vec<(&'static str, St
 #[tokio::test]
 async fn deleting_answers_hx_redirect_to_the_list() {
     let (app, person) = signed_in().await;
-    let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id());
+    let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id);
 
     let response = app.htmx_form("DELETE", &here, &[] as &[(&str, &str)]).await;
 
@@ -347,10 +349,10 @@ async fn deleting_answers_hx_redirect_to_the_list() {
 async fn deleting_one_in_use_is_409() {
     let (app, person) = signed_in().await;
     let stored = stored_sample(&app.pool, &person).await.unwrap();
-    crate::features::{= root_feature =}::adapters::sqlite_{= root_ =}_repo::a_row_naming(&app.pool, &stored.id())
+    crate::features::{= root_feature =}::adapters::sqlite_{= root_ =}_repo::a_row_naming(&app.pool, &stored.id)
         .await
         .unwrap();
-    let here = format!("/{= plural_ =}/{}", stored.id());
+    let here = format!("/{= plural_ =}/{}", stored.id);
 
     let response = app.htmx_form("DELETE", &here, &[] as &[(&str, &str)]).await;
 
@@ -365,7 +367,7 @@ async fn deleting_one_in_use_is_409() {
 #[tokio::test]
 async fn {= m.name =}_goes_back_to_the_page_or_shows_its_refusal() {
     let (app, person) = signed_in().await;
-    let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id());
+    let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id);
     let form = a_{= m.name =}_form(&app, &person).await;
 
     let response = app.post_form(&format!("{here}/{= m.name =}"), &form).await;
@@ -387,7 +389,7 @@ async fn {= m.name =}_goes_back_to_the_page_or_shows_its_refusal() {
 async fn {= m.name =}_with_a_bad_{= p.name =}_is_422() {
     let (app, person) = signed_in().await;
     let bad = "{= if p.role == "value" =}{= kinds[p.kind].bad =}{= else =}nonsense{= end =}";
-    let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id());
+    let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id);
     let form = testing::with_field(a_{= m.name =}_form(&app, &person).await, "{= p.name =}", bad);
 
     let response = app.post_form(&format!("{here}/{= m.name =}"), &form).await;
@@ -409,8 +411,8 @@ async fn {= m.name =}_with_another_persons_{= p.name =}_is_422() {
     let theirs = crate::features::{= p.target_feature =}::adapters::sqlite_{= p.target|snake =}_repo::stored_sample(&app.pool, &stranger)
         .await
         .unwrap();
-    let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id());
-    let form = testing::with_field(a_{= m.name =}_form(&app, &person).await, "{= p.name =}", &theirs.id().to_string());
+    let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id);
+    let form = testing::with_field(a_{= m.name =}_form(&app, &person).await, "{= p.name =}", &theirs.id.to_string());
 
     let response = app.post_form(&format!("{here}/{= m.name =}"), &form).await;
 
@@ -426,7 +428,7 @@ async fn a_{= m.name =}_form(app: &TestApp, person: &UserId) -> Vec<(&'static st
     vec![
 {= for p in m.params =}
 {= if p.role == "reference" and not p.target_part =}
-        ("{= p.name =}", crate::features::{= p.target_feature =}::adapters::sqlite_{= p.target|snake =}_repo::stored_sample(&app.pool, person).await.unwrap().id().to_string()),
+        ("{= p.name =}", crate::features::{= p.target_feature =}::adapters::sqlite_{= p.target|snake =}_repo::stored_sample(&app.pool, person).await.unwrap().id.to_string()),
 {= elif p.role == "reference" and p.target_part =}
         ("{= p.name =}", {= p.core =}::new().to_string()),
 {= elif p.role == "owner" and p.name != root.owner =}
@@ -448,7 +450,7 @@ async fn a_{= m.name =}_form(app: &TestApp, person: &UserId) -> Vec<(&'static st
 #[tokio::test]
 async fn it_cannot_be_changed() {
     let (app, person) = signed_in().await;
-    let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id());
+    let here = format!("/{= plural_ =}/{}", stored_sample(&app.pool, &person).await.unwrap().id);
 
     assert_eq!(app.post_form("/{= plural_ =}", &[] as &[(&str, &str)]).await.status, 405);
     assert_eq!(app.htmx_form("DELETE", &here, &[] as &[(&str, &str)]).await.status, 405);

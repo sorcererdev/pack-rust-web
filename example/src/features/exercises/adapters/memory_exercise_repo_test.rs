@@ -19,12 +19,12 @@ async fn a_saved_exercise_reads_back_and_is_replaced_whole() {
     repo.save(&smaller).await.unwrap();
 
     assert_eq!(
-        repo.find(&exercise.id()).await.unwrap(),
+        repo.find(&exercise.id).await.unwrap(),
         Some(smaller.clone())
     );
     assert_eq!(repo.list().await.unwrap(), vec![smaller]);
-    assert!(repo.delete(&exercise.id()).await.unwrap());
-    assert_eq!(repo.find(&exercise.id()).await.unwrap(), None);
+    assert!(repo.delete(&exercise.id).await.unwrap());
+    assert_eq!(repo.find(&exercise.id).await.unwrap(), None);
 }
 
 #[tokio::test]
@@ -33,7 +33,7 @@ async fn a_kept_sample_is_found() {
 
     let kept = repo.keep_a_sample();
 
-    assert_eq!(repo.find(&kept.id()).await.unwrap(), Some(kept));
+    assert_eq!(repo.find(&kept.id).await.unwrap(), Some(kept));
 }
 
 /// SQLite keeps a part's own id once across every exercise; the memory repository does too.

@@ -11,7 +11,7 @@ async fn a_saved_{= root_ =}_reads_back_whole() {
     repo.save(&{= root_ =}).await.unwrap();
 
     assert_eq!(
-        repo.find({= if not root.shared =}&user.id, {= end =}&{= root_ =}.id()).await.unwrap(),
+        repo.find({= if not root.shared =}&user.id, {= end =}&{= root_ =}.id).await.unwrap(),
         Some({= root_ =}.clone())
     );
     assert_eq!(repo.list({= if not root.shared =}&user.id{= end =}).await.unwrap(), vec![{= root_ =}]);
@@ -28,7 +28,7 @@ async fn saving_again_replaces_its_parts() {
     repo.save(&smaller).await.unwrap();
 
     assert_eq!(
-        repo.find({= if not root.shared =}&user.id, {= end =}&{= root_ =}.id()).await.unwrap(),
+        repo.find({= if not root.shared =}&user.id, {= end =}&{= root_ =}.id).await.unwrap(),
         Some(smaller)
     );
 }
@@ -50,7 +50,7 @@ async fn a_save_that_fails_halfway_leaves_the_stored_{= root_ =}_whole() {
 
     assert!(saved.is_err(), "{saved:?}");
     assert_eq!(
-        repo.find({= if not root.shared =}&user.id, {= end =}&{= root_ =}.id()).await.unwrap(),
+        repo.find({= if not root.shared =}&user.id, {= end =}&{= root_ =}.id).await.unwrap(),
         Some({= root_ =})
     );
 }
@@ -77,15 +77,15 @@ async fn another_persons_{= root_ =}_is_out_of_reach() {
 {= end =}
     let taken_over = from_rows(rows).unwrap();
 
-    assert_eq!(repo.find(&stranger.id, &{= root_ =}.id()).await.unwrap(), None);
+    assert_eq!(repo.find(&stranger.id, &{= root_ =}.id).await.unwrap(), None);
     assert_eq!(repo.list(&stranger.id).await.unwrap(), vec![]);
-    assert!(!repo.delete(&stranger.id, &{= root_ =}.id()).await.unwrap());
+    assert!(!repo.delete(&stranger.id, &{= root_ =}.id).await.unwrap());
     assert!(matches!(
         repo.save(&taken_over).await,
         Err(RepoError::Conflict(_))
     ));
     assert_eq!(
-        repo.find(&user.id, &{= root_ =}.id()).await.unwrap(),
+        repo.find(&user.id, &{= root_ =}.id).await.unwrap(),
         Some({= root_ =})
     );
 }
@@ -117,9 +117,9 @@ async fn deleting_a_{= root_ =}_deletes_its_parts() {
     let repo = Sqlite{= Root =}Repo::new(pool.clone());
     let {= root_ =} = stored_sample(&pool, &user.id).await.unwrap();
 
-    assert!(repo.delete({= if not root.shared =}&user.id, {= end =}&{= root_ =}.id()).await.unwrap());
+    assert!(repo.delete({= if not root.shared =}&user.id, {= end =}&{= root_ =}.id).await.unwrap());
 
-    assert_eq!(repo.find({= if not root.shared =}&user.id, {= end =}&{= root_ =}.id()).await.unwrap(), None);
+    assert_eq!(repo.find({= if not root.shared =}&user.id, {= end =}&{= root_ =}.id).await.unwrap(), None);
 {= for t in tables.tables =}
     assert_eq!(rows_in(&pool, "{= t.name =}").await, 0, "{= t.name =}");
 {= end =}

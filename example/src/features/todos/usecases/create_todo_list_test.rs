@@ -31,7 +31,7 @@ async fn create_todo_list_saves_it_for_its_owner() {
     let id = repos.create(person, input).await.unwrap();
 
     let stored = repos.todo_lists.find(&person, &id).await.unwrap();
-    assert_eq!(stored.map(|todo_list| todo_list.owner()), Some(person));
+    assert_eq!(stored.map(|todo_list| todo_list.owner), Some(person));
     assert_eq!(
         repos.todo_lists.find(&UserId::new(), &id).await.unwrap(),
         None

@@ -2,7 +2,7 @@
 {% import "shared/components/aggregate_fields.html" as field %}
 
 {% macro clear() %}
-<form method="post" action="/notes/{{ note.id() }}/clear">
+<form method="post" action="/notes/{{ note.id }}/clear">
 <al-stack gap="sm">
   {% let errors = self.errors_for("clear") %}
   {% let refused = self.refusal_for("clear") %}
@@ -15,7 +15,7 @@
 {% endmacro %}
 
 {% macro tidy() %}
-<form method="post" action="/notes/{{ note.id() }}/tidy">
+<form method="post" action="/notes/{{ note.id }}/tidy">
 <al-stack gap="sm">
   {% let errors = self.errors_for("tidy") %}
   {% let refused = self.refusal_for("tidy") %}
@@ -30,7 +30,7 @@
 {% endmacro %}
 
 {% macro relink() %}
-<form method="post" action="/notes/{{ note.id() }}/relink">
+<form method="post" action="/notes/{{ note.id }}/relink">
 <al-stack gap="sm">
   {% let errors = self.errors_for("relink") %}
   {% let refused = self.refusal_for("relink") %}

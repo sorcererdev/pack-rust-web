@@ -35,12 +35,12 @@ async fn a_saved_{= root_ =}_reads_back_and_is_replaced_whole() {
     repo.save(&smaller).await.unwrap();
 
     assert_eq!(
-        repo.find({= if not root.shared =}&owner, {= end =}&{= root_ =}.id()).await.unwrap(),
+        repo.find({= if not root.shared =}&owner, {= end =}&{= root_ =}.id).await.unwrap(),
         Some(smaller.clone())
     );
     assert_eq!(repo.list({= if not root.shared =}&owner{= end =}).await.unwrap(), vec![smaller]);
-    assert!(repo.delete({= if not root.shared =}&owner, {= end =}&{= root_ =}.id()).await.unwrap());
-    assert_eq!(repo.find({= if not root.shared =}&owner, {= end =}&{= root_ =}.id()).await.unwrap(), None);
+    assert!(repo.delete({= if not root.shared =}&owner, {= end =}&{= root_ =}.id).await.unwrap());
+    assert_eq!(repo.find({= if not root.shared =}&owner, {= end =}&{= root_ =}.id).await.unwrap(), None);
 }
 
 #[tokio::test]
@@ -53,7 +53,7 @@ async fn a_kept_sample_is_found() {
     let kept = repo.keep_a_sample({= if not root.shared =}owner{= end =});
 
     assert_eq!(
-        repo.find({= if not root.shared =}&owner, {= end =}&kept.id()).await.unwrap(),
+        repo.find({= if not root.shared =}&owner, {= end =}&kept.id).await.unwrap(),
         Some(kept)
     );
 }
@@ -98,13 +98,13 @@ async fn another_persons_{= root_ =}_is_out_of_reach() {
 
     repo.save(&{= root_ =}).await.unwrap();
 
-    assert_eq!(repo.find(&stranger, &{= root_ =}.id()).await.unwrap(), None);
+    assert_eq!(repo.find(&stranger, &{= root_ =}.id).await.unwrap(), None);
     assert_eq!(repo.list(&stranger).await.unwrap(), vec![]);
-    assert!(!repo.delete(&stranger, &{= root_ =}.id()).await.unwrap());
+    assert!(!repo.delete(&stranger, &{= root_ =}.id).await.unwrap());
     assert!(matches!(
         repo.save(&taken_over).await,
         Err(RepoError::Conflict(_))
     ));
-    assert_eq!(repo.find(&owner, &{= root_ =}.id()).await.unwrap(), Some({= root_ =}));
+    assert_eq!(repo.find(&owner, &{= root_ =}.id).await.unwrap(), Some({= root_ =}));
 }
 {= end =}

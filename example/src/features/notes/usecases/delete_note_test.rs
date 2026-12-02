@@ -7,9 +7,9 @@ async fn delete_note_removes_it() {
     let person = UserId::new();
     let stored = repo.keep_a_sample(person);
 
-    delete_note(&repo, &person, &stored.id()).await.unwrap();
+    delete_note(&repo, &person, &stored.id).await.unwrap();
 
-    assert_eq!(repo.find(&person, &stored.id()).await.unwrap(), None);
+    assert_eq!(repo.find(&person, &stored.id).await.unwrap(), None);
 }
 
 #[tokio::test]
@@ -31,11 +31,11 @@ async fn delete_note_of_another_person_is_not_found() {
     let owner = UserId::new();
     let stored = repo.keep_a_sample(owner);
 
-    let deleted = delete_note(&repo, &UserId::new(), &stored.id()).await;
+    let deleted = delete_note(&repo, &UserId::new(), &stored.id).await;
 
     assert!(
         matches!(deleted, Err(DeleteNoteError::NotFound)),
         "{deleted:?}"
     );
-    assert_eq!(repo.find(&owner, &stored.id()).await.unwrap(), Some(stored));
+    assert_eq!(repo.find(&owner, &stored.id).await.unwrap(), Some(stored));
 }

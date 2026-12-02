@@ -25,13 +25,13 @@ async fn create_note_saves_it_for_its_owner() {
     let person = UserId::new();
     let input = CreateNoteInput {
         text: crate::shared::sample::Sample::sample(),
-        list: repos.list.keep_a_sample(person).id(),
+        list: repos.list.keep_a_sample(person).id,
     };
 
     let id = repos.create(person, input).await.unwrap();
 
     let stored = repos.notes.find(&person, &id).await.unwrap();
-    assert_eq!(stored.map(|note| note.owner()), Some(person));
+    assert_eq!(stored.map(|note| note.owner), Some(person));
     assert_eq!(repos.notes.find(&UserId::new(), &id).await.unwrap(), None);
 }
 
@@ -42,7 +42,7 @@ async fn create_note_refuses_another_persons_list() {
     let (person, stranger) = (UserId::new(), UserId::new());
     let input = CreateNoteInput {
         text: crate::shared::sample::Sample::sample(),
-        list: repos.list.keep_a_sample(stranger).id(),
+        list: repos.list.keep_a_sample(stranger).id,
     };
 
     let created = repos.create(person, input).await;

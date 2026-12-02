@@ -1,5 +1,6 @@
 //! Milestone: one of a person's milestones.
 
+use time::Date;
 use time::OffsetDateTime;
 
 use crate::features::accounts::domain::user::UserId;
@@ -25,7 +26,7 @@ pub struct Milestone {
     pub user_id: UserId,
     pub project_id: ProjectId,
     pub title: String,
-    pub due_on: Option<time::Date>,
+    pub due_on: Option<Date>,
     pub created_at: OffsetDateTime,
     pub updated_at: OffsetDateTime,
 }
@@ -36,7 +37,7 @@ pub struct Milestone {
 pub struct MilestoneInput {
     pub project_id: ProjectId,
     pub title: String,
-    pub due_on: Option<time::Date>,
+    pub due_on: Option<Date>,
 }
 
 impl Milestone {

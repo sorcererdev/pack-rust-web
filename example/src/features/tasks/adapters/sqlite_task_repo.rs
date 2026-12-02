@@ -3,6 +3,7 @@
 
 use async_trait::async_trait;
 use sqlx::{AssertSqlSafe, SqlitePool};
+use time::Date;
 use time::OffsetDateTime;
 
 use crate::features::accounts::domain::user::UserId;
@@ -45,7 +46,7 @@ struct StoredTask {
     user_id: UserId,
     project_id: ProjectId,
     title: String,
-    due_on: time::Date,
+    due_on: Date,
     hours: f64,
     created_at: OffsetDateTime,
     updated_at: OffsetDateTime,

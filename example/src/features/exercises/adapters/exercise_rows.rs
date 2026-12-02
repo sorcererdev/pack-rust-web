@@ -1,7 +1,8 @@
+// spellbook:owned by persistence. Edits are lost: spellbook sync writes this file again (template .sorcerer/spellbook/generators/persistence/templates/rows.rs.dt, inputs in .sorcerer/spellbook/owned.toml).
 //! The rows of one exercise: a struct per table, a field per column as the migration made
-//! them, and the three functions that turn a `Exercise` into rows and back. `to_rows`, `from_rows`
-//! and `full_sample` are written by hand or by a model; the guide beside the generator,
-//! .sorcerer/spellbook/generators/persistence/guidance/mapping.md, says how.
+//! them, and the functions that turn a `Exercise` into rows and back. Every function here is
+//! written from the model and the approved tables: one per table and one per value kept inside a
+//! row, each calling the functions of what it holds.
 
 use crate::features::exercises::domain::exercise::*;
 use crate::shared::repo::RepoError;
@@ -29,20 +30,35 @@ pub struct ExerciseRows {
 /// list in its order. A part's row carries its parent's key and, in a list, its place from 0
 /// (`position_of`).
 pub fn to_rows(exercise: &Exercise) -> ExerciseRows {
+    let key = exercise.id;
     ExerciseRows {
-        exercises: ExerciseRow {
-            id: exercise.id(),
-            name: exercise.name().to_owned(),
-        },
+        exercises: exercises_row(exercise, key),
     }
 }
 
-/// The exercise the rows hold, built back with `from_parts`. A stored value that does not
-/// read as its field's type, a part whose parent row is missing, or a list whose positions are not
-/// 0, 1, 2, … is `RepoError::Corrupt`, naming the table and the row.
+/// The row of `exercises` that holds one Exercise: each column from its field, and
+/// a value kept inside the row from its parts.
+fn exercises_row(value: &Exercise, key: ExerciseId) -> ExerciseRow {
+    ExerciseRow {
+        id: key,
+        name: value.name.to_owned(),
+    }
+}
+
+/// The exercise the rows hold, built back with struct literals. A part whose parent row is
+/// missing, a list whose positions are not 0, 1, 2, …, a value kept in a table of its own with no
+/// row or two, or a stored value that does not read as its field's type is `RepoError::Corrupt`,
+/// naming the table and the row.
 pub fn from_rows(rows: ExerciseRows) -> Result<Exercise, RepoError> {
-    let row = rows.exercises;
-    Ok(Exercise::from_parts(row.id, row.name))
+    exercises_value(&rows.exercises)
+}
+
+/// The Exercise one row of `exercises` holds.
+fn exercises_value(row: &ExerciseRow) -> Result<Exercise, RepoError> {
+    Ok(Exercise {
+        id: row.id.to_owned(),
+        name: row.name.to_owned(),
+    })
 }
 
 /// A list index as the position column keeps it, for `to_rows` and for the order `from_rows`
@@ -53,12 +69,30 @@ pub fn position_of(index: usize) -> i64 {
     i64::try_from(index).unwrap_or(i64::MAX)
 }
 
-/// One exercise that uses every part of the model, for the tests: two items or more in each
-/// list, parts at every level, each optional value set in one place and empty in another.
+/// One exercise that uses every part of the model, for the tests: three items in each
+/// list and parts at every level. Down a list, the first item sets every optional value; the
+/// second keeps its optional parts but leaves their optional fields empty; the third leaves its
+/// optional parts empty. An enum takes its variants in turn down a list.
 /// Exercise is shared, so it has no owner; each reference is an id the caller has stored.
 #[cfg(test)]
 pub fn full_sample() -> Exercise {
-    Exercise::from_parts(ExerciseId::new(), crate::shared::test::sample_text())
+    Sample {}.exercises()
+}
+
+/// What `full_sample` builds from: the ids it was given.
+#[cfg(test)]
+#[derive(Clone, Copy)]
+struct Sample {}
+
+#[cfg(test)]
+impl Sample {
+    /// A sample Exercise for `exercises`.
+    fn exercises(self) -> Exercise {
+        Exercise {
+            id: ExerciseId::new(),
+            name: crate::shared::test::sample_text(),
+        }
+    }
 }
 
 /// The same exercise with the last item of each of the root's lists taken off, and every

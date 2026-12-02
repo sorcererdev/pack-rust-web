@@ -31,7 +31,7 @@
         "target_feature": "",
         "target_part": false,
         "target_shared": false,
-        "type": "crate::features::accounts::domain::user::UserId"
+        "type": "UserId"
       },
       {
         "address": "TodoList.new(due_on)",
@@ -45,7 +45,7 @@
         "target_feature": "",
         "target_part": false,
         "target_shared": false,
-        "type": "Option<time::Date>"
+        "type": "Option<Date>"
       }
     ],
     "returns": "TodoList"
@@ -98,7 +98,7 @@
       "target_feature": "",
       "target_part": false,
       "target_shared": false,
-      "type": "crate::features::accounts::domain::user::UserId",
+      "type": "UserId",
       "written": false
     },
     {
@@ -114,7 +114,7 @@
       "target_feature": "",
       "target_part": false,
       "target_shared": false,
-      "type": "Option<time::Date>",
+      "type": "Option<Date>",
       "written": false
     }
   ],
@@ -153,7 +153,7 @@
           "target_feature": "",
           "target_part": false,
           "target_shared": false,
-          "type": "Option<time::Date>"
+          "type": "Option<Date>"
         }
       ],
       "receiver": "changes",
@@ -215,7 +215,7 @@
           "target_feature": "",
           "target_part": false,
           "target_shared": false,
-          "type": "crate::features::accounts::domain::user::UserId",
+          "type": "UserId",
           "written": false
         },
         {
@@ -231,7 +231,7 @@
           "target_feature": "",
           "target_part": false,
           "target_shared": false,
-          "type": "Option<time::Date>",
+          "type": "Option<Date>",
           "written": false
         }
       ],
@@ -273,11 +273,19 @@
           "target_feature": "",
           "target_part": false,
           "target_shared": false,
-          "type": "Option<time::Date>",
+          "type": "Option<Date>",
           "written": false
         }
       ],
       "variants": []
+    }
+  ],
+  "used_kinds": [
+    {
+      "kind": "text"
+    },
+    {
+      "kind": "date"
     }
   ],
   "values": [
@@ -310,7 +318,7 @@
       "target_feature": "",
       "target_part": false,
       "target_shared": false,
-      "type": "Option<time::Date>",
+      "type": "Option<Date>",
       "written": false
     }
   ]

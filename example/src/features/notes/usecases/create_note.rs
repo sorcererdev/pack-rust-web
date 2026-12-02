@@ -38,7 +38,7 @@ pub async fn create_note(
     }
     let note = Note::new(*user, text, list);
     note_repo.save(&note).await?;
-    Ok(note.id())
+    Ok(note.id)
 }
 
 #[cfg(test)]

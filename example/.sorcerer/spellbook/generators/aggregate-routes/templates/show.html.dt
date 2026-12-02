@@ -8,7 +8,7 @@
   <h1 slot="header">{= Root_words =}</h1>
 {= if writes != "read-only" =}
 {= if root.edit =}
-  <al-button variant="outline" slot="action"><a href="/{= plural_ =}/{{ {= root_ =}.id() }}/edit">Edit</a></al-button>
+  <al-button variant="outline" slot="action"><a href="/{= plural_ =}/{{ {= root_ =}.id }}/edit">Edit</a></al-button>
 {= end =}
   {% let refused = self.refusal_for("delete") %}
   {% if !refused.is_empty() %}
@@ -18,26 +18,28 @@
   <dl>
 {= for f in root.values =}
     <dt>{= f.name|sentence =}</dt>
-    <dd>{= if f.optional =}{% if let Some(value) = {= root_ =}.{= f.name =}() %}{{ value }}{% endif %}{= elif f.many =}{% for value in {= root_ =}.{= f.name =}() %}{{ value }} {% endfor %}{= else =}{{ {= root_ =}.{= f.name =}() }}{= end =}</dd>
+    <dd>{= if f.optional =}{% if let Some(value) = {= root_ =}.{= f.name =} %}{{ value }}{% endif %}{= elif f.many =}{% for value in {= root_ =}.{= f.name =} %}{{ value }} {% endfor %}{= else =}{{ {= root_ =}.{= f.name =} }}{= end =}</dd>
 {= end =}
 {= for f in root.references =}
     <dt>{= f.name|sentence =}</dt>
-    <dd>{= if f.optional =}{% if let Some(value) = {= root_ =}.{= f.name =}() %}{{ value }}{% endif %}{= elif f.many =}{% for value in {= root_ =}.{= f.name =}() %}{{ value }} {% endfor %}{= else =}{{ {= root_ =}.{= f.name =}() }}{= end =}</dd>
+    <dd>{= if f.optional =}{% if let Some(value) = {= root_ =}.{= f.name =} %}{{ value }}{% endif %}{= elif f.many =}{% for value in {= root_ =}.{= f.name =} %}{{ value }} {% endfor %}{= else =}{{ {= root_ =}.{= f.name =} }}{= end =}</dd>
 {= end =}
     <!-- details end -->
   </dl>
-{= if root.owns =}
-  {= ? layout: block | the parts of the {= root_words =} nested under their parent in the order the model holds them, each method form called beside what it acts on with the id of the part it acts on =}
-{= else =}
+{= if not root.owns =}
 {= if writes != "read-only" =}
 {= for m in methods =}
   {% call forms::{= m.name =}() %}{% endcall %}
 {= end =}
 {= end =}
+{= elif writes == "read-only" or not methods =}
+  {% call show_{= root_ =}({= root_ =}) %}{% endcall %}
+{= else =}
+  {= ? layout: block | the parts of the {= root_words =} nested under their parent in the order the model holds them, each method form called beside what it acts on with the id of the part it acts on =}
 {= end =}
   <al-stack direction="row" gap="sm">
 {= if writes != "read-only" =}
-    <form hx-delete="/{= plural_ =}/{{ {= root_ =}.id() }}" hx-confirm="Delete this {= root_words =}?" hx-target="main" hx-select="main" hx-swap="outerHTML">
+    <form hx-delete="/{= plural_ =}/{{ {= root_ =}.id }}" hx-confirm="Delete this {= root_words =}?" hx-target="main" hx-select="main" hx-swap="outerHTML">
       <al-button variant="destructive"><button type="submit">Delete</button></al-button>
     </form>
 {= end =}
@@ -45,3 +47,44 @@
   </al-stack>
 </al-card>
 {% endblock %}
+{= if root.owns =}
+{= if writes == "read-only" or not methods =}
+{# The parts of a {= root_words =}, one macro per type it holds, each calling the macros of what that type holds: a value as it reads, a list as a list (saying so when it is empty), and a part of its own in a card. The page is yours from here: restyle it freely (the guide is beside the generator). #}
+{= for t in root.types =}
+
+{% macro show_{= t.name|snake =}({= t.name|snake =}) %}
+{= if t.form == "enum" =}
+{% match {= t.name|snake =} %}{= for v in t.variants =}{% when {= t.name =}::{= v.name =}{= if v.with_data =} { .. }{= end =} %}{= v.name|sentence =}{= end =}{% endmatch %}
+{= else =}
+<dl>
+{= for f in t.fields =}
+{= if f.role == "owned" or t.parent and f.role == "value" or t.parent and f.role == "reference" =}
+  <dt>{= f.name|sentence =}</dt>
+{= if f.role != "owned" =}
+  <dd>{= if f.optional =}{% if let Some(value) = {= t.name|snake =}.{= f.name =} %}{{ value }}{% endif %}{= elif f.many =}{% for value in {= t.name|snake =}.{= f.name =} %}{{ value }} {% endfor %}{= else =}{{ {= t.name|snake =}.{= f.name =} }}{= end =}</dd>
+{= elif root.types[f.core].form == "enum" =}
+  <dd>{= if f.optional =}{% if let Some({= f.core|snake =}) = {= t.name|snake =}.{= f.name =} %}{% call show_{= f.core|snake =}({= f.core|snake =}) %}{% endcall %}{% endif %}{= elif f.many =}{% for {= f.core|snake =} in {= t.name|snake =}.{= f.name =} %}{% call show_{= f.core|snake =}({= f.core|snake =}) %}{% endcall %} {% endfor %}{= else =}{% call show_{= f.core|snake =}({= t.name|snake =}.{= f.name =}) %}{% endcall %}{= end =}</dd>
+{= elif f.many =}
+  <dd>
+    {% if {= t.name|snake =}.{= f.name =}.is_empty() %}
+    <p>No {= f.name|words =} yet.</p>
+    {% endif %}
+    <al-stack gap="sm">
+      {% for {= f.core|snake =} in {= t.name|snake =}.{= f.name =} %}
+      <al-card>{% call show_{= f.core|snake =}({= f.core|snake =}) %}{% endcall %}</al-card>
+      {% endfor %}
+    </al-stack>
+  </dd>
+{= elif f.optional =}
+  <dd>{% if let Some({= f.core|snake =}) = {= t.name|snake =}.{= f.name =} %}<al-card>{% call show_{= f.core|snake =}({= f.core|snake =}) %}{% endcall %}</al-card>{% endif %}</dd>
+{= else =}
+  <dd><al-card>{% call show_{= f.core|snake =}({= t.name|snake =}.{= f.name =}) %}{% endcall %}</al-card></dd>
+{= end =}
+{= end =}
+{= end =}
+</dl>
+{= end =}
+{% endmacro %}
+{= end =}
+{= end =}
+{= end =}

@@ -2,6 +2,62 @@
 
 ## Unreleased
 
+- **A detail page with no form to place is written whole.** When `aggregate-routes` has no method
+  form to put among the parts (a read-only root, or no method ticked), `<root>_show.html` has no
+  `layout` hole: its parts are written as a plain default, one askama macro per type the root
+  holds, each calling the macros of what it holds (values in a `<dl>`, a list as an `<al-stack>` of
+  cards that says when it is empty, an optional part when it is there, an enum as its variant's
+  name). The page is written once and is the person's from then on. With method forms the hole
+  stays: a form goes beside the part its method acts on, and the template cannot yet tell which
+  part that is (it would need, on each method, the part it acts on and whether it takes a place in
+  a list). `layout.md` covers both. A new shared fixture, `scripts/fixtures/checklist.rs`, is
+  stored with read-only pages, and `scripts/regenerate.sh` checks its page has no hole and calls a
+  macro per type. The route tests of a root with no edit and no method no longer leave `person`
+  unused.
+
+- **The rows file is written, and spellbook owns it.** `persistence` writes `to_rows`, `from_rows`
+  and `full_sample` from the model and the approved tables (one function per table and one per
+  value kept inside a row): values kept inline (an optional one is `None` when all its columns are
+  empty), enums with data, plain enums by variant name, narrowing casts (`u32` kept as `i64`),
+  lists of plain values, values in tables of their own and references. `rows.rs` and
+  `rows_test.rs` are owned files (`owned = true`): the first line says so,
+  `.sorcerer/spellbook/owned.toml` lists them, and `spellbook sync` writes them again from the
+  record's approved tables. The three holes, their note and `guidance/mapping.md` are gone, as are
+  `id_type!` (reference ids are imported once each) and the persistence parts of
+  `hand_written.patch`. The rows tests also refuse a second row of a single value, an unknown
+  variant name and a number out of range. The TodoList fixture gains a value kept inline
+  (`Item.window`, optional) and one in each step (`Step.effort`). `scripts/regenerate.sh` checks no
+  rows hole, the owned line and entry, formatter peace (`cargo fmt` then `sync --check`), a hand
+  edit written again, and a rows file that waits while the record is stale. Needs spellbook 0.12
+  with the rows data (sorcerer #31, #32).
+  Review fixes: an optional inline value reads its absence from the columns of the values inside
+  it too (`Option<Hold { reason: Blocker }>`, `Some(Window { note: None, span })` now come back);
+  the sample's second item keeps optional parts with empty optional fields, and a rows test
+  round-trips the root sampled at each place; one type in two tables gets two row structs
+  (`LoadKeptLoadsRow`); Corrupt messages name the row; `tables.toml` no longer accepts `u64`,
+  `usize` or `f32` for a kind. The fixture's `Window` holds a `Span` and an optional note, and a
+  step may have a `Hold`.
+  An optional value kept inline has a presence column (`model.toml`: `present =
+  "{= field =}_present"`, `kinds = { …, presence = "bool" }`, spellbook #32): `to_rows` writes
+  `true`, `from_rows` reads absence from it alone, so a value whose every field is empty comes
+  back (the fixture's `Step.remark: Option<Remark>`). An existing project's migration lacks the
+  column: add it (`<field>_present INTEGER NOT NULL DEFAULT 1` where the value is there).
+
+- **Short kinds and one import each.** `tables.toml`'s `rust` column is short (`Date`,
+  `OffsetDateTime`, `UserId`) and a new `import` column holds the `use` line; `model.toml` names it
+  (`kinds = { …, import = "import" }`). `aggregate-root`, `model` (for a date field), `add-field`
+  (adds `use time::Date;` once) and the rows file write the imports of the kinds they use, the
+  rows file's in rustfmt's order (`tables.used_kinds`). Needs spellbook 0.12.
+
+- **Public fields** (`model.toml`: `fields = "public"`, `rebuild` removed). Every generator reads
+  fields (`stored.id`, `workout.entries`) and builds with struct literals: `aggregate-root` writes
+  `pub` fields with no getters and no `from_parts` (`new` builds a literal), and `persistence`,
+  `usecases`, `aggregate-routes`, their tests, pages and guides (`mapping.md`, `refusals.md`,
+  `layout.md`) follow. The fixtures and `hand_written.patch` are rewritten the same way.
+  `scripts/regenerate.sh` checks a private field is a model problem. `crud`'s model keeps its
+  private `from_parts` helper (its `// fields` marker is add-field's insert point). Needs
+  spellbook 0.12. An existing project writes its fields `pub` before running a generator again.
+
 - **The `aggregate` generator is now `aggregate-root`** (name "Aggregate root"; its description says
   it is optional). The `aggregate` sequence keeps its name; its step 1, Domain model, has no
   generator any more: it is done by hand (`id = "domain-model"`) and the sequence names

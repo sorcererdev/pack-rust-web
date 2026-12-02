@@ -1,5 +1,6 @@
 //! Task: one of a person's tasks.
 
+use time::Date;
 use time::OffsetDateTime;
 
 use crate::features::accounts::domain::user::UserId;
@@ -25,7 +26,7 @@ pub struct Task {
     pub user_id: UserId,
     pub project_id: ProjectId,
     pub title: String,
-    pub due_on: time::Date,
+    pub due_on: Date,
     pub hours: f64,
     pub created_at: OffsetDateTime,
     pub updated_at: OffsetDateTime,
@@ -39,7 +40,7 @@ pub struct Task {
 pub struct TaskInput {
     pub project_id: ProjectId,
     pub title: String,
-    pub due_on: time::Date,
+    pub due_on: Date,
     pub hours: f64,
     pub notes: Option<String>,
     pub done: bool,

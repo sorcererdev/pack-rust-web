@@ -40,7 +40,7 @@ async fn the_list_shows_every_tag() {
 
     assert_eq!(response.status, 200, "{}", response.body);
     assert!(
-        response.body.contains(&format!("/tags/{}", own.id())),
+        response.body.contains(&format!("/tags/{}", own.id)),
         "{}",
         response.body
     );
@@ -51,7 +51,7 @@ async fn its_page_shows_it() {
     let (app, person) = signed_in().await;
     let stored = stored_sample(&app.pool, &person).await.unwrap();
 
-    let response = app.get(&format!("/tags/{}", stored.id())).await;
+    let response = app.get(&format!("/tags/{}", stored.id)).await;
 
     assert_eq!(response.status, 200, "{}", response.body);
 }
@@ -59,9 +59,8 @@ async fn its_page_shows_it() {
 /// A missing tag is `404` on every route that names one.
 #[tokio::test]
 async fn a_missing_one_is_404() {
-    let (app, person) = signed_in().await;
+    let (app, _) = signed_in().await;
     let ids = [TagId::new()];
-    let _ = person;
 
     for id in ids {
         let here = format!("/tags/{id}");
@@ -75,7 +74,7 @@ async fn it_cannot_be_changed() {
     let (app, person) = signed_in().await;
     let here = format!(
         "/tags/{}",
-        stored_sample(&app.pool, &person).await.unwrap().id()
+        stored_sample(&app.pool, &person).await.unwrap().id
     );
 
     assert_eq!(

@@ -149,7 +149,7 @@ pub async fn unsaved_sample(
         *owner,
         crate::features::todos::adapters::sqlite_todo_list_repo::stored_sample(pool, owner)
             .await?
-            .id(),
+            .id,
     ))
 }
 

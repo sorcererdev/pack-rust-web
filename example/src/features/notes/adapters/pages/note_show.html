@@ -4,23 +4,23 @@
 {% block content %}
 <al-card>
   <h1 slot="header">Note</h1>
-  <al-button variant="outline" slot="action"><a href="/notes/{{ note.id() }}/edit">Edit</a></al-button>
+  <al-button variant="outline" slot="action"><a href="/notes/{{ note.id }}/edit">Edit</a></al-button>
   {% let refused = self.refusal_for("delete") %}
   {% if !refused.is_empty() %}
   <al-alert variant="destructive" role="alert">{{ refused }}</al-alert>
   {% endif %}
   <dl>
     <dt>Text</dt>
-    <dd>{{ note.text() }}</dd>
+    <dd>{{ note.text }}</dd>
     <dt>List</dt>
-    <dd>{{ note.list() }}</dd>
+    <dd>{{ note.list }}</dd>
     <!-- details end -->
   </dl>
   {% call forms::clear() %}{% endcall %}
   {% call forms::tidy() %}{% endcall %}
   {% call forms::relink() %}{% endcall %}
   <al-stack direction="row" gap="sm">
-    <form hx-delete="/notes/{{ note.id() }}" hx-confirm="Delete this note?" hx-target="main" hx-select="main" hx-swap="outerHTML">
+    <form hx-delete="/notes/{{ note.id }}" hx-confirm="Delete this note?" hx-target="main" hx-select="main" hx-swap="outerHTML">
       <al-button variant="destructive"><button type="submit">Delete</button></al-button>
     </form>
     <a href="/notes">All notes</a>

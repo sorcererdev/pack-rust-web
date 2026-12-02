@@ -7,9 +7,9 @@ async fn delete_exercise_removes_it() {
     let person = UserId::new();
     let stored = repo.keep_a_sample();
 
-    delete_exercise(&repo, &person, &stored.id()).await.unwrap();
+    delete_exercise(&repo, &person, &stored.id).await.unwrap();
 
-    assert_eq!(repo.find(&stored.id()).await.unwrap(), None);
+    assert_eq!(repo.find(&stored.id).await.unwrap(), None);
 }
 
 #[tokio::test]

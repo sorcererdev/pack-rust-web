@@ -2,6 +2,7 @@
 
 use crate::features::accounts::domain::user::UserId;
 use crate::features::tags::domain::tag::TagId;
+use time::Date;
 
 crate::id_newtype!(TodoListId);
 crate::id_newtype!(ItemId);
@@ -9,34 +10,36 @@ crate::id_newtype!(ItemId);
 /// A person's list of things to do. It owns its items and points at a tag by id.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TodoList {
-    id: TodoListId,
-    owner: UserId,
-    title: String,
-    due_on: Option<time::Date>,
-    tag: TagId,
-    items: Vec<Item>,
+    pub id: TodoListId,
+    pub owner: UserId,
+    pub title: String,
+    pub due_on: Option<time::Date>,
+    pub tag: TagId,
+    pub items: Vec<Item>,
 }
 
 /// One thing to do on a list, with an id of its own so a person can tick it off by id. It may
-/// have an estimate, a blocker, labels (plain text) and steps, which have no id of their own.
+/// have an estimate, a blocker, a window of days, labels (plain text) and steps, which have no id
+/// of their own.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Item {
-    id: ItemId,
-    text: String,
-    done: bool,
-    estimate: Option<Estimate>,
-    blocker: Option<Blocker>,
-    labels: Vec<String>,
-    steps: Vec<Step>,
+    pub id: ItemId,
+    pub text: String,
+    pub done: bool,
+    pub estimate: Option<Estimate>,
+    pub blocker: Option<Blocker>,
+    pub window: Option<Window>,
+    pub labels: Vec<String>,
+    pub steps: Vec<Step>,
 }
 
 /// How long an item should take, and the kind of work it was measured against (a tag): a value,
 /// with no id, kept inside its item.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Estimate {
-    amount: u32,
-    unit: TimeUnit,
-    category: TagId,
+    pub amount: u32,
+    pub unit: TimeUnit,
+    pub category: TagId,
 }
 
 /// What an estimate counts.
@@ -50,61 +53,67 @@ pub enum TimeUnit {
 /// data, kept in its item's row.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Blocker {
-    Until { day: time::Date },
+    Until { day: Date },
     WaitingOn { tag: TagId },
 }
 
-/// One step of an item, in order. It has no id: it is known by its place in the item.
+/// When an item may be done, with a note that may be left empty: a value kept in its item's row,
+/// holding another (its span). A window with no note still reads back as a window.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Window {
+    pub note: Option<String>,
+    pub span: Span,
+}
+
+/// The days of a window: from a day, and until another when it has an end.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Span {
+    pub from: time::Date,
+    pub until: Option<time::Date>,
+}
+
+/// One step of an item, in order. It has no id: it is known by its place in the item. It may be
+/// held back, and carry a remark.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Step {
-    text: String,
+    pub text: String,
+    pub effort: Effort,
+    pub hold: Option<Hold>,
+    pub remark: Option<Remark>,
+}
+
+/// A remark on a step, every part of which may be left empty: kept in its step's row, where a
+/// column says whether there is one, so an empty remark still reads back as a remark.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Remark {
+    pub text: Option<String>,
+    pub on: Option<time::Date>,
+}
+
+/// Why a step is held back: a value kept in its step's row with no column of its own, only those
+/// of the blocker it holds.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Hold {
+    pub reason: Blocker,
+}
+
+/// How much work a step is: a value kept in its step's row.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Effort {
+    pub amount: u32,
+    pub unit: TimeUnit,
 }
 
 impl TodoList {
-    pub fn id(&self) -> TodoListId {
-        self.id
-    }
-
-    pub fn owner(&self) -> UserId {
-        self.owner
-    }
-
-    pub fn title(&self) -> &str {
-        &self.title
-    }
-
-    pub fn due_on(&self) -> Option<time::Date> {
-        self.due_on
-    }
-
-    pub fn tag(&self) -> TagId {
-        self.tag
-    }
-
-    pub fn items(&self) -> &[Item] {
-        &self.items
-    }
-
     /// A new, empty list with an id of its own.
     pub fn new(owner: UserId, title: String, due_on: Option<time::Date>, tag: TagId) -> TodoList {
-        TodoList::from_parts(TodoListId::new(), owner, title, due_on, tag, Vec::new())
-    }
-
-    pub(crate) fn from_parts(
-        id: TodoListId,
-        owner: UserId,
-        title: String,
-        due_on: Option<time::Date>,
-        tag: TagId,
-        items: Vec<Item>,
-    ) -> TodoList {
         TodoList {
-            id,
+            id: TodoListId::new(),
             owner,
             title,
             due_on,
             tag,
-            items,
+            items: Vec::new(),
         }
     }
 
@@ -119,6 +128,7 @@ impl TodoList {
             done: false,
             estimate: None,
             blocker: None,
+            window: None,
             labels: Vec::new(),
             steps: Vec::new(),
         });
@@ -139,87 +149,21 @@ impl TodoList {
     }
 }
 
-impl Item {
-    pub fn id(&self) -> ItemId {
-        self.id
-    }
+impl Item {}
 
-    pub fn text(&self) -> &str {
-        &self.text
-    }
+impl Estimate {}
 
-    pub fn done(&self) -> bool {
-        self.done
-    }
+impl Window {}
 
-    pub fn estimate(&self) -> Option<Estimate> {
-        self.estimate
-    }
+impl Span {}
 
-    pub fn blocker(&self) -> Option<Blocker> {
-        self.blocker
-    }
+impl Step {}
 
-    pub fn labels(&self) -> &[String] {
-        &self.labels
-    }
+impl Effort {}
 
-    pub fn steps(&self) -> &[Step] {
-        &self.steps
-    }
+impl Hold {}
 
-    pub(crate) fn from_parts(
-        id: ItemId,
-        text: String,
-        done: bool,
-        estimate: Option<Estimate>,
-        blocker: Option<Blocker>,
-        labels: Vec<String>,
-        steps: Vec<Step>,
-    ) -> Item {
-        Item {
-            id,
-            text,
-            done,
-            estimate,
-            blocker,
-            labels,
-            steps,
-        }
-    }
-}
-
-impl Estimate {
-    pub fn amount(&self) -> u32 {
-        self.amount
-    }
-
-    pub fn unit(&self) -> TimeUnit {
-        self.unit
-    }
-
-    pub fn category(&self) -> TagId {
-        self.category
-    }
-
-    pub(crate) fn from_parts(amount: u32, unit: TimeUnit, category: TagId) -> Estimate {
-        Estimate {
-            amount,
-            unit,
-            category,
-        }
-    }
-}
-
-impl Step {
-    pub fn text(&self) -> &str {
-        &self.text
-    }
-
-    pub(crate) fn from_parts(text: String) -> Step {
-        Step { text }
-    }
-}
+impl Remark {}
 
 #[derive(Debug, PartialEq)]
 pub enum TodoListError {

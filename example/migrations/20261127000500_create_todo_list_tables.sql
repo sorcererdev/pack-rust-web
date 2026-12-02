@@ -23,6 +23,10 @@ CREATE TABLE "items" (
     "blocker_kind" TEXT,
     "blocker_until_day" TEXT,
     "blocker_waiting_on_tag_id" TEXT REFERENCES "tags" ("tag_key"),
+    "window_present" INTEGER NOT NULL,
+    "window_note" TEXT,
+    "window_span_from" TEXT,
+    "window_span_until" TEXT,
     UNIQUE ("list_id", "position")
 );
 CREATE INDEX "items_by_blocker_waiting_on_tag_id" ON "items" ("blocker_waiting_on_tag_id");
@@ -50,5 +54,15 @@ CREATE TABLE "steps" (
     "item_id" TEXT NOT NULL REFERENCES "items" ("id") ON DELETE CASCADE,
     "position" INTEGER NOT NULL,
     "text" TEXT NOT NULL,
+    "effort_amount" INTEGER NOT NULL,
+    "effort_unit" TEXT NOT NULL,
+    "hold_present" INTEGER NOT NULL,
+    "hold_reason_kind" TEXT,
+    "hold_reason_until_day" TEXT,
+    "hold_reason_waiting_on_tag_id" TEXT REFERENCES "tags" ("tag_key"),
+    "remark_present" INTEGER NOT NULL,
+    "remark_text" TEXT,
+    "remark_on" TEXT,
     UNIQUE ("item_id", "position")
 );
+CREATE INDEX "steps_by_hold_reason_waiting_on_tag_id" ON "steps" ("hold_reason_waiting_on_tag_id");

@@ -13,34 +13,21 @@ crate::id_newtype!(ExerciseId);
 /// when there is no owner).
 pub const UNIQUE: &[&str] = &["name"];
 
-/// One exercise. Its fields are private: the getters read them, and the methods that
-/// change it go in the empty `impl` below.
+/// One exercise. Its fields are public: the code that reads it reads them directly, and
+/// the methods that change it go in the empty `impl` below.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Exercise {
-    id: ExerciseId,
-    name: String,
+    pub id: ExerciseId,
+    pub name: String,
 }
 
 impl Exercise {
-    /// The exercise's id.
-    pub fn id(&self) -> ExerciseId {
-        self.id
-    }
-
-    /// The exercise's name.
-    pub fn name(&self) -> &str {
-        self.name.as_str()
-    }
-
-    /// The one place it is put together from its parts: a new one, and one read back from
-    /// storage.
-    pub(crate) fn from_parts(id: ExerciseId, name: String) -> Exercise {
-        Exercise { id, name }
-    }
-
     /// A new exercise with an id of its own.
     pub fn new(name: String) -> Exercise {
-        Exercise::from_parts(ExerciseId::new(), name)
+        Exercise {
+            id: ExerciseId::new(),
+            name,
+        }
     }
 
     /// Changes the values a person may edit: every field but the owner. This is the method the

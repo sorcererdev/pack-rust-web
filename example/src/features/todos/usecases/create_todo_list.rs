@@ -35,7 +35,7 @@ pub async fn create_todo_list(
     let CreateTodoListInput { title, due_on, tag } = input;
     let todo_list = TodoList::new(*user, title, due_on, tag);
     todo_list_repo.save(&todo_list).await?;
-    Ok(todo_list.id())
+    Ok(todo_list.id)
 }
 
 #[cfg(test)]

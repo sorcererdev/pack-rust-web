@@ -24,12 +24,12 @@
       </thead>
       <tbody>
         {% for row in rows %}
-        <tr id="{= root_ =}-{{ row.id() }}">
+        <tr id="{= root_ =}-{{ row.id }}">
 {= for f in root.values =}
-          <td>{= if f.optional =}{% if let Some(value) = row.{= f.name =}() %}{{ value }}{% endif %}{= elif f.many =}{% for value in row.{= f.name =}() %}{{ value }} {% endfor %}{= else =}{{ row.{= f.name =}() }}{= end =}</td>
+          <td>{= if f.optional =}{% if let Some(value) = row.{= f.name =} %}{{ value }}{% endif %}{= elif f.many =}{% for value in row.{= f.name =} %}{{ value }} {% endfor %}{= else =}{{ row.{= f.name =} }}{= end =}</td>
 {= end =}
           <!-- cells end -->
-          <td><a href="/{= plural_ =}/{{ row.id() }}">View</a></td>
+          <td><a href="/{= plural_ =}/{{ row.id }}">View</a></td>
         </tr>
         {% endfor %}
       </tbody>

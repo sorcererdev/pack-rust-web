@@ -34,7 +34,7 @@ impl MemoryTodoListRepo {
     /// use case's test starts from. Its references are fresh ids with nothing kept behind them, so
     /// a test that needs one to be the person's keeps that one itself.
     ///
-    /// Example: `let stored = repo.keep_a_sample(owner);` then `repo.find(&owner, &stored.id())` finds it.
+    /// Example: `let stored = repo.keep_a_sample(owner);` then `repo.find(&owner, &stored.id)` finds it.
     pub fn keep_a_sample(&self, owner: UserId) -> TodoList {
         let sample = full_sample(
             owner,
@@ -57,7 +57,7 @@ impl TodoListRepo for MemoryTodoListRepo {
         let kept = self.kept()?;
         Ok(kept
             .iter()
-            .find(|stored| stored.id() == *id && stored.owner() == *owner)
+            .find(|stored| stored.id == *id && stored.owner == *owner)
             .cloned())
     }
 
@@ -65,10 +65,10 @@ impl TodoListRepo for MemoryTodoListRepo {
         let mut found: Vec<TodoList> = self
             .kept()?
             .iter()
-            .filter(|stored| stored.owner() == *owner)
+            .filter(|stored| stored.owner == *owner)
             .cloned()
             .collect();
-        found.sort_by_key(|stored| std::cmp::Reverse(stored.id()));
+        found.sort_by_key(|stored| std::cmp::Reverse(stored.id));
         Ok(found)
     }
 
@@ -76,7 +76,7 @@ impl TodoListRepo for MemoryTodoListRepo {
         let mut kept = self.kept()?;
         let taken_by_another = kept
             .iter()
-            .any(|stored| stored.id() == todo_list.id() && stored.owner() != todo_list.owner());
+            .any(|stored| stored.id == todo_list.id && stored.owner != todo_list.owner);
         if taken_by_another {
             return Err(RepoError::Conflict(vec![
                 "id".to_string(),
@@ -86,7 +86,7 @@ impl TodoListRepo for MemoryTodoListRepo {
         if parts_kept_elsewhere(&kept, todo_list) {
             return Err(RepoError::Conflict(vec!["id".to_string()]));
         }
-        kept.retain(|stored| stored.id() != todo_list.id());
+        kept.retain(|stored| stored.id != todo_list.id);
         kept.push(todo_list.clone());
         Ok(())
     }
@@ -94,7 +94,7 @@ impl TodoListRepo for MemoryTodoListRepo {
     async fn delete(&self, owner: &UserId, id: &TodoListId) -> Result<bool, RepoError> {
         let mut kept = self.kept()?;
         let before = kept.len();
-        kept.retain(|stored| !(stored.id() == *id && stored.owner() == *owner));
+        kept.retain(|stored| !(stored.id == *id && stored.owner == *owner));
         Ok(kept.len() < before)
     }
 }
@@ -105,7 +105,7 @@ impl TodoListRepo for MemoryTodoListRepo {
 fn parts_kept_elsewhere(kept: &[TodoList], todo_list: &TodoList) -> bool {
     let ids = own_part_ids(todo_list);
     kept.iter()
-        .filter(|stored| stored.id() != todo_list.id())
+        .filter(|stored| stored.id != todo_list.id)
         .any(|stored| own_part_ids(stored).iter().any(|id| ids.contains(id)))
 }
 

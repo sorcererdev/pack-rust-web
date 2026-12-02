@@ -42,7 +42,7 @@ async fn the_list_shows_every_exercise() {
 
     assert_eq!(response.status, 200, "{}", response.body);
     assert!(
-        response.body.contains(&format!("/exercises/{}", own.id())),
+        response.body.contains(&format!("/exercises/{}", own.id)),
         "{}",
         response.body
     );
@@ -53,7 +53,7 @@ async fn its_page_shows_it() {
     let (app, person) = signed_in().await;
     let stored = stored_sample(&app.pool, &person).await.unwrap();
 
-    let response = app.get(&format!("/exercises/{}", stored.id())).await;
+    let response = app.get(&format!("/exercises/{}", stored.id)).await;
 
     assert_eq!(response.status, 200, "{}", response.body);
 }
@@ -94,7 +94,7 @@ async fn a_write_from_another_site_is_403() {
     let (app, person) = signed_in().await;
     let here = format!(
         "/exercises/{}",
-        stored_sample(&app.pool, &person).await.unwrap().id()
+        stored_sample(&app.pool, &person).await.unwrap().id
     );
 
     assert_eq!(
@@ -160,13 +160,13 @@ async fn the_edit_page_sends_a_put() {
     let (app, person) = signed_in().await;
     let stored = stored_sample(&app.pool, &person).await.unwrap();
 
-    let response = app.get(&format!("/exercises/{}/edit", stored.id())).await;
+    let response = app.get(&format!("/exercises/{}/edit", stored.id)).await;
 
     assert_eq!(response.status, 200, "{}", response.body);
     assert!(
         response
             .body
-            .contains(&format!("hx-put=\"/exercises/{}\"", stored.id())),
+            .contains(&format!("hx-put=\"/exercises/{}\"", stored.id)),
         "{}",
         response.body
     );
@@ -176,7 +176,7 @@ async fn the_edit_page_sends_a_put() {
 async fn saving_answers_hx_redirect_to_its_page() {
     let (app, person) = signed_in().await;
     let stored = stored_sample(&app.pool, &person).await.unwrap();
-    let here = format!("/exercises/{}", stored.id());
+    let here = format!("/exercises/{}", stored.id);
     let form = an_update_form(&app, &person).await;
 
     let response = app.htmx_form("PUT", &here, &form).await;
@@ -187,7 +187,7 @@ async fn saving_answers_hx_redirect_to_its_page() {
         crate::features::exercises::adapters::sqlite_exercise_repo::SqliteExerciseRepo::new(
             app.pool.clone(),
         )
-        .find(&stored.id())
+        .find(&stored.id)
         .await
         .unwrap()
         .unwrap();
@@ -212,7 +212,7 @@ async fn update_with_a_bad_name_is_422() {
     let form = testing::with_field(an_update_form(&app, &person).await, "name", bad);
 
     let response = app
-        .htmx_form("PUT", &format!("/exercises/{}", stored.id()), &form)
+        .htmx_form("PUT", &format!("/exercises/{}", stored.id), &form)
         .await;
 
     assert_eq!(response.status, 422, "{}", response.body);
@@ -232,7 +232,7 @@ async fn deleting_answers_hx_redirect_to_the_list() {
     let (app, person) = signed_in().await;
     let here = format!(
         "/exercises/{}",
-        stored_sample(&app.pool, &person).await.unwrap().id()
+        stored_sample(&app.pool, &person).await.unwrap().id
     );
 
     let response = app.htmx_form("DELETE", &here, &[] as &[(&str, &str)]).await;
@@ -247,13 +247,10 @@ async fn deleting_answers_hx_redirect_to_the_list() {
 async fn deleting_one_in_use_is_409() {
     let (app, person) = signed_in().await;
     let stored = stored_sample(&app.pool, &person).await.unwrap();
-    crate::features::exercises::adapters::sqlite_exercise_repo::a_row_naming(
-        &app.pool,
-        &stored.id(),
-    )
-    .await
-    .unwrap();
-    let here = format!("/exercises/{}", stored.id());
+    crate::features::exercises::adapters::sqlite_exercise_repo::a_row_naming(&app.pool, &stored.id)
+        .await
+        .unwrap();
+    let here = format!("/exercises/{}", stored.id);
 
     let response = app.htmx_form("DELETE", &here, &[] as &[(&str, &str)]).await;
 

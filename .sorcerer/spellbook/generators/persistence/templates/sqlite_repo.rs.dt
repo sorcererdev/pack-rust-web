@@ -213,7 +213,7 @@ async fn remove_{= t.name =}(connection: &mut SqliteConnection, root: &{= for r 
 {= if t.parent =}
 
 /// Adds the `{= t.name =}` rows, in the order given.
-async fn add_{= t.name =}(connection: &mut SqliteConnection, rows: &[{= if t.type =}{= t.type =}Row{= else =}{= t.name|pascal =}Row{= end =}]) -> Result<(), RepoError> {
+async fn add_{= t.name =}(connection: &mut SqliteConnection, rows: &[{= if t.type =}{= t.type =}{= for x in tables.tables distinct type =}{= if x.type == t.type and x.name != t.name =}{= t.name|pascal =}{= end =}{= end =}Row{= else =}{= t.name|pascal =}Row{= end =}]) -> Result<(), RepoError> {
     let statement = r#"
         INSERT INTO "{= t.name =}" ({= for c in t.columns =}"{= c.name =}"{= if not loop.last =}, {= end =}{= end =})
         VALUES ({= for c in t.columns =}?{= if not loop.last =}, {= end =}{= end =})"#;
@@ -269,7 +269,7 @@ async fn read_{= t.name =}_row(connection: &mut SqliteConnection, {= if not root
 
 /// The root's `{= t.name =}` rows{= if not root.shared =}, when the root is the owner's{= end =}, reached from the root's row
 /// through each parent's row, in list order: {= if t.position and t.depth == "1" =}by position{= elif t.position =}by each parent's position, then their own{= elif t.depth == "1" =}one per parent{= else =}by each parent's position{= end =}.
-async fn read_{= t.name =}(connection: &mut SqliteConnection, {= if not root.shared =}owner: &UserId, {= end =}id: &{= Root =}Id) -> Result<Vec<{= if t.type =}{= t.type =}Row{= else =}{= t.name|pascal =}Row{= end =}>, RepoError> {
+async fn read_{= t.name =}(connection: &mut SqliteConnection, {= if not root.shared =}owner: &UserId, {= end =}id: &{= Root =}Id) -> Result<Vec<{= if t.type =}{= t.type =}{= for x in tables.tables distinct type =}{= if x.type == t.type and x.name != t.name =}{= t.name|pascal =}{= end =}{= end =}Row{= else =}{= t.name|pascal =}Row{= end =}>, RepoError> {
 {= if root.shared =}
     // spellbook:allow user-scoped-sql — {= Root =} is shared: every person reads it
 {= end =}
@@ -286,7 +286,7 @@ async fn read_{= t.name =}(connection: &mut SqliteConnection, {= if not root.sha
         JOIN "{= t.name =}" ON "{= t.name =}"."{= t.parent_column =}" = "{= t.parent =}"."{= for k in t.columns =}{= if k.role == "parent" =}{= k.target_column =}{= end =}{= end =}"
         WHERE {= for r in tables.tables =}{= if not r.parent =}{= for c in r.columns =}{= if c.role == "id" =}"{= r.name =}"."{= c.name =}" = ?{= end =}{= end =}{= for c in r.columns =}{= if c.role == "owner" =} AND "{= r.name =}"."{= c.name =}" = ?{= end =}{= end =}{= end =}{= end =}
         ORDER BY {= for p in t.path =}{= if p.position =}"{= p.name =}"."{= p.position =}", {= end =}{= end =}{= if t.position =}"{= t.name =}"."{= t.position =}"{= else =}"{= t.name =}"."{= for k in t.columns =}{= if k.role == "id" or k.role == "surrogate" =}{= k.name =}{= end =}{= end =}"{= end =}"#;
-    Ok(sqlx::query_as::<_, {= if t.type =}{= t.type =}Row{= else =}{= t.name|pascal =}Row{= end =}>(statement)
+    Ok(sqlx::query_as::<_, {= if t.type =}{= t.type =}{= for x in tables.tables distinct type =}{= if x.type == t.type and x.name != t.name =}{= t.name|pascal =}{= end =}{= end =}Row{= else =}{= t.name|pascal =}Row{= end =}>(statement)
         .bind(id)
 {= if not root.shared =}
         .bind(owner)
@@ -311,7 +311,7 @@ pub async fn unsaved_sample(
 {= for f in root.all_references =}
         crate::features::{= f.target_feature =}::adapters::sqlite_{= f.target|snake =}_repo::stored_sample(pool, owner)
             .await?
-            .id(),
+            .id,
 {= end =}
     ))
 }

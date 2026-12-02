@@ -37,10 +37,13 @@ the note is on that list already:
 
 ```rust
 let list = repos.list.keep_a_sample(person);
-let note = Note::new(person, "Bring the ladder".to_owned(), list.id());
+let note = Note::new(person, "Bring the ladder".to_owned(), list.id);
 repos.notes.save(&note).await.unwrap();
-vec![(note, RelinkNoteInput { list: list.id() })]
+vec![(note, RelinkNoteInput { list: list.id })]
 ```
+
+Fields are public, so a sample in a particular state is one line:
+`Note { done: false, ..repos.notes.keep_a_sample(person) }`.
 
 With two ways to refuse, the vector has two pairs, each with its own aggregate or input.
 

@@ -45,6 +45,36 @@ check_model_fixture() {
   spellbook model todos::TodoList | diff - "$pack/scripts/expected/todo_list.model.txt"
 }
 
+# A field that is not `pub` is a problem on the model screen (model.toml says `fields = "public"`):
+# the fixture's copy in the app gets one private field, and the screen says what to do. The field
+# is put back.
+check_private_field_problem() {
+  local file=src/features/todos/domain/todo_list.rs
+  cp "$file" "$file.saved"
+  sed -i.bak -E 's/^    pub title: /    title: /' "$file"
+  rm "$file.bak"
+  local screen
+  screen="$(spellbook model todos::TodoList 2>&1 || true)"
+  mv "$file.saved" "$file"
+  echo "$screen"
+  grep -qF "is private: this project's generated code reads fields directly (write it pub)" <<<"$screen"
+}
+
+# A kind's type is short in every generated file and comes with its one import (`use time::Date;`),
+# the way rustfmt keeps it. The todo list fixture keeps one `time::Date` written out on purpose
+# `spellbook model` reads a hand-written root with either spelling, which the model screens above
+# prove.
+check_no_long_paths() {
+  # The files a kind's type is written into: the domain, the rows, the repositories. (The use cases
+  # copy what the hand-written root says, and the app's shared files are not the kinds' business.)
+  if grep -rn "time::Date\b\|time::OffsetDateTime\b" src/features --include='*.rs' \
+    --include='*_rows.rs' --exclude=todo_list.rs --exclude-dir=usecases --exclude-dir=components \
+    | grep -v ':[0-9]*:use '; then
+    echo "regenerate: a generated file writes a date type out in full (above)" >&2
+    exit 1
+  fi
+}
+
 # The note fixture's screen (scripts/expected/note.model.txt): the owned reference and the methods
 # the use cases step will offer (`relink`; `edit` is the convention's own).
 check_note_fixture() {
@@ -136,6 +166,80 @@ check_aggregate_starter() {
   [ ! -e src/features/plans ]
 }
 
+# A detail page with no method form to place has no layout hole: its parts are written, one macro
+# per type the root holds, each called by the macro of its holder.
+check_layout_written() {
+  local page=src/features/checklists/adapters/pages/checklist_show.html
+  if spellbook holes | grep -F checklist_show.html; then
+    echo "regenerate: $page has a hole (above); its parts are written when no form goes among them" >&2
+    exit 1
+  fi
+  grep -qF '{% call show_checklist(checklist) %}' "$page"
+  grep -qF '{% call show_action(action) %}' "$page"
+  grep -qF '{% macro show_needs(needs) %}' "$page"
+}
+
+# The rows mapping is written, not filled: no hole is open in any rows file or its tests.
+check_no_persistence_holes() {
+  if spellbook holes | grep -E '_rows(_test)?\.rs'; then
+    echo "regenerate: a rows file has a hole (above); persistence writes the whole mapping" >&2
+    exit 1
+  fi
+}
+
+# Every rows file and its tests are spellbook's: the first line says so, and owned.toml lists it.
+check_rows_owned() {
+  local file
+  for file in src/features/*/adapters/*_rows.rs src/features/*/adapters/*_rows_test.rs; do
+    head -1 "$file" | grep -qF "// spellbook:owned by persistence." || {
+      echo "regenerate: $file does not start with the owned line" >&2
+      exit 1
+    }
+    grep -qF "[\"$file\"]" .sorcerer/spellbook/owned.toml || {
+      echo "regenerate: .sorcerer/spellbook/owned.toml does not list $file" >&2
+      exit 1
+    }
+  done
+}
+
+# The formatter and the keeper agree: right after generation, cargo fmt reflows the owned files
+# and the next sync sees no difference (else the two would trade edits on every save).
+check_formatter_peace() {
+  step cargo fmt
+  step spellbook sync --check
+}
+
+# A hand edit to an owned file is written again by the next sync (as the template writes it, which
+# cargo fmt then formats as before).
+check_hand_edit_written_again() {
+  local file=src/features/todos/adapters/todo_list_rows.rs
+  cp "$file" "$file.saved"
+  echo "// a hand edit" >>"$file"
+  spellbook sync >/dev/null
+  cargo fmt
+  cmp "$file" "$file.saved"
+  rm "$file.saved"
+}
+
+# The rows file follows the record's approved tables: a field added to the stored root makes the
+# record stale, and sync leaves the rows file as it is (check says owned-waits) until persistence
+# runs again. The field is taken out again.
+check_stale_record_waits() {
+  local root=src/features/todos/domain/todo_list.rs
+  local file=src/features/todos/adapters/todo_list_rows.rs
+  cp "$root" "$root.saved"
+  cp "$file" "$file.saved"
+  perl -0pi -e 's/^    pub done: bool,\n/    pub done: bool,\n    pub note: String,\n/m' "$root"
+  grep -qF "pub note: String," "$root"
+  spellbook sync >/dev/null
+  cmp "$file" "$file.saved"
+  local findings
+  findings="$(spellbook check 2>&1 || true)"
+  mv "$root.saved" "$root"
+  rm "$file.saved"
+  echo "$findings" | grep -F owned-waits
+}
+
 # The app is built outside the pack's checkout: inside it, spellbook would find the pack's own
 # .sorcerer/ above and refuse `init --pack`. example/ is replaced once the checks pass.
 work="$(mktemp -d)"
@@ -145,7 +249,7 @@ cd "$work"
 # The routes step in an app made by an older pack, whose shared files lack the helpers the pages
 # use (htmx::navigate_to, TestApp::form_from_another_site, test::with_field) and whose field.html
 # controls take a leading form_id (scripts/fixtures/older_app/): the step brings its own, so the
-# pages build, pass their tests and clippy there too. Exercise's rows are filled as in the example.
+# pages build, pass their tests and clippy there too. Exercise's rows are written by persistence.
 check_routes_in_an_older_app() {
   local older
   older="$(mktemp -d)"
@@ -160,7 +264,6 @@ check_routes_in_an_older_app() {
     quietly persistence --set root=Exercise --set timestamp=20261127000700
     quietly usecases --set root=Exercise --set writes=any-signed-in
     quietly aggregate-routes --set root=Exercise --set plural=exercises
-    git apply --include='src/features/exercises/*' "$pack/scripts/hand_written.patch"
     cargo fmt
     step in_time 900 cargo test --quiet features::exercises
     step in_time 900 cargo clippy --quiet --all-targets -- -D warnings
@@ -234,13 +337,15 @@ generate aggregate-root --set root=tag --set feature=tags --set fields="name:tex
 generate persistence --set root=Tag --set tables="Tag#id=tag_key" --set timestamp=20261127000400
 
 # Step 8: an aggregate finished by hand (scripts/fixtures/todo_list.rs: items with an estimate and
-# a blocker that point at a tag, labels, and steps under each item), stored. It points at a tag,
+# a blocker that point at a tag, a window of days, labels, and steps under each item, each with its
+# effort), stored. The window and the effort are values kept in their holder's row. It points at a tag,
 # so Tag is stored first. The estimate is kept in a table of its own (`=table`, the judgement's
 # other choice); the blocker, an enum with data, stays in the item's row. The items' link to their
 # list is renamed (`list_id`), so the joins and deletes that follow a parent column are checked
 # under a rename.
 generate feature --set feature=todos
 cp "$pack/scripts/fixtures/todo_list.rs" "$pack/scripts/fixtures/todo_list_test.rs" src/features/todos/domain/
+check_private_field_problem
 check_steps_before_persistence
 check_status_before_persistence
 generate persistence --set root=todos::TodoList \
@@ -267,7 +372,8 @@ generate usecases --set root=notes::Note
 
 # Step 11: routes and pages, plain pages that call only the use cases. Tag is read-only: its list
 # and its page. TodoList's page lays its items out by hand (the layout hole, in
-# hand_written.patch), each with its tick form; Note has no parts, so its page needs no layout.
+# hand_written.patch), each with its tick form: a form goes beside the part its method acts on,
+# which the template cannot place yet. Note has no parts, so its page needs no layout.
 generate aggregate-routes --set root=Tag --set plural=tags --set writes=read-only
 generate aggregate-routes --set root=todos::TodoList --set plural=todo_lists
 generate aggregate-routes --set root=notes::Note --set plural=notes
@@ -278,8 +384,23 @@ generate aggregate-root --set root=exercise --set feature=exercises --set fields
 generate persistence --set root=Exercise --set timestamp=20261127000700
 generate usecases --set root=Exercise --set writes=any-signed-in
 generate aggregate-routes --set root=Exercise --set plural=exercises
+
+# Step 13: a shared checklist, finished by hand (scripts/fixtures/checklist.rs): sections with an
+# id of their own, each with a note, keywords, an optional time box and its actions (no id), each
+# action with a plain enum and one whose variant holds a reference. Read-only, so its detail page
+# places no method form and its parts are written whole: one askama macro per type, which the
+# route tests render over the full sample.
+generate feature --set feature=checklists
+cp "$pack/scripts/fixtures/checklist.rs" src/features/checklists/domain/
+generate persistence --set root=checklists::Checklist --set timestamp=20261127000800
+generate usecases --set root=checklists::Checklist --set writes=read-only
+generate aggregate-routes --set root=checklists::Checklist --set plural=checklists --set writes=read-only
+check_layout_written
 fix_record_times
 step spellbook sync
+check_no_persistence_holes
+check_rows_owned
+check_formatter_peace
 
 if [ "$mode" = "--raw" ]; then
   replace_example
@@ -288,9 +409,9 @@ if [ "$mode" = "--raw" ]; then
 fi
 
 # The holes, filled by hand: each model's invariants, the home page's tagline, the project page
-# and the hours trend (their use cases, handlers and pages), how Tag, TodoList and Note map to
-# rows, the refusals of each method's use case, and how a todo list's page lays out its items.
-# Exercise's rows are filled here too.
+# and the hours trend (their use cases, handlers and pages), the refusals of each method's use
+# case, and how a todo list's page lays out its items. The rows files have none: persistence
+# writes them whole.
 step patch -p1 --quiet --input "$pack/scripts/hand_written.patch"
 step spellbook sync
 step cargo fmt
@@ -305,7 +426,10 @@ step in_time 900 cargo clippy --quiet --all-targets -- -D warnings
 step spellbook check
 step spellbook sync --check
 step cargo fmt --check
+check_hand_edit_written_again
+check_stale_record_waits
 check_aggregate_starter
+check_no_long_paths
 check_model_fixture
 check_note_fixture
 check_tables_fixture

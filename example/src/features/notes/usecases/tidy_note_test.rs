@@ -22,12 +22,12 @@ impl Repos {
     /// checks that it was refused and that the stored note did not change: a refusal
     /// saves nothing.
     async fn refused_and_unchanged(&self, person: UserId, note: &Note, input: TidyNoteInput) {
-        let answer = self.tidy(person, &note.id(), input).await;
+        let answer = self.tidy(person, &note.id, input).await;
         assert!(
             matches!(answer, Err(TidyNoteError::Refused(_))),
             "tidy was not refused: {answer:?}"
         );
-        let kept = self.notes.find(&person, &note.id()).await.unwrap();
+        let kept = self.notes.find(&person, &note.id).await.unwrap();
         assert_eq!(kept.as_ref(), Some(note), "a refusal saved a change");
     }
 }
@@ -56,9 +56,9 @@ async fn tidy_note_does_what_the_note_does_and_saves_it() {
     let mut expected = stored.clone();
     let outcome = expected.tidy(copy.shout, copy.suffix);
 
-    let answer = repos.tidy(person, &stored.id(), input).await;
+    let answer = repos.tidy(person, &stored.id, input).await;
 
-    let kept = repos.notes.find(&person, &stored.id()).await.unwrap();
+    let kept = repos.notes.find(&person, &stored.id).await.unwrap();
     match outcome {
         Ok(_) => {
             assert!(answer.is_ok(), "{answer:?}");
@@ -81,7 +81,7 @@ async fn tidy_note_of_another_person_is_not_found() {
     let person = UserId::new();
     let owner = UserId::new();
     let stored = repos.notes.keep_a_sample(owner);
-    let id = stored.id();
+    let id = stored.id;
     let input = TidyNoteInput {
         shout: crate::shared::sample::Sample::sample(),
         suffix: crate::shared::sample::Sample::sample(),
@@ -91,7 +91,7 @@ async fn tidy_note_of_another_person_is_not_found() {
 
     assert!(matches!(answer, Err(TidyNoteError::NotFound)), "{answer:?}");
     assert_eq!(
-        repos.notes.find(&owner, &stored.id()).await.unwrap(),
+        repos.notes.find(&owner, &stored.id).await.unwrap(),
         Some(stored)
     );
 }

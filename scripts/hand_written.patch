@@ -1,99 +1,5 @@
-diff --git a/src/features/exercises/adapters/exercise_rows.rs b/src/features/exercises/adapters/exercise_rows.rs
-index 607d25e..67f72b5 100644
---- a/src/features/exercises/adapters/exercise_rows.rs
-+++ b/src/features/exercises/adapters/exercise_rows.rs
-@@ -29,18 +29,20 @@ pub struct ExerciseRows {
- /// list in its order. A part's row carries its parent's key and, in a list, its place from 0
- /// (`position_of`).
- pub fn to_rows(exercise: &Exercise) -> ExerciseRows {
--    todo!(
--        "hole to_rows: the rows of one aggregate, parents first, each part with its parent key and its position (guide: .sorcerer/spellbook/generators/persistence/guidance/mapping.md)"
--    )
-+    ExerciseRows {
-+        exercises: ExerciseRow {
-+            id: exercise.id(),
-+            name: exercise.name().to_owned(),
-+        },
-+    }
- }
- 
- /// The exercise the rows hold, built back with `from_parts`. A stored value that does not
- /// read as its field's type, a part whose parent row is missing, or a list whose positions are not
- /// 0, 1, 2, … is `RepoError::Corrupt`, naming the table and the row.
- pub fn from_rows(rows: ExerciseRows) -> Result<Exercise, RepoError> {
--    todo!(
--        "hole from_rows: the aggregate the rows hold, each value checked as it is read back (guide: .sorcerer/spellbook/generators/persistence/guidance/mapping.md)"
--    )
-+    let row = rows.exercises;
-+    Ok(Exercise::from_parts(row.id, row.name))
- }
- 
- /// A list index as the position column keeps it, for `to_rows` and for the order `from_rows`
-@@ -56,9 +58,7 @@ pub fn position_of(index: usize) -> i64 {
- /// Exercise is shared, so it has no owner; each reference is an id the caller has stored.
- #[cfg(test)]
- pub fn full_sample() -> Exercise {
--    todo!(
--        "hole full_sample: one aggregate using every part of the model, built with from_parts from the arguments and fresh values (guide: .sorcerer/spellbook/generators/persistence/guidance/mapping.md)"
--    )
-+    Exercise::from_parts(ExerciseId::new(), crate::shared::test::sample_text())
- }
- 
- /// The same exercise with the last item of each of the root's lists taken off, and every
-diff --git a/src/features/notes/adapters/note_rows.rs b/src/features/notes/adapters/note_rows.rs
-index 465acfb..26e0be0 100644
---- a/src/features/notes/adapters/note_rows.rs
-+++ b/src/features/notes/adapters/note_rows.rs
-@@ -39,18 +39,27 @@ pub struct NoteRows {
- /// list in its order. A part's row carries its parent's key and, in a list, its place from 0
- /// (`position_of`).
- pub fn to_rows(note: &Note) -> NoteRows {
--    todo!(
--        "hole to_rows: the rows of one aggregate, parents first, each part with its parent key and its position (guide: .sorcerer/spellbook/generators/persistence/guidance/mapping.md)"
--    )
-+    NoteRows {
-+        notes: NoteRow {
-+            id: note.id(),
-+            owner_id: note.owner(),
-+            text: note.text().to_owned(),
-+            list_id: note.list(),
-+        },
-+    }
- }
- 
- /// The note the rows hold, built back with `from_parts`. A stored value that does not
- /// read as its field's type, a part whose parent row is missing, or a list whose positions are not
- /// 0, 1, 2, … is `RepoError::Corrupt`, naming the table and the row.
- pub fn from_rows(rows: NoteRows) -> Result<Note, RepoError> {
--    todo!(
--        "hole from_rows: the aggregate the rows hold, each value checked as it is read back (guide: .sorcerer/spellbook/generators/persistence/guidance/mapping.md)"
--    )
-+    let row = rows.notes;
-+    Ok(Note::from_parts(
-+        row.id,
-+        row.owner_id,
-+        row.text,
-+        row.list_id,
-+    ))
- }
- 
- /// A list index as the position column keeps it, for `to_rows` and for the order `from_rows`
-@@ -69,8 +78,11 @@ pub fn full_sample(
-     owner: crate::features::accounts::domain::user::UserId,
-     note_list: crate::features::todos::domain::todo_list::TodoListId,
- ) -> Note {
--    todo!(
--        "hole full_sample: one aggregate using every part of the model, built with from_parts from the arguments and fresh values (guide: .sorcerer/spellbook/generators/persistence/guidance/mapping.md)"
-+    Note::from_parts(
-+        NoteId::new(),
-+        owner,
-+        "Bring the ladder".to_owned(),
-+        note_list,
-     )
- }
- 
 diff --git a/src/features/notes/usecases/relink_note_test.rs b/src/features/notes/usecases/relink_note_test.rs
-index 145b90e..a3a3605 100644
+index 9fbe7b0..7044183 100644
 --- a/src/features/notes/usecases/relink_note_test.rs
 +++ b/src/features/notes/usecases/relink_note_test.rs
 @@ -130,9 +130,10 @@ async fn relink_note_refuses_and_saves_nothing() {
@@ -103,15 +9,15 @@ index 145b90e..a3a3605 100644
 -        todo!(
 -            "hole refuse_relink: save a Note for person in repos and give it with the input for which relink refuses, one pair per error it can give of SameList TooLong (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
 -        )
-+let list = repos.list.keep_a_sample(person);
-+let note = Note::new(person, "Bring the ladder".to_owned(), list.id());
-+repos.notes.save(&note).await.unwrap();
-+vec![(note, RelinkNoteInput { list: list.id() })]
++        let list = repos.list.keep_a_sample(person);
++        let note = Note::new(person, "Bring the ladder".to_owned(), list.id);
++        repos.notes.save(&note).await.unwrap();
++        vec![(note, RelinkNoteInput { list: list.id })]
      };
  
      assert!(!cases.is_empty(), "no refusal was tried");
 diff --git a/src/features/notes/usecases/tidy_note_test.rs b/src/features/notes/usecases/tidy_note_test.rs
-index 8e226a4..d86a052 100644
+index 7f1f8e0..f6c451a 100644
 --- a/src/features/notes/usecases/tidy_note_test.rs
 +++ b/src/features/notes/usecases/tidy_note_test.rs
 @@ -106,9 +106,12 @@ async fn tidy_note_refuses_and_saves_nothing() {
@@ -121,12 +27,12 @@ index 8e226a4..d86a052 100644
 -        todo!(
 -            "hole refuse_tidy: save a Note for person in repos and give it with the input for which tidy refuses, one pair per error it can give of SameList TooLong (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
 -        )
-+let note = repos.notes.keep_a_sample(person);
-+let too_long = TidyNoteInput {
-+    shout: false,
-+    suffix: Some("x".repeat(MAX_TEXT)),
-+};
-+vec![(note, too_long)]
++        let note = repos.notes.keep_a_sample(person);
++        let too_long = TidyNoteInput {
++            shout: false,
++            suffix: Some("x".repeat(MAX_TEXT)),
++        };
++        vec![(note, too_long)]
      };
  
      assert!(!cases.is_empty(), "no refusal was tried");
@@ -215,10 +121,10 @@ index e0cfa8f..255c82f 100644
 +    assert!(response.body.contains(&chosen), "{}", response.body);
 +}
 diff --git a/src/features/projects/domain/milestone.rs b/src/features/projects/domain/milestone.rs
-index 78e8272..8120888 100644
+index bfb80d7..f32f362 100644
 --- a/src/features/projects/domain/milestone.rs
 +++ b/src/features/projects/domain/milestone.rs
-@@ -128,9 +128,8 @@ fn checked(input: MilestoneInput) -> Result<MilestoneInput, FieldErrors> {
+@@ -129,9 +129,8 @@ fn checked(input: MilestoneInput) -> Result<MilestoneInput, FieldErrors> {
  /// a field written `name:text:unique` (or `spellbook new add-unique` for a model already made),
  /// kept by the database and listed in `UNIQUE`.
  fn invariants(input: &MilestoneInput) -> FieldErrors {
@@ -257,48 +163,6 @@ index b0f710d..076b264 100644
      )
  }
  
-diff --git a/src/features/tags/adapters/tag_rows.rs b/src/features/tags/adapters/tag_rows.rs
-index 62a763a..c013df1 100644
---- a/src/features/tags/adapters/tag_rows.rs
-+++ b/src/features/tags/adapters/tag_rows.rs
-@@ -29,18 +29,20 @@ pub struct TagRows {
- /// list in its order. A part's row carries its parent's key and, in a list, its place from 0
- /// (`position_of`).
- pub fn to_rows(tag: &Tag) -> TagRows {
--    todo!(
--        "hole to_rows: the rows of one aggregate, parents first, each part with its parent key and its position (guide: .sorcerer/spellbook/generators/persistence/guidance/mapping.md)"
--    )
-+    TagRows {
-+        tags: TagRow {
-+            tag_key: tag.id(),
-+            name: tag.name().to_owned(),
-+        },
-+    }
- }
- 
- /// The tag the rows hold, built back with `from_parts`. A stored value that does not
- /// read as its field's type, a part whose parent row is missing, or a list whose positions are not
- /// 0, 1, 2, … is `RepoError::Corrupt`, naming the table and the row.
- pub fn from_rows(rows: TagRows) -> Result<Tag, RepoError> {
--    todo!(
--        "hole from_rows: the aggregate the rows hold, each value checked as it is read back (guide: .sorcerer/spellbook/generators/persistence/guidance/mapping.md)"
--    )
-+    let row = rows.tags;
-+    Ok(Tag::from_parts(row.tag_key, row.name))
- }
- 
- /// A list index as the position column keeps it, for `to_rows` and for the order `from_rows`
-@@ -56,9 +58,7 @@ pub fn position_of(index: usize) -> i64 {
- /// Tag is shared, so it has no owner; each reference is an id the caller has stored.
- #[cfg(test)]
- pub fn full_sample() -> Tag {
--    todo!(
--        "hole full_sample: one aggregate using every part of the model, built with from_parts from the arguments and fresh values (guide: .sorcerer/spellbook/generators/persistence/guidance/mapping.md)"
--    )
-+    Tag::from_parts(TagId::new(), crate::shared::test::sample_text())
- }
- 
- /// The same tag with the last item of each of the root's lists taken off, and every
 diff --git a/src/features/tasks/adapters/pages/tasks_trend.html b/src/features/tasks/adapters/pages/tasks_trend.html
 index fb09d2d..ecbcb54 100644
 --- a/src/features/tasks/adapters/pages/tasks_trend.html
@@ -399,10 +263,10 @@ index d60a65c..57ead65 100644
 +    }
  }
 diff --git a/src/features/tasks/domain/task.rs b/src/features/tasks/domain/task.rs
-index 808bb98..dc3720f 100644
+index 10a4e83..cc7028e 100644
 --- a/src/features/tasks/domain/task.rs
 +++ b/src/features/tasks/domain/task.rs
-@@ -127,9 +127,7 @@ fn checked(input: TaskInput) -> Result<TaskInput, FieldErrors> {
+@@ -128,9 +128,7 @@ fn checked(input: TaskInput) -> Result<TaskInput, FieldErrors> {
  /// a field written `name:text:unique` (or `spellbook new add-unique` for a model already made),
  /// kept by the database and listed in `UNIQUE`.
  fn invariants(input: &TaskInput) -> FieldErrors {
@@ -511,378 +375,81 @@ index 365045d..26286cb 100644
 +    assert_eq!(series.unwrap(), vec![(soon.due_on, soon.hours)]);
  }
 diff --git a/src/features/todos/adapters/pages/todo_list_show.html b/src/features/todos/adapters/pages/todo_list_show.html
-index e25ae9d..7861b4f 100644
+index 7c76b7a..a22af4a 100644
 --- a/src/features/todos/adapters/pages/todo_list_show.html
 +++ b/src/features/todos/adapters/pages/todo_list_show.html
 @@ -17,7 +17,31 @@
-     <dd>{{ todo_list.tag() }}</dd>
+     <dd>{{ todo_list.tag }}</dd>
      <!-- details end -->
    </dl>
 -  <!-- hole layout: the parts of the todo list nested under their parent in the order the model holds them, each method form called beside what it acts on with the id of the part it acts on (guide: .sorcerer/spellbook/generators/aggregate-routes/guidance/layout.md) -->
 +  <al-stack gap="md">
-+    {% if todo_list.items().is_empty() %}
++    {% if todo_list.items.is_empty() %}
 +    <p>No items yet.</p>
 +    {% endif %}
-+    {% for item in todo_list.items() %}
++    {% for item in todo_list.items %}
 +    <al-card>
-+      <h2 slot="header">{{ item.text() }}</h2>
-+      {% if item.done() %}
++      <h2 slot="header">{{ item.text }}</h2>
++      {% if item.done %}
 +      <p>Done</p>
 +      {% endif %}
 +      <al-table>
 +        <table>
 +          <thead><tr><th>Step</th></tr></thead>
 +          <tbody>
-+            {% for step in item.steps() %}
-+            <tr><td>{{ step.text() }}</td></tr>
++            {% for step in item.steps %}
++            <tr><td>{{ step.text }}</td></tr>
 +            {% endfor %}
 +          </tbody>
 +        </table>
 +      </al-table>
-+      {% call forms::tick(item.id()) %}{% endcall %}
++      {% call forms::tick(item.id) %}{% endcall %}
 +    </al-card>
 +    {% endfor %}
 +    {% call forms::add_item() %}{% endcall %}
 +  </al-stack>
    <al-stack direction="row" gap="sm">
-     <form hx-delete="/todo_lists/{{ todo_list.id() }}" hx-confirm="Delete this todo list?" hx-target="main" hx-select="main" hx-swap="outerHTML">
+     <form hx-delete="/todo_lists/{{ todo_list.id }}" hx-confirm="Delete this todo list?" hx-target="main" hx-select="main" hx-swap="outerHTML">
        <al-button variant="destructive"><button type="submit">Delete</button></al-button>
-diff --git a/src/features/todos/adapters/todo_list_rows.rs b/src/features/todos/adapters/todo_list_rows.rs
-index 9e17a53..332f724 100644
---- a/src/features/todos/adapters/todo_list_rows.rs
-+++ b/src/features/todos/adapters/todo_list_rows.rs
-@@ -91,18 +91,242 @@ pub struct TodoListRows {
- /// list in its order. A part's row carries its parent's key and, in a list, its place from 0
- /// (`position_of`).
- pub fn to_rows(todo_list: &TodoList) -> TodoListRows {
--    todo!(
--        "hole to_rows: the rows of one aggregate, parents first, each part with its parent key and its position (guide: .sorcerer/spellbook/generators/persistence/guidance/mapping.md)"
--    )
-+    let mut rows = TodoListRows {
-+        todo_lists: TodoListRow {
-+            id: todo_list.id(),
-+            owner_id: todo_list.owner(),
-+            title: todo_list.title().to_owned(),
-+            due_on: todo_list.due_on(),
-+            tag_id: todo_list.tag(),
-+        },
-+        items: Vec::new(),
-+        estimates: Vec::new(),
-+        item_labels: Vec::new(),
-+        steps: Vec::new(),
-+    };
-+    for (item_position, item) in todo_list.items().iter().enumerate() {
-+        rows.items.push(ItemRow {
-+            id: item.id(),
-+            list_id: todo_list.id(),
-+            position: position_of(item_position),
-+            text: item.text().to_owned(),
-+            done: item.done(),
-+            blocker_kind: item.blocker().map(|blocker| blocker_kind(&blocker)),
-+            blocker_until_day: match item.blocker() {
-+                Some(Blocker::Until { day }) => Some(day),
-+                _ => None,
-+            },
-+            blocker_waiting_on_tag_id: match item.blocker() {
-+                Some(Blocker::WaitingOn { tag }) => Some(tag),
-+                _ => None,
-+            },
-+        });
-+        if let Some(estimate) = item.estimate() {
-+            rows.estimates.push(EstimateRow {
-+                id: RowId::new(),
-+                item_id: item.id(),
-+                amount: i64::from(estimate.amount()),
-+                unit: unit_name(estimate.unit()),
-+                category_id: estimate.category(),
-+            });
-+        }
-+        for (label_position, label) in item.labels().iter().enumerate() {
-+            rows.item_labels.push(ItemLabelsRow {
-+                id: RowId::new(),
-+                item_id: item.id(),
-+                position: position_of(label_position),
-+                value: label.clone(),
-+            });
-+        }
-+        for (step_position, step) in item.steps().iter().enumerate() {
-+            rows.steps.push(StepRow {
-+                id: RowId::new(),
-+                item_id: item.id(),
-+                position: position_of(step_position),
-+                text: step.text().to_owned(),
-+            });
-+        }
-+    }
-+    return rows;
-+
-+    /// Which variant a blocker is, as its column keeps it: the variant's name.
-+    fn blocker_kind(blocker: &Blocker) -> String {
-+        match blocker {
-+            Blocker::Until { .. } => "Until".to_owned(),
-+            Blocker::WaitingOn { .. } => "WaitingOn".to_owned(),
-+        }
-+    }
-+
-+    /// A time unit as its column keeps it: the variant's name.
-+    fn unit_name(unit: TimeUnit) -> String {
-+        match unit {
-+            TimeUnit::Minutes => "Minutes".to_owned(),
-+            TimeUnit::Hours => "Hours".to_owned(),
-+        }
-+    }
- }
- 
- /// The todo list the rows hold, built back with `from_parts`. A stored value that does not
- /// read as its field's type, a part whose parent row is missing, or a list whose positions are not
- /// 0, 1, 2, … is `RepoError::Corrupt`, naming the table and the row.
- pub fn from_rows(rows: TodoListRows) -> Result<TodoList, RepoError> {
--    todo!(
--        "hole from_rows: the aggregate the rows hold, each value checked as it is read back (guide: .sorcerer/spellbook/generators/persistence/guidance/mapping.md)"
--    )
-+    let TodoListRows {
-+        todo_lists: root,
-+        items,
-+        estimates,
-+        item_labels,
-+        steps,
-+    } = rows;
-+    if let Some(orphan) = items.iter().find(|item| item.list_id != root.id) {
-+        return Err(RepoError::Corrupt(format!(
-+            "items {}: list_id {} is no row of todo_lists",
-+            orphan.id, orphan.list_id
-+        )));
-+    }
-+    let item_ids: Vec<ItemId> = items.iter().map(|item| item.id).collect();
-+    let orphans = estimates
-+        .iter()
-+        .map(|row| ("estimates", row.id, row.item_id))
-+        .chain(
-+            item_labels
-+                .iter()
-+                .map(|row| ("item_labels", row.id, row.item_id)),
-+        )
-+        .chain(steps.iter().map(|row| ("steps", row.id, row.item_id)));
-+    for (table, id, item_id) in orphans {
-+        if !item_ids.contains(&item_id) {
-+            return Err(RepoError::Corrupt(format!(
-+                "{table} {id}: item_id {item_id} is no row of items"
-+            )));
-+        }
-+    }
-+    let items = in_order("items", root.id, items, |item| item.position)?
-+        .into_iter()
-+        .map(|item| item_of(item, &estimates, &item_labels, &steps))
-+        .collect::<Result<Vec<Item>, RepoError>>()?;
-+    return Ok(TodoList::from_parts(
-+        root.id,
-+        root.owner_id,
-+        root.title,
-+        root.due_on,
-+        root.tag_id,
-+        items,
-+    ));
-+
-+    /// The item a row holds, with its estimate, blocker, labels and steps.
-+    fn item_of(
-+        row: ItemRow,
-+        estimates: &[EstimateRow],
-+        labels: &[ItemLabelsRow],
-+        steps: &[StepRow],
-+    ) -> Result<Item, RepoError> {
-+        let estimate = estimate_of(&row, estimates)?;
-+        let blocker = blocker_of(&row)?;
-+        let own_labels = labels
-+            .iter()
-+            .filter(|label| label.item_id == row.id)
-+            .cloned()
-+            .collect();
-+        let labels = in_order("item_labels", row.id, own_labels, |label| label.position)?
-+            .into_iter()
-+            .map(|label| label.value)
-+            .collect();
-+        let own_steps = steps
-+            .iter()
-+            .filter(|step| step.item_id == row.id)
-+            .cloned()
-+            .collect();
-+        let steps = in_order("steps", row.id, own_steps, |step| step.position)?
-+            .into_iter()
-+            .map(|step| Step::from_parts(step.text))
-+            .collect();
-+        Ok(Item::from_parts(
-+            row.id, row.text, row.done, estimate, blocker, labels, steps,
-+        ))
-+    }
-+
-+    /// One parent's rows sorted by position, when the positions are 0, 1, 2, …
-+    fn in_order<R>(
-+        table: &str,
-+        parent: impl std::fmt::Display,
-+        mut rows: Vec<R>,
-+        position: impl Fn(&R) -> i64,
-+    ) -> Result<Vec<R>, RepoError> {
-+        rows.sort_by_key(&position);
-+        let first_wrong =
-+            (0..rows.len()).find(|index| position(&rows[*index]) != position_of(*index));
-+        match first_wrong {
-+            Some(index) => Err(RepoError::Corrupt(format!(
-+                "{table} of {parent}: position {index} is missing or repeated"
-+            ))),
-+            None => Ok(rows),
-+        }
-+    }
-+
-+    /// An item's estimate: its one row in `estimates`, none when it has no row there.
-+    fn estimate_of(
-+        item: &ItemRow,
-+        estimates: &[EstimateRow],
-+    ) -> Result<Option<Estimate>, RepoError> {
-+        let mut own = estimates.iter().filter(|row| row.item_id == item.id);
-+        let (Some(row), None) = (own.next(), own.next()) else {
-+            return match estimates.iter().any(|row| row.item_id == item.id) {
-+                true => Err(RepoError::Corrupt(format!(
-+                    "estimates of {}: more than one row",
-+                    item.id
-+                ))),
-+                false => Ok(None),
-+            };
-+        };
-+        let amount = u32::try_from(row.amount).map_err(|_| {
-+            RepoError::Corrupt(format!("estimates.amount: {} is not a u32", row.amount))
-+        })?;
-+        Ok(Some(Estimate::from_parts(
-+            amount,
-+            time_unit(&row.unit)?,
-+            row.category_id,
-+        )))
-+    }
-+
-+    /// An item's blocker: none when its kind is empty, else the variant its kind names, whose
-+    /// column must be set.
-+    fn blocker_of(row: &ItemRow) -> Result<Option<Blocker>, RepoError> {
-+        let missing = |column: &str| {
-+            RepoError::Corrupt(format!(
-+                "items {}: {column} is empty for its blocker",
-+                row.id
-+            ))
-+        };
-+        match row.blocker_kind.as_deref() {
-+            None => Ok(None),
-+            Some("Until") => {
-+                let day = row
-+                    .blocker_until_day
-+                    .ok_or_else(|| missing("blocker_until_day"))?;
-+                Ok(Some(Blocker::Until { day }))
-+            }
-+            Some("WaitingOn") => {
-+                let tag = row
-+                    .blocker_waiting_on_tag_id
-+                    .ok_or_else(|| missing("blocker_waiting_on_tag_id"))?;
-+                Ok(Some(Blocker::WaitingOn { tag }))
-+            }
-+            Some(other) => Err(RepoError::Corrupt(format!(
-+                "items.blocker_kind: {other} is not a Blocker"
-+            ))),
-+        }
-+    }
-+
-+    /// The time unit a column names.
-+    fn time_unit(name: &str) -> Result<TimeUnit, RepoError> {
-+        match name {
-+            "Minutes" => Ok(TimeUnit::Minutes),
-+            "Hours" => Ok(TimeUnit::Hours),
-+            other => Err(RepoError::Corrupt(format!(
-+                "estimates.unit: {other} is not a TimeUnit"
-+            ))),
-+        }
-+    }
- }
- 
- /// A list index as the position column keeps it, for `to_rows` and for the order `from_rows`
-@@ -123,8 +347,51 @@ pub fn full_sample(
-     estimate_category: crate::features::tags::domain::tag::TagId,
-     blocker_waiting_on_tag: crate::features::tags::domain::tag::TagId,
- ) -> TodoList {
--    todo!(
--        "hole full_sample: one aggregate using every part of the model, built with from_parts from the arguments and fresh values (guide: .sorcerer/spellbook/generators/persistence/guidance/mapping.md)"
-+    let painting = Item::from_parts(
-+        ItemId::new(),
-+        "Paint the fence".to_owned(),
-+        false,
-+        Some(Estimate::from_parts(
-+            90,
-+            TimeUnit::Minutes,
-+            estimate_category,
-+        )),
-+        Some(Blocker::WaitingOn {
-+            tag: blocker_waiting_on_tag,
-+        }),
-+        vec!["outside".to_owned(), "weekend".to_owned()],
-+        vec![
-+            Step::from_parts("Choose a colour".to_owned()),
-+            Step::from_parts("Sand the old paint off".to_owned()),
-+        ],
-+    );
-+    let shopping = Item::from_parts(
-+        ItemId::new(),
-+        "Buy brushes".to_owned(),
-+        true,
-+        Some(Estimate::from_parts(2, TimeUnit::Hours, estimate_category)),
-+        Some(Blocker::Until {
-+            day: time::macros::date!(2026 - 12 - 04),
-+        }),
-+        vec!["errand".to_owned()],
-+        Vec::new(),
-+    );
-+    let cleaning = Item::from_parts(
-+        ItemId::new(),
-+        "Clean the brushes".to_owned(),
-+        false,
-+        None,
-+        None,
-+        Vec::new(),
-+        vec![Step::from_parts("Rinse them in warm water".to_owned())],
-+    );
-+    TodoList::from_parts(
-+        TodoListId::new(),
-+        owner,
-+        "Weekend jobs".to_owned(),
-+        Some(time::macros::date!(2026 - 12 - 05)),
-+        todo_list_tag,
-+        vec![painting, shopping, cleaning],
-     )
- }
- 
 diff --git a/src/features/todos/usecases/add_item_todo_list_test.rs b/src/features/todos/usecases/add_item_todo_list_test.rs
-index 245b204..396ae24 100644
+index 05847b5..1a2a63e 100644
 --- a/src/features/todos/usecases/add_item_todo_list_test.rs
 +++ b/src/features/todos/usecases/add_item_todo_list_test.rs
-@@ -116,9 +116,8 @@ async fn add_item_todo_list_refuses_and_saves_nothing() {
+@@ -112,9 +112,13 @@ async fn add_item_todo_list_refuses_and_saves_nothing() {
      let person = UserId::new();
  
      let cases: Vec<(TodoList, AddItemTodoListInput)> = {
 -        todo!(
 -            "hole refuse_add_item: save a TodoList for person in repos and give it with the input for which add_item refuses, one pair per error it can give of EmptyItem NoSuchItem (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
 -        )
-+let todo_list = repos.todo_lists.keep_a_sample(person);
-+vec![(todo_list, AddItemTodoListInput { text: " ".to_owned() })]
++        let todo_list = repos.todo_lists.keep_a_sample(person);
++        vec![(
++            todo_list,
++            AddItemTodoListInput {
++                text: " ".to_owned(),
++            },
++        )]
      };
  
      assert!(!cases.is_empty(), "no refusal was tried");
 diff --git a/src/features/todos/usecases/tick_todo_list_test.rs b/src/features/todos/usecases/tick_todo_list_test.rs
-index 69efccc..a661596 100644
+index 2c59881..53b7855 100644
 --- a/src/features/todos/usecases/tick_todo_list_test.rs
 +++ b/src/features/todos/usecases/tick_todo_list_test.rs
-@@ -116,9 +116,8 @@ async fn tick_todo_list_refuses_and_saves_nothing() {
+@@ -112,9 +112,13 @@ async fn tick_todo_list_refuses_and_saves_nothing() {
      let person = UserId::new();
  
      let cases: Vec<(TodoList, TickTodoListInput)> = {
 -        todo!(
 -            "hole refuse_tick: save a TodoList for person in repos and give it with the input for which tick refuses, one pair per error it can give of EmptyItem NoSuchItem (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
 -        )
-+let todo_list = repos.todo_lists.keep_a_sample(person);
-+vec![(todo_list, TickTodoListInput { item: ItemId::new() })]
++        let todo_list = repos.todo_lists.keep_a_sample(person);
++        vec![(
++            todo_list,
++            TickTodoListInput {
++                item: ItemId::new(),
++            },
++        )]
      };
  
      assert!(!cases.is_empty(), "no refusal was tried");

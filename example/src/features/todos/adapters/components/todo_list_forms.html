@@ -2,7 +2,7 @@
 {% import "shared/components/aggregate_fields.html" as field %}
 
 {% macro add_item() %}
-<form method="post" action="/todo_lists/{{ todo_list.id() }}/add_item">
+<form method="post" action="/todo_lists/{{ todo_list.id }}/add_item">
 <al-stack gap="sm">
   {% let errors = self.errors_for("add_item") %}
   {% let refused = self.refusal_for("add_item") %}
@@ -16,7 +16,7 @@
 {% endmacro %}
 
 {% macro tick(item, ) %}
-<form method="post" action="/todo_lists/{{ todo_list.id() }}/tick">
+<form method="post" action="/todo_lists/{{ todo_list.id }}/tick">
 <al-stack gap="sm">
   {% let errors = self.errors_for("tick") %}
   {% let refused = self.refusal_for("tick") %}

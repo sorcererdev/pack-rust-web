@@ -44,12 +44,12 @@ async fn the_list_shows_the_persons_own_only() {
 
     assert_eq!(response.status, 200, "{}", response.body);
     assert!(
-        response.body.contains(&format!("/todo_lists/{}", own.id())),
+        response.body.contains(&format!("/todo_lists/{}", own.id)),
         "{}",
         response.body
     );
     assert!(
-        !response.body.contains(&theirs.id().to_string()),
+        !response.body.contains(&theirs.id.to_string()),
         "{}",
         response.body
     );
@@ -60,20 +60,20 @@ async fn its_page_shows_it_and_its_forms() {
     let (app, person) = signed_in().await;
     let stored = stored_sample(&app.pool, &person).await.unwrap();
 
-    let response = app.get(&format!("/todo_lists/{}", stored.id())).await;
+    let response = app.get(&format!("/todo_lists/{}", stored.id)).await;
 
     assert_eq!(response.status, 200, "{}", response.body);
     assert!(
         response
             .body
-            .contains(&format!("action=\"/todo_lists/{}/add_item\"", stored.id())),
+            .contains(&format!("action=\"/todo_lists/{}/add_item\"", stored.id)),
         "no add_item form: {}",
         response.body
     );
     assert!(
         response
             .body
-            .contains(&format!("action=\"/todo_lists/{}/tick\"", stored.id())),
+            .contains(&format!("action=\"/todo_lists/{}/tick\"", stored.id)),
         "no tick form: {}",
         response.body
     );
@@ -86,7 +86,7 @@ async fn another_persons_or_a_missing_one_is_404() {
     let theirs = stored_sample(&app.pool, &a_stranger(&app).await)
         .await
         .unwrap();
-    let ids = [theirs.id(), TodoListId::new()];
+    let ids = [theirs.id, TodoListId::new()];
     let add_item_form = a_add_item_form(&app, &person).await;
     let tick_form = a_tick_form(&app, &person).await;
 
@@ -121,7 +121,7 @@ async fn a_write_from_another_site_is_403() {
     let (app, person) = signed_in().await;
     let here = format!(
         "/todo_lists/{}",
-        stored_sample(&app.pool, &person).await.unwrap().id()
+        stored_sample(&app.pool, &person).await.unwrap().id
     );
 
     assert_eq!(
@@ -218,7 +218,7 @@ async fn a_create_form(app: &TestApp, person: &UserId) -> Vec<(&'static str, Str
             crate::features::tags::adapters::sqlite_tag_repo::stored_sample(&app.pool, person)
                 .await
                 .unwrap()
-                .id()
+                .id
                 .to_string(),
         ),
     ]
@@ -229,7 +229,7 @@ async fn deleting_answers_hx_redirect_to_the_list() {
     let (app, person) = signed_in().await;
     let here = format!(
         "/todo_lists/{}",
-        stored_sample(&app.pool, &person).await.unwrap().id()
+        stored_sample(&app.pool, &person).await.unwrap().id
     );
 
     let response = app.htmx_form("DELETE", &here, &[] as &[(&str, &str)]).await;
@@ -244,10 +244,10 @@ async fn deleting_answers_hx_redirect_to_the_list() {
 async fn deleting_one_in_use_is_409() {
     let (app, person) = signed_in().await;
     let stored = stored_sample(&app.pool, &person).await.unwrap();
-    crate::features::todos::adapters::sqlite_todo_list_repo::a_row_naming(&app.pool, &stored.id())
+    crate::features::todos::adapters::sqlite_todo_list_repo::a_row_naming(&app.pool, &stored.id)
         .await
         .unwrap();
-    let here = format!("/todo_lists/{}", stored.id());
+    let here = format!("/todo_lists/{}", stored.id);
 
     let response = app.htmx_form("DELETE", &here, &[] as &[(&str, &str)]).await;
 
@@ -263,7 +263,7 @@ async fn add_item_goes_back_to_the_page_or_shows_its_refusal() {
     let (app, person) = signed_in().await;
     let here = format!(
         "/todo_lists/{}",
-        stored_sample(&app.pool, &person).await.unwrap().id()
+        stored_sample(&app.pool, &person).await.unwrap().id
     );
     let form = a_add_item_form(&app, &person).await;
 
@@ -287,7 +287,7 @@ async fn add_item_with_a_bad_text_is_422() {
     let bad = " ";
     let here = format!(
         "/todo_lists/{}",
-        stored_sample(&app.pool, &person).await.unwrap().id()
+        stored_sample(&app.pool, &person).await.unwrap().id
     );
     let form = testing::with_field(a_add_item_form(&app, &person).await, "text", bad);
 
@@ -313,7 +313,7 @@ async fn tick_goes_back_to_the_page_or_shows_its_refusal() {
     let (app, person) = signed_in().await;
     let here = format!(
         "/todo_lists/{}",
-        stored_sample(&app.pool, &person).await.unwrap().id()
+        stored_sample(&app.pool, &person).await.unwrap().id
     );
     let form = a_tick_form(&app, &person).await;
 
@@ -337,7 +337,7 @@ async fn tick_with_a_bad_item_is_422() {
     let bad = "nonsense";
     let here = format!(
         "/todo_lists/{}",
-        stored_sample(&app.pool, &person).await.unwrap().id()
+        stored_sample(&app.pool, &person).await.unwrap().id
     );
     let form = testing::with_field(a_tick_form(&app, &person).await, "item", bad);
 

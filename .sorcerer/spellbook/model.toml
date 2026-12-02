@@ -24,10 +24,11 @@ owner = "UserId"
 # The kinds table says which Rust types are plain values: its `rust` column, and the `accepts`
 # column for the other types that count (an `i32` is an int). Its `suffix` column is what a column
 # name takes after the field's (`exercise` is `exercise_id`).
-kinds = { table = "kinds", type = "rust", also = "accepts", suffix = "suffix" }
+kinds = { table = "kinds", type = "rust", also = "accepts", suffix = "suffix", import = "import" }
 
-# The function the generated code rebuilds a type with, from its parts.
-rebuild = "from_parts"
+# Every field of a root and of its owned types is `pub`: the generated code reads them directly
+# and builds a type with a struct literal. A private field is a problem on the model screen.
+fields = "public"
 
 # Where a root's repository lives. A reference to a root with no such file reads "not generated
 # yet" on the screen, which is true until the repository is written.
@@ -62,6 +63,11 @@ position = "position"
 column   = "{= field =}{= suffix =}"
 # The columns of a value kept inside its holder: `weight_value`, `weight_unit`.
 inline   = "{= field =}_{= part =}"
+# Whether an optional value kept inside its holder is there: `spare_present` for
+# `spare: Option<Weight>`. Without it a value whose every field may be empty could not be told
+# from none. Enums need none (their kind column says it), and a value in a table of its own has a
+# row or not.
+present  = "{= field =}_present"
 # Which variant an enum holds: `load_kind` for `load: Load` kept in its holder's row, and
 # `load_kind` too in the enum's own table, where `field` is the type's name (`Load`).
 tag      = "{= field|snake =}_kind"
@@ -75,8 +81,8 @@ names    = "snake"
 # The kinds table's column the screen shows beside each column's kind.
 shown    = "sqlite"
 # The kinds of the columns the rules add: ids and links are `ref`, a position is an `int`, a
-# variant's name is `text`, the owner is a `user`.
-kinds    = { id = "ref", position = "int", variant = "text", owner = "user" }
+# variant's name is `text`, the owner is a `user`, the presence of an optional value is a `bool`.
+kinds    = { id = "ref", position = "int", variant = "text", owner = "user", presence = "bool" }
 
 # The rule choices. Each is the pack's own; spellbook has no default for any of them.
 # A value kept inside its holder (`weight: Weight`) or an enum with data: `inline` writes its parts

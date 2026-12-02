@@ -16,9 +16,9 @@ pub async fn list_notes(note_repo: &dyn NoteRepo, user: &UserId) -> Result<Vec<N
 /// Example: a tag named `Home` is labelled `Home`; a note with no text is labelled by its id.
 pub fn label(note: &Note) -> String {
     std::iter::empty::<String>()
-        .chain(std::iter::once(note.text().to_string()))
+        .chain(std::iter::once(note.text.to_string()))
         .next()
-        .unwrap_or_else(|| note.id().to_string())
+        .unwrap_or_else(|| note.id.to_string())
 }
 
 #[cfg(test)]

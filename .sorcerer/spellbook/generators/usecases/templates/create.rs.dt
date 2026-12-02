@@ -77,7 +77,7 @@ pub async fn create_{= root_ =}(
     ){= if root.constructor.error =}
     .map_err(Create{= Root =}Error::Refused)?{= end =};
     {= root_ =}_repo.save(&{= root_ =}).await?;
-    Ok({= root_ =}.id())
+    Ok({= root_ =}.id)
 }
 
 #[cfg(test)]

@@ -1,0 +1,117 @@
+# Written by spellbook when a step runs for Checklist. Commit it.
+# It remembers what the code cannot say. The project, not this file, decides what is done.
+root    = "Checklist"
+feature = "checklists"
+shared  = true
+
+[shape]
+lines = [
+  "Action.check: Check",
+  "Action.needs: Needs",
+  "Action.text: String",
+  "Check.ByEye",
+  "Check.Measured",
+  "Checklist.id: ChecklistId",
+  "Checklist.sections: Vec<Section>",
+  "Checklist.tag: TagId",
+  "Checklist.title: String",
+  "Needs.Ready",
+  "Needs.WorkOf.tag: TagId",
+  "Section.actions: Vec<Action>",
+  "Section.heading: String",
+  "Section.id: SectionId",
+  "Section.keywords: Vec<String>",
+  "Section.note: Option<String>",
+  "Section.time_box: Option<TimeBox>",
+  "TimeBox.minutes: u32",
+  "TimeBox.strict: bool",
+]
+
+[tables]
+changes = []
+
+[[tables.layout]]
+name    = "checklists"
+address = "Checklist"
+columns = [
+  { name = "id", address = "Checklist#id", kind = "ref", role = "id" },
+  { name = "title", address = "Checklist.title", kind = "text", role = "value" },
+  { name = "tag_id", address = "Checklist.tag", kind = "ref", role = "reference" },
+]
+
+[[tables.layout]]
+name    = "sections"
+address = "Checklist.sections"
+columns = [
+  { name = "id", address = "Checklist.sections#id", kind = "ref", role = "id" },
+  { name = "checklist_id", address = "Checklist.sections#parent", kind = "ref", role = "parent" },
+  { name = "position", address = "Checklist.sections#position", kind = "int", role = "position" },
+  { name = "heading", address = "Checklist.sections.heading", kind = "text", role = "value" },
+  { name = "note", address = "Checklist.sections.note", kind = "text", nullable = true, role = "value" },
+  { name = "time_box_present", address = "Checklist.sections.time_box#presence", kind = "bool", role = "presence" },
+  { name = "time_box_minutes", address = "Checklist.sections.time_box.minutes", kind = "int", nullable = true, role = "value" },
+  { name = "time_box_strict", address = "Checklist.sections.time_box.strict", kind = "bool", nullable = true, role = "value" },
+]
+
+[[tables.layout]]
+name    = "section_keywords"
+address = "Checklist.sections.keywords"
+columns = [
+  { name = "id", address = "Checklist.sections.keywords#id", kind = "ref", role = "surrogate" },
+  { name = "section_id", address = "Checklist.sections.keywords#parent", kind = "ref", role = "parent" },
+  { name = "position", address = "Checklist.sections.keywords#position", kind = "int", role = "position" },
+  { name = "value", address = "Checklist.sections.keywords#value", kind = "text", role = "value" },
+]
+
+[[tables.layout]]
+name    = "actions"
+address = "Checklist.sections.actions"
+columns = [
+  { name = "id", address = "Checklist.sections.actions#id", kind = "ref", role = "surrogate" },
+  { name = "section_id", address = "Checklist.sections.actions#parent", kind = "ref", role = "parent" },
+  { name = "position", address = "Checklist.sections.actions#position", kind = "int", role = "position" },
+  { name = "text", address = "Checklist.sections.actions.text", kind = "text", role = "value" },
+  { name = "check", address = "Checklist.sections.actions.check", kind = "text", role = "variant" },
+  { name = "needs_kind", address = "Checklist.sections.actions.needs#tag", kind = "text", role = "tag" },
+  { name = "needs_work_of_tag_id", address = "Checklist.sections.actions.needs.WorkOf.tag", kind = "ref", nullable = true, role = "reference" },
+]
+
+[steps.aggregate-routes]
+at    = "2026-11-27T00:00:00+00:00"
+files = [
+  "src/features/checklists/adapters/checklist_routes.rs",
+  "src/features/checklists/adapters/checklist_routes_test.rs",
+  "src/features/checklists/adapters/pages/checklists_index.rs",
+  "src/features/checklists/adapters/pages/checklists_index.html",
+  "src/features/checklists/adapters/pages/checklist_show.rs",
+  "src/features/checklists/adapters/pages/checklist_show.html",
+  "src/shared/layout/links/checklists.html",
+]
+
+[steps.persistence]
+at    = "2026-11-27T00:00:00+00:00"
+files = [
+  "migrations/20261127000800_create_checklist_tables.sql",
+  "src/features/checklists/ports/checklist_repo.rs",
+  "src/features/checklists/adapters/checklist_rows.rs",
+  "src/features/checklists/adapters/checklist_rows_test.rs",
+  "src/features/checklists/adapters/sqlite_checklist_repo.rs",
+  "src/features/checklists/adapters/sqlite_checklist_repo_test.rs",
+  "src/features/checklists/adapters/memory_checklist_repo.rs",
+  "src/features/checklists/adapters/memory_checklist_repo_test.rs",
+]
+
+[steps.usecases]
+at    = "2026-11-27T00:00:00+00:00"
+files = [
+  "src/features/checklists/usecases/find_checklist.rs",
+  "src/features/checklists/usecases/find_checklist_test.rs",
+  "src/features/checklists/usecases/list_checklists.rs",
+  "src/features/checklists/usecases/list_checklists_test.rs",
+]
+
+[choices.methods]
+left_out = []
+
+[choices.writes]
+value = "read-only"

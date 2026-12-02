@@ -34,7 +34,7 @@ impl MemoryNoteRepo {
     /// use case's test starts from. Its references are fresh ids with nothing kept behind them, so
     /// a test that needs one to be the person's keeps that one itself.
     ///
-    /// Example: `let stored = repo.keep_a_sample(owner);` then `repo.find(&owner, &stored.id())` finds it.
+    /// Example: `let stored = repo.keep_a_sample(owner);` then `repo.find(&owner, &stored.id)` finds it.
     pub fn keep_a_sample(&self, owner: UserId) -> Note {
         let sample = full_sample(
             owner,
@@ -55,7 +55,7 @@ impl NoteRepo for MemoryNoteRepo {
         let kept = self.kept()?;
         Ok(kept
             .iter()
-            .find(|stored| stored.id() == *id && stored.owner() == *owner)
+            .find(|stored| stored.id == *id && stored.owner == *owner)
             .cloned())
     }
 
@@ -63,10 +63,10 @@ impl NoteRepo for MemoryNoteRepo {
         let mut found: Vec<Note> = self
             .kept()?
             .iter()
-            .filter(|stored| stored.owner() == *owner)
+            .filter(|stored| stored.owner == *owner)
             .cloned()
             .collect();
-        found.sort_by_key(|stored| std::cmp::Reverse(stored.id()));
+        found.sort_by_key(|stored| std::cmp::Reverse(stored.id));
         Ok(found)
     }
 
@@ -74,7 +74,7 @@ impl NoteRepo for MemoryNoteRepo {
         let mut kept = self.kept()?;
         let taken_by_another = kept
             .iter()
-            .any(|stored| stored.id() == note.id() && stored.owner() != note.owner());
+            .any(|stored| stored.id == note.id && stored.owner != note.owner);
         if taken_by_another {
             return Err(RepoError::Conflict(vec![
                 "id".to_string(),
@@ -84,7 +84,7 @@ impl NoteRepo for MemoryNoteRepo {
         if parts_kept_elsewhere(&kept, note) {
             return Err(RepoError::Conflict(vec!["id".to_string()]));
         }
-        kept.retain(|stored| stored.id() != note.id());
+        kept.retain(|stored| stored.id != note.id);
         kept.push(note.clone());
         Ok(())
     }
@@ -92,7 +92,7 @@ impl NoteRepo for MemoryNoteRepo {
     async fn delete(&self, owner: &UserId, id: &NoteId) -> Result<bool, RepoError> {
         let mut kept = self.kept()?;
         let before = kept.len();
-        kept.retain(|stored| !(stored.id() == *id && stored.owner() == *owner));
+        kept.retain(|stored| !(stored.id == *id && stored.owner == *owner));
         Ok(kept.len() < before)
     }
 }
@@ -103,7 +103,7 @@ impl NoteRepo for MemoryNoteRepo {
 fn parts_kept_elsewhere(kept: &[Note], note: &Note) -> bool {
     let ids = own_part_ids(note);
     kept.iter()
-        .filter(|stored| stored.id() != note.id())
+        .filter(|stored| stored.id != note.id)
         .any(|stored| own_part_ids(stored).iter().any(|id| ids.contains(id)))
 }
 

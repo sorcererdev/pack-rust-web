@@ -108,7 +108,7 @@ async fn todo_list_options(
         create_tag: choices(
             crate::features::tags::usecases::list_tags::list_tags(&*state.tag_repo, &user.id)
                 .await?,
-            |row| row.id(),
+            |row| row.id,
             crate::features::tags::usecases::list_tags::label,
         ),
     })

@@ -45,12 +45,12 @@ async fn the_list_shows_the_persons_own_only() {
 
     assert_eq!(response.status, 200, "{}", response.body);
     assert!(
-        response.body.contains(&format!("/notes/{}", own.id())),
+        response.body.contains(&format!("/notes/{}", own.id)),
         "{}",
         response.body
     );
     assert!(
-        !response.body.contains(&theirs.id().to_string()),
+        !response.body.contains(&theirs.id.to_string()),
         "{}",
         response.body
     );
@@ -61,27 +61,27 @@ async fn its_page_shows_it_and_its_forms() {
     let (app, person) = signed_in().await;
     let stored = stored_sample(&app.pool, &person).await.unwrap();
 
-    let response = app.get(&format!("/notes/{}", stored.id())).await;
+    let response = app.get(&format!("/notes/{}", stored.id)).await;
 
     assert_eq!(response.status, 200, "{}", response.body);
     assert!(
         response
             .body
-            .contains(&format!("action=\"/notes/{}/clear\"", stored.id())),
+            .contains(&format!("action=\"/notes/{}/clear\"", stored.id)),
         "no clear form: {}",
         response.body
     );
     assert!(
         response
             .body
-            .contains(&format!("action=\"/notes/{}/tidy\"", stored.id())),
+            .contains(&format!("action=\"/notes/{}/tidy\"", stored.id)),
         "no tidy form: {}",
         response.body
     );
     assert!(
         response
             .body
-            .contains(&format!("action=\"/notes/{}/relink\"", stored.id())),
+            .contains(&format!("action=\"/notes/{}/relink\"", stored.id)),
         "no relink form: {}",
         response.body
     );
@@ -94,7 +94,7 @@ async fn another_persons_or_a_missing_one_is_404() {
     let theirs = stored_sample(&app.pool, &a_stranger(&app).await)
         .await
         .unwrap();
-    let ids = [theirs.id(), NoteId::new()];
+    let ids = [theirs.id, NoteId::new()];
     let update_form = an_update_form(&app, &person).await;
     let clear_form = a_clear_form(&app, &person).await;
     let tidy_form = a_tidy_form(&app, &person).await;
@@ -147,7 +147,7 @@ async fn a_write_from_another_site_is_403() {
     let (app, person) = signed_in().await;
     let here = format!(
         "/notes/{}",
-        stored_sample(&app.pool, &person).await.unwrap().id()
+        stored_sample(&app.pool, &person).await.unwrap().id
     );
 
     assert_eq!(
@@ -236,7 +236,7 @@ async fn create_with_another_persons_list_is_422() {
     let form = testing::with_field(
         a_create_form(&app, &person).await,
         "list",
-        &theirs.id().to_string(),
+        &theirs.id.to_string(),
     );
 
     let response = app.post_form("/notes", &form).await;
@@ -264,7 +264,7 @@ async fn a_create_form(app: &TestApp, person: &UserId) -> Vec<(&'static str, Str
             )
             .await
             .unwrap()
-            .id()
+            .id
             .to_string(),
         ),
     ]
@@ -275,13 +275,13 @@ async fn the_edit_page_sends_a_put() {
     let (app, person) = signed_in().await;
     let stored = stored_sample(&app.pool, &person).await.unwrap();
 
-    let response = app.get(&format!("/notes/{}/edit", stored.id())).await;
+    let response = app.get(&format!("/notes/{}/edit", stored.id)).await;
 
     assert_eq!(response.status, 200, "{}", response.body);
     assert!(
         response
             .body
-            .contains(&format!("hx-put=\"/notes/{}\"", stored.id())),
+            .contains(&format!("hx-put=\"/notes/{}\"", stored.id)),
         "{}",
         response.body
     );
@@ -291,7 +291,7 @@ async fn the_edit_page_sends_a_put() {
 async fn saving_answers_hx_redirect_to_its_page() {
     let (app, person) = signed_in().await;
     let stored = stored_sample(&app.pool, &person).await.unwrap();
-    let here = format!("/notes/{}", stored.id());
+    let here = format!("/notes/{}", stored.id);
     let form = an_update_form(&app, &person).await;
 
     let response = app.htmx_form("PUT", &here, &form).await;
@@ -300,7 +300,7 @@ async fn saving_answers_hx_redirect_to_its_page() {
     assert_eq!(response.header("hx-redirect"), Some(here.as_str()));
     let saved =
         crate::features::notes::adapters::sqlite_note_repo::SqliteNoteRepo::new(app.pool.clone())
-            .find(&person, &stored.id())
+            .find(&person, &stored.id)
             .await
             .unwrap()
             .unwrap();
@@ -325,7 +325,7 @@ async fn update_with_a_bad_text_is_422() {
     let form = testing::with_field(an_update_form(&app, &person).await, "text", bad);
 
     let response = app
-        .htmx_form("PUT", &format!("/notes/{}", stored.id()), &form)
+        .htmx_form("PUT", &format!("/notes/{}", stored.id), &form)
         .await;
 
     assert_eq!(response.status, 422, "{}", response.body);
@@ -345,7 +345,7 @@ async fn deleting_answers_hx_redirect_to_the_list() {
     let (app, person) = signed_in().await;
     let here = format!(
         "/notes/{}",
-        stored_sample(&app.pool, &person).await.unwrap().id()
+        stored_sample(&app.pool, &person).await.unwrap().id
     );
 
     let response = app.htmx_form("DELETE", &here, &[] as &[(&str, &str)]).await;
@@ -360,10 +360,10 @@ async fn deleting_answers_hx_redirect_to_the_list() {
 async fn deleting_one_in_use_is_409() {
     let (app, person) = signed_in().await;
     let stored = stored_sample(&app.pool, &person).await.unwrap();
-    crate::features::notes::adapters::sqlite_note_repo::a_row_naming(&app.pool, &stored.id())
+    crate::features::notes::adapters::sqlite_note_repo::a_row_naming(&app.pool, &stored.id)
         .await
         .unwrap();
-    let here = format!("/notes/{}", stored.id());
+    let here = format!("/notes/{}", stored.id);
 
     let response = app.htmx_form("DELETE", &here, &[] as &[(&str, &str)]).await;
 
@@ -379,7 +379,7 @@ async fn clear_goes_back_to_the_page_or_shows_its_refusal() {
     let (app, person) = signed_in().await;
     let here = format!(
         "/notes/{}",
-        stored_sample(&app.pool, &person).await.unwrap().id()
+        stored_sample(&app.pool, &person).await.unwrap().id
     );
     let form = a_clear_form(&app, &person).await;
 
@@ -413,7 +413,7 @@ async fn tidy_goes_back_to_the_page_or_shows_its_refusal() {
     let (app, person) = signed_in().await;
     let here = format!(
         "/notes/{}",
-        stored_sample(&app.pool, &person).await.unwrap().id()
+        stored_sample(&app.pool, &person).await.unwrap().id
     );
     let form = a_tidy_form(&app, &person).await;
 
@@ -437,7 +437,7 @@ async fn tidy_with_a_bad_shout_is_422() {
     let bad = "maybe";
     let here = format!(
         "/notes/{}",
-        stored_sample(&app.pool, &person).await.unwrap().id()
+        stored_sample(&app.pool, &person).await.unwrap().id
     );
     let form = testing::with_field(a_tidy_form(&app, &person).await, "shout", bad);
 
@@ -466,7 +466,7 @@ async fn relink_goes_back_to_the_page_or_shows_its_refusal() {
     let (app, person) = signed_in().await;
     let here = format!(
         "/notes/{}",
-        stored_sample(&app.pool, &person).await.unwrap().id()
+        stored_sample(&app.pool, &person).await.unwrap().id
     );
     let form = a_relink_form(&app, &person).await;
 
@@ -490,7 +490,7 @@ async fn relink_with_a_bad_list_is_422() {
     let bad = "nonsense";
     let here = format!(
         "/notes/{}",
-        stored_sample(&app.pool, &person).await.unwrap().id()
+        stored_sample(&app.pool, &person).await.unwrap().id
     );
     let form = testing::with_field(a_relink_form(&app, &person).await, "list", bad);
 
@@ -511,12 +511,12 @@ async fn relink_with_another_persons_list_is_422() {
     .unwrap();
     let here = format!(
         "/notes/{}",
-        stored_sample(&app.pool, &person).await.unwrap().id()
+        stored_sample(&app.pool, &person).await.unwrap().id
     );
     let form = testing::with_field(
         a_relink_form(&app, &person).await,
         "list",
-        &theirs.id().to_string(),
+        &theirs.id.to_string(),
     );
 
     let response = app.post_form(&format!("{here}/relink"), &form).await;
@@ -540,7 +540,7 @@ async fn a_relink_form(app: &TestApp, person: &UserId) -> Vec<(&'static str, Str
         crate::features::todos::adapters::sqlite_todo_list_repo::stored_sample(&app.pool, person)
             .await
             .unwrap()
-            .id()
+            .id
             .to_string(),
     )]
 }

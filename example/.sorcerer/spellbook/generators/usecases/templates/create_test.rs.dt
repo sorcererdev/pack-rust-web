@@ -36,7 +36,7 @@ async fn create_{= root_ =}_saves_it{= if not root.shared =}_for_its_owner{= end
     let input = Create{= Root =}Input {
 {= for p in root.constructor.params =}
 {= if p.role == "reference" and not p.target_part and not p.target_shared =}
-        {= p.name =}: {= if p.optional =}Some({= end =}repos.{= p.name =}.keep_a_sample(person).id(){= if p.optional =}){= end =},
+        {= p.name =}: {= if p.optional =}Some({= end =}repos.{= p.name =}.keep_a_sample(person).id{= if p.optional =}){= end =},
 {= elif p.role == "reference" and p.target_part =}
         {= p.name =}: {= if p.optional =}Some({= end =}{= p.core =}::new(){= if p.optional =}){= end =},
 {= elif p.role == "reference" =}
@@ -55,7 +55,7 @@ async fn create_{= root_ =}_saves_it{= if not root.shared =}_for_its_owner{= end
     assert!(repos.{= roots_ =}.find(&id).await.unwrap().is_some());
 {= else =}
     let stored = repos.{= roots_ =}.find(&person, &id).await.unwrap();
-    assert_eq!(stored.map(|{= root_ =}| {= root_ =}.{= root.owner =}()), Some(person));
+    assert_eq!(stored.map(|{= root_ =}| {= root_ =}.{= root.owner =}), Some(person));
     assert_eq!(repos.{= roots_ =}.find(&UserId::new(), &id).await.unwrap(), None);
 {= end =}
 }
@@ -70,9 +70,9 @@ async fn create_{= root_ =}_refuses_another_persons_{= p.name =}() {
     let input = Create{= Root =}Input {
 {= for q in root.constructor.params =}
 {= if q.name == p.name =}
-        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(stranger).id(){= if q.optional =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(stranger).id{= if q.optional =}){= end =},
 {= elif q.role == "reference" and not q.target_part and not q.target_shared =}
-        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id(){= if q.optional =}){= end =},
+        {= q.name =}: {= if q.optional =}Some({= end =}repos.{= q.name =}.keep_a_sample(person).id{= if q.optional =}){= end =},
 {= elif q.role == "reference" and q.target_part =}
         {= q.name =}: {= if q.optional =}Some({= end =}{= q.core =}::new(){= if q.optional =}){= end =},
 {= elif q.role == "reference" =}
