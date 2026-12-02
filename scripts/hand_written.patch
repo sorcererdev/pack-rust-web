@@ -47,10 +47,10 @@ index b20fd2f..a8f482c 100644
  
  /// The same exercise with the last item of each of the root's lists taken off, and every
 diff --git a/src/features/notes/adapters/note_rows.rs b/src/features/notes/adapters/note_rows.rs
-index 4c9c58d..a4fd370 100644
+index 27c10dc..eb50018 100644
 --- a/src/features/notes/adapters/note_rows.rs
 +++ b/src/features/notes/adapters/note_rows.rs
-@@ -39,18 +39,27 @@ pub struct NoteRows {
+@@ -40,18 +40,27 @@ pub struct NoteRows {
  /// list in its order. A part's row carries its parent's key and, in a list, its place from 0
  /// (`position_of`).
  pub fn to_rows(note: &Note) -> NoteRows {
@@ -84,7 +84,7 @@ index 4c9c58d..a4fd370 100644
  }
  
  /// A list index as the position column keeps it, for `to_rows` and for the order `from_rows`
-@@ -69,9 +78,12 @@ pub fn full_sample(
+@@ -70,9 +79,12 @@ pub fn full_sample(
      owner: crate::features::accounts::domain::user::UserId,
      note_list: crate::features::todos::domain::todo_list::TodoListId,
  ) -> Note {
@@ -223,10 +223,10 @@ index e0cfa8f..255c82f 100644
 +    assert!(response.body.contains(&chosen), "{}", response.body);
 +}
 diff --git a/src/features/projects/domain/milestone.rs b/src/features/projects/domain/milestone.rs
-index 78e8272..8120888 100644
+index bfb80d7..f32f362 100644
 --- a/src/features/projects/domain/milestone.rs
 +++ b/src/features/projects/domain/milestone.rs
-@@ -128,9 +128,8 @@ fn checked(input: MilestoneInput) -> Result<MilestoneInput, FieldErrors> {
+@@ -129,9 +129,8 @@ fn checked(input: MilestoneInput) -> Result<MilestoneInput, FieldErrors> {
  /// a field written `name:text:unique` (or `spellbook new add-unique` for a model already made),
  /// kept by the database and listed in `UNIQUE`.
  fn invariants(input: &MilestoneInput) -> FieldErrors {
@@ -413,10 +413,10 @@ index d60a65c..57ead65 100644
 +    }
  }
 diff --git a/src/features/tasks/domain/task.rs b/src/features/tasks/domain/task.rs
-index 808bb98..dc3720f 100644
+index 10a4e83..cc7028e 100644
 --- a/src/features/tasks/domain/task.rs
 +++ b/src/features/tasks/domain/task.rs
-@@ -127,9 +127,7 @@ fn checked(input: TaskInput) -> Result<TaskInput, FieldErrors> {
+@@ -128,9 +128,7 @@ fn checked(input: TaskInput) -> Result<TaskInput, FieldErrors> {
  /// a field written `name:text:unique` (or `spellbook new add-unique` for a model already made),
  /// kept by the database and listed in `UNIQUE`.
  fn invariants(input: &TaskInput) -> FieldErrors {
@@ -562,10 +562,10 @@ index 7c76b7a..a22af4a 100644
      <form hx-delete="/todo_lists/{{ todo_list.id }}" hx-confirm="Delete this todo list?" hx-target="main" hx-select="main" hx-swap="outerHTML">
        <al-button variant="destructive"><button type="submit">Delete</button></al-button>
 diff --git a/src/features/todos/adapters/todo_list_rows.rs b/src/features/todos/adapters/todo_list_rows.rs
-index f57126d..c2649fe 100644
+index ccfe881..617e491 100644
 --- a/src/features/todos/adapters/todo_list_rows.rs
 +++ b/src/features/todos/adapters/todo_list_rows.rs
-@@ -91,18 +91,248 @@ pub struct TodoListRows {
+@@ -93,18 +93,248 @@ pub struct TodoListRows {
  /// list in its order. A part's row carries its parent's key and, in a list, its place from 0
  /// (`position_of`).
  pub fn to_rows(todo_list: &TodoList) -> TodoListRows {
@@ -820,7 +820,7 @@ index f57126d..c2649fe 100644
  }
  
  /// A list index as the position column keeps it, for `to_rows` and for the order `from_rows`
-@@ -123,9 +353,62 @@ pub fn full_sample(
+@@ -125,9 +355,62 @@ pub fn full_sample(
      estimate_category: crate::features::tags::domain::tag::TagId,
      blocker_waiting_on_tag: crate::features::tags::domain::tag::TagId,
  ) -> TodoList {

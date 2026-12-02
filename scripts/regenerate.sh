@@ -61,11 +61,15 @@ check_private_field_problem() {
 }
 
 # A kind's type is short in every generated file and comes with its one import (`use time::Date;`),
-# the way rustfmt keeps it. The todo list fixture keeps one `time::Date` written out on purpose:
+# the way rustfmt keeps it. The todo list fixture keeps one `time::Date` written out on purpose
 # `spellbook model` reads a hand-written root with either spelling, which the model screens above
 # prove.
 check_no_long_paths() {
-  if grep -rn "time::Date\b\|time::OffsetDateTime\b" src --include='*.rs' --exclude=todo_list.rs | grep -v ':[0-9]*:use '; then
+  # The files a kind's type is written into: the domain, the rows, the repositories. (The use cases
+  # copy what the hand-written root says, and the app's shared files are not the kinds' business.)
+  if grep -rn "time::Date\b\|time::OffsetDateTime\b" src/features --include='*.rs' \
+    --include='*_rows.rs' --exclude=todo_list.rs --exclude-dir=usecases --exclude-dir=components \
+    | grep -v ':[0-9]*:use '; then
     echo "regenerate: a generated file writes a date type out in full (above)" >&2
     exit 1
   fi

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Short kinds and one import each.** `tables.toml`'s `rust` column is short (`Date`,
+  `OffsetDateTime`, `UserId`) and a new `import` column holds the `use` line; `model.toml` names it
+  (`kinds = { …, import = "import" }`). `aggregate-root`, `model` (for a date field), `add-field`
+  (adds `use time::Date;` once) and the rows file write the imports of the kinds they use, the
+  rows file's in rustfmt's order (`tables.used_kinds`). Needs spellbook 0.12.
+
 - **Public fields** (`model.toml`: `fields = "public"`, `rebuild` removed). Every generator reads
   fields (`stored.id`, `workout.entries`) and builds with struct literals: `aggregate-root` writes
   `pub` fields with no getters and no `from_parts` (`new` builds a literal), and `persistence`,

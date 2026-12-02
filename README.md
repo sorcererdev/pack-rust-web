@@ -289,8 +289,8 @@ on them); SQL words (`group`, `order`) are fine, since the columns are quoted.
 | `int` | `i64` | `INTEGER` | number |
 | `float` | `f64` (finite) | `REAL` | number, any step |
 | `bool` | `bool` | `INTEGER` | checkbox (unticked is `false`) |
-| `date` | `time::Date` | `TEXT`, `2026-11-27` | date |
-| `datetime` | `time::OffsetDateTime` | `TEXT`, RFC 3339 | datetime-local, read as UTC |
+| `date` | `Date` (`use time::Date;`) | `TEXT`, `2026-11-27` | date |
+| `datetime` | `OffsetDateTime` (`use time::OffsetDateTime;`) | `TEXT`, RFC 3339 | datetime-local, read as UTC |
 | `ref:<plural>` | `<Name>Id` | `TEXT REFERENCES <plural> (id)` | select of the person's own rows |
 | `…?` | `Option<…>` | nullable | may be left empty |
 | `…:unique` | listed in `UNIQUE` | `CREATE UNIQUE INDEX … (user_id, field)` | a second one of the person's gets "Already taken" |
@@ -300,7 +300,10 @@ also the feature folder that holds the model named like the field: `ProjectId` c
 `crate::features::projects::domain::project`. When your feature is named otherwise, the build
 fails on that import and names the path; fix the imports by hand. Deleting a referenced row deletes
 the rows that need it (`ON DELETE CASCADE`), or empties an optional reference (`SET NULL`). The
-kinds are pack data, in `.sorcerer/spellbook/tables.toml`.
+kinds are pack data, in `.sorcerer/spellbook/tables.toml`. Their Rust types are short, each with
+its `use` line in the `import` column; a generated file writes the imports of the kinds it uses,
+once each, in the order rustfmt keeps. A hand-written root may write `time::Date` or `Date`:
+`spellbook model` reads both as a date.
 
 A unique field is unique to each person: two people may share a value. Its sample in
 `sample_input()` is a new value each time (`sample_text()`, `sample_number()`, `sample_day()`),
@@ -320,7 +323,7 @@ the code says what you meant. The pack tells spellbook where to look in
   `mod.rs` files and `*_test.rs` files are left out.
 - **Who owns it.** A root with a field `UserId` belongs to one person. Without one it is shared.
 - **Which fields are plain values.** The kinds in `tables.toml` (a `String` is text, an `i32` is an
-  int, a `time::Date` is a date). The `accepts` column lists the other Rust types a kind counts for.
+  int, a `Date` or `time::Date` is a date). The `accepts` column lists the other Rust types a kind counts for.
 - **Fields are public.** `fields = "public"`: every field of a root and of the types it owns is
   `pub`, the generated code reads them directly and builds a type with a struct literal. A private
   field is a problem on the `spellbook model` screen (write it `pub`). Needs spellbook 0.12.
