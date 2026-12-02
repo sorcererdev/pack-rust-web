@@ -63,6 +63,11 @@ position = "position"
 column   = "{= field =}{= suffix =}"
 # The columns of a value kept inside its holder: `weight_value`, `weight_unit`.
 inline   = "{= field =}_{= part =}"
+# Whether an optional value kept inside its holder is there: `spare_present` for
+# `spare: Option<Weight>`. Without it a value whose every field may be empty could not be told
+# from none. Enums need none (their kind column says it), and a value in a table of its own has a
+# row or not.
+present  = "{= field =}_present"
 # Which variant an enum holds: `load_kind` for `load: Load` kept in its holder's row, and
 # `load_kind` too in the enum's own table, where `field` is the type's name (`Load`).
 tag      = "{= field|snake =}_kind"
@@ -76,8 +81,8 @@ names    = "snake"
 # The kinds table's column the screen shows beside each column's kind.
 shown    = "sqlite"
 # The kinds of the columns the rules add: ids and links are `ref`, a position is an `int`, a
-# variant's name is `text`, the owner is a `user`.
-kinds    = { id = "ref", position = "int", variant = "text", owner = "user" }
+# variant's name is `text`, the owner is a `user`, the presence of an optional value is a `bool`.
+kinds    = { id = "ref", position = "int", variant = "text", owner = "user", presence = "bool" }
 
 # The rule choices. Each is the pack's own; spellbook has no default for any of them.
 # A value kept inside its holder (`weight: Weight`) or an enum with data: `inline` writes its parts

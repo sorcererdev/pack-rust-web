@@ -70,8 +70,9 @@ pub fn position_of(index: usize) -> i64 {
 }
 
 /// One tag that uses every part of the model, for the tests: three items in each
-/// list, parts at every level, each optional value set in the first two items of a list and empty
-/// in the third, each kind's sample value, and an enum's variants in turn down a list.
+/// list and parts at every level. Down a list, the first item sets every optional value; the
+/// second keeps its optional parts but leaves their optional fields empty; the third leaves its
+/// optional parts empty. An enum takes its variants in turn down a list.
 /// Tag is shared, so it has no owner; each reference is an id the caller has stored.
 #[cfg(test)]
 pub fn full_sample() -> Tag {

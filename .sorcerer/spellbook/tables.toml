@@ -31,7 +31,10 @@
 # refusal   the parser's message for `bad`
 # accepts   other Rust types that count as this kind when `spellbook model` reads a hand-written
 #           type (a space-separated list): an `i32` field is an int. `model.toml` names this
-#           column (`also = "accepts"`) and the `rust` column (`type`)
+#           column (`also = "accepts"`) and the `rust` column (`type`). Only types the rows file
+#           converts both ways are listed: an `i64` column holds any `i32`, `u32`, `i16`, `u16` or
+#           `u8`, but not every `u64` or `usize`, and an `f32` does not come back from an `f64`
+#           without loss, so those are not accepted (the model screen names the field)
 # default   the SQL default add-field gives a required column, since SQLite needs one to add a
 #           NOT NULL column to a table with rows (`ref` has none: add-field refuses a reference)
 
@@ -67,7 +70,7 @@ distinct = "crate::shared::test::sample_number()"
 bad     = "x"
 refusal = "Enter a whole number"
 default = "0"
-accepts = "i32 u32 i16 u16 u8 u64 usize"
+accepts = "i32 u32 i16 u16 u8"
 
 [kinds.float]
 label   = "float: a number with a fraction"
@@ -84,7 +87,7 @@ distinct = "crate::shared::test::sample_number() as f64"
 bad     = "x"
 refusal = "Enter a number"
 default = "0.0"
-accepts = "f32"
+accepts = ""
 
 [kinds.bool]
 label   = "bool: yes or no"

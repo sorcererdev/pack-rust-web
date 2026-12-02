@@ -11,11 +11,17 @@ Root        TodoList                src/features/todos/domain/todo_list.rs
                 refers category → Tag   (tags · shared)
               owns   blocker: optional one of Until(…), WaitingOn(…)
               owns   window: optional Window
-                fields from: time::Date, until: Option<time::Date>
+                fields note: Option<String>
+                owns   span: Span
+                  fields from: time::Date, until: Option<time::Date>
               owns   steps: many Step (ordered)
                 fields text: String
                 owns   effort: Effort
                   fields amount: u32
                   owns   unit: one of Minutes, Hours
+                owns   hold: optional Hold
+                  owns   reason: one of Until(…), WaitingOn(…)
+                owns   remark: optional Remark
+                  fields text: Option<String>, on: Option<time::Date>
   methods   add_item(text) · refuses EmptyItem, NoSuchItem
             tick(item) · refuses EmptyItem, NoSuchItem

@@ -57,19 +57,44 @@ pub enum Blocker {
     WaitingOn { tag: TagId },
 }
 
-/// The days an item may be done in: from a day, and until another when it has an end. A value
-/// kept in its item's row; no window leaves its columns empty.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// When an item may be done, with a note that may be left empty: a value kept in its item's row,
+/// holding another (its span). A window with no note still reads back as a window.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Window {
+    pub note: Option<String>,
+    pub span: Span,
+}
+
+/// The days of a window: from a day, and until another when it has an end.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Span {
     pub from: time::Date,
     pub until: Option<time::Date>,
 }
 
-/// One step of an item, in order. It has no id: it is known by its place in the item.
+/// One step of an item, in order. It has no id: it is known by its place in the item. It may be
+/// held back, and carry a remark.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Step {
     pub text: String,
     pub effort: Effort,
+    pub hold: Option<Hold>,
+    pub remark: Option<Remark>,
+}
+
+/// A remark on a step, every part of which may be left empty: kept in its step's row, where a
+/// column says whether there is one, so an empty remark still reads back as a remark.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Remark {
+    pub text: Option<String>,
+    pub on: Option<time::Date>,
+}
+
+/// Why a step is held back: a value kept in its step's row with no column of its own, only those
+/// of the blocker it holds.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Hold {
+    pub reason: Blocker,
 }
 
 /// How much work a step is: a value kept in its step's row.
@@ -130,9 +155,15 @@ impl Estimate {}
 
 impl Window {}
 
+impl Span {}
+
 impl Step {}
 
 impl Effort {}
+
+impl Hold {}
+
+impl Remark {}
 
 #[derive(Debug, PartialEq)]
 pub enum TodoListError {

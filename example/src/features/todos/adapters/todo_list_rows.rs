@@ -38,8 +38,10 @@ pub struct ItemRow {
     pub blocker_kind: Option<String>,
     pub blocker_until_day: Option<Date>,
     pub blocker_waiting_on_tag_id: Option<TagId>,
-    pub window_from: Option<Date>,
-    pub window_until: Option<Date>,
+    pub window_present: bool,
+    pub window_note: Option<String>,
+    pub window_span_from: Option<Date>,
+    pub window_span_until: Option<Date>,
 }
 
 /// A row of `estimates`: one Estimate, under its row of `items`.
@@ -70,6 +72,13 @@ pub struct StepRow {
     pub text: String,
     pub effort_amount: i64,
     pub effort_unit: String,
+    pub hold_present: bool,
+    pub hold_reason_kind: Option<String>,
+    pub hold_reason_until_day: Option<Date>,
+    pub hold_reason_waiting_on_tag_id: Option<TagId>,
+    pub remark_present: bool,
+    pub remark_text: Option<String>,
+    pub remark_on: Option<Date>,
 }
 
 /// Every row of one todo list, a field per table, parents first: the root's row, then each
@@ -146,6 +155,7 @@ fn add_items_parts(rows: &mut TodoListRows, value: &Item, key: ItemId) {
 fn items_row(value: &Item, key: ItemId, parent: TodoListId, position: i64) -> ItemRow {
     let its_blocker = value.blocker.as_ref();
     let its_window = value.window.as_ref();
+    let its_window_span = its_window.map(|it| &it.span);
     ItemRow {
         id: key,
         list_id: parent,
@@ -167,8 +177,10 @@ fn items_row(value: &Item, key: ItemId, parent: TodoListId, position: i64) -> It
             Some(Blocker::WaitingOn { tag: it, .. }) => Some(it.to_owned()),
             _ => None,
         },
-        window_from: its_window.map(|it| it.from.to_owned()),
-        window_until: its_window.and_then(|it| it.until.to_owned()),
+        window_present: its_window.is_some(),
+        window_note: its_window.and_then(|it| it.note.to_owned()),
+        window_span_from: its_window_span.map(|it| it.from.to_owned()),
+        window_span_until: its_window_span.and_then(|it| it.until.to_owned()),
     }
 }
 
@@ -224,6 +236,9 @@ fn add_steps(rows: &mut TodoListRows, value: &Step, parent: ItemId, position: i6
 /// a value kept inside the row from its parts.
 fn steps_row(value: &Step, key: RowId, parent: ItemId, position: i64) -> StepRow {
     let its_effort = &value.effort;
+    let its_hold = value.hold.as_ref();
+    let its_hold_reason = its_hold.map(|it| &it.reason);
+    let its_remark = value.remark.as_ref();
     StepRow {
         id: key,
         item_id: parent,
@@ -235,6 +250,25 @@ fn steps_row(value: &Step, key: RowId, parent: ItemId, position: i64) -> StepRow
             TimeUnit::Hours => "Hours",
         }
         .to_owned(),
+        hold_present: its_hold.is_some(),
+        hold_reason_kind: its_hold_reason.map(|it| {
+            match it {
+                Blocker::Until { .. } => "Until",
+                Blocker::WaitingOn { .. } => "WaitingOn",
+            }
+            .to_owned()
+        }),
+        hold_reason_until_day: match its_hold_reason {
+            Some(Blocker::Until { day: it, .. }) => Some(it.to_owned()),
+            _ => None,
+        },
+        hold_reason_waiting_on_tag_id: match its_hold_reason {
+            Some(Blocker::WaitingOn { tag: it, .. }) => Some(it.to_owned()),
+            _ => None,
+        },
+        remark_present: its_remark.is_some(),
+        remark_text: its_remark.and_then(|it| it.text.to_owned()),
+        remark_on: its_remark.and_then(|it| it.on.to_owned()),
     }
 }
 
@@ -377,32 +411,38 @@ fn blocker_in_items(row: &ItemRow) -> Result<Option<Blocker>, RepoError> {
             },
         })),
         Some(other) => Err(RepoError::Corrupt(format!(
-            "items.blocker_kind: {other} is not a Blocker"
+            "items {}: blocker_kind {other} is not a Blocker",
+            row.id
         ))),
     }
 }
 
 /// The window kept inside a row of `items`, from its columns: none when
-/// every one of them is empty.
+/// its presence column says it is not there.
 fn window_in_items(row: &ItemRow) -> Result<Option<Window>, RepoError> {
-    if [row.window_from.is_none(), row.window_until.is_none()]
-        .into_iter()
-        .all(|empty| empty)
-    {
+    if !row.window_present {
         return Ok(None);
     }
     Ok(Some(Window {
-        from: match row.window_from.to_owned() {
+        note: row.window_note.to_owned(),
+        span: window_span_in_items(row)?,
+    }))
+}
+
+/// The window.span kept inside a row of `items`, from its columns.
+fn window_span_in_items(row: &ItemRow) -> Result<Span, RepoError> {
+    Ok(Span {
+        from: match row.window_span_from.to_owned() {
             Some(value) => value,
             None => {
                 return Err(RepoError::Corrupt(format!(
-                    "items {}: window_from is empty",
+                    "items {}: window_span_from is empty",
                     row.id
                 )));
             }
         },
-        until: row.window_until.to_owned(),
-    }))
+        until: row.window_span_until.to_owned(),
+    })
 }
 
 /// The estimate of one Item, from its rows in `estimates`.
@@ -424,8 +464,8 @@ fn estimates_value(row: &EstimateRow) -> Result<Estimate, RepoError> {
             Ok(value) => value,
             Err(_) => {
                 return Err(RepoError::Corrupt(format!(
-                    "estimates.amount: {} is not a u32",
-                    row.amount
+                    "estimates {}: amount {} is not a u32",
+                    row.id, row.amount
                 )));
             }
         },
@@ -434,7 +474,8 @@ fn estimates_value(row: &EstimateRow) -> Result<Estimate, RepoError> {
             "Hours" => TimeUnit::Hours,
             other => {
                 return Err(RepoError::Corrupt(format!(
-                    "estimates.unit: {other} is not a TimeUnit"
+                    "estimates {}: unit {other} is not a TimeUnit",
+                    row.id
                 )));
             }
         },
@@ -481,6 +522,8 @@ fn steps_value(row: &StepRow) -> Result<Step, RepoError> {
     Ok(Step {
         text: row.text.to_owned(),
         effort: effort_in_steps(row)?,
+        hold: hold_in_steps(row)?,
+        remark: remark_in_steps(row)?,
     })
 }
 
@@ -491,8 +534,8 @@ fn effort_in_steps(row: &StepRow) -> Result<Effort, RepoError> {
             Ok(value) => value,
             Err(_) => {
                 return Err(RepoError::Corrupt(format!(
-                    "steps.effort_amount: {} is not a u32",
-                    row.effort_amount
+                    "steps {}: effort_amount {} is not a u32",
+                    row.id, row.effort_amount
                 )));
             }
         },
@@ -501,11 +544,72 @@ fn effort_in_steps(row: &StepRow) -> Result<Effort, RepoError> {
             "Hours" => TimeUnit::Hours,
             other => {
                 return Err(RepoError::Corrupt(format!(
-                    "steps.effort_unit: {other} is not a TimeUnit"
+                    "steps {}: effort_unit {other} is not a TimeUnit",
+                    row.id
                 )));
             }
         },
     })
+}
+
+/// The hold kept inside a row of `steps`, from its columns: none when
+/// its presence column says it is not there.
+fn hold_in_steps(row: &StepRow) -> Result<Option<Hold>, RepoError> {
+    if !row.hold_present {
+        return Ok(None);
+    }
+    Ok(Some(Hold {
+        reason: hold_reason_in_steps(row)?,
+    }))
+}
+
+/// The hold.reason kept inside a row of `steps`: the variant its kind column names,
+/// from that variant's columns.
+fn hold_reason_in_steps(row: &StepRow) -> Result<Blocker, RepoError> {
+    match row.hold_reason_kind.as_deref() {
+        None => Err(RepoError::Corrupt(format!(
+            "steps {}: hold_reason_kind is empty",
+            row.id
+        ))),
+        Some("Until") => Ok(Blocker::Until {
+            day: match row.hold_reason_until_day.to_owned() {
+                Some(value) => value,
+                None => {
+                    return Err(RepoError::Corrupt(format!(
+                        "steps {}: hold_reason_until_day is empty",
+                        row.id
+                    )));
+                }
+            },
+        }),
+        Some("WaitingOn") => Ok(Blocker::WaitingOn {
+            tag: match row.hold_reason_waiting_on_tag_id.to_owned() {
+                Some(value) => value,
+                None => {
+                    return Err(RepoError::Corrupt(format!(
+                        "steps {}: hold_reason_waiting_on_tag_id is empty",
+                        row.id
+                    )));
+                }
+            },
+        }),
+        Some(other) => Err(RepoError::Corrupt(format!(
+            "steps {}: hold_reason_kind {other} is not a Blocker",
+            row.id
+        ))),
+    }
+}
+
+/// The remark kept inside a row of `steps`, from its columns: none when
+/// its presence column says it is not there.
+fn remark_in_steps(row: &StepRow) -> Result<Option<Remark>, RepoError> {
+    if !row.remark_present {
+        return Ok(None);
+    }
+    Ok(Some(Remark {
+        text: row.remark_text.to_owned(),
+        on: row.remark_on.to_owned(),
+    }))
 }
 
 /// A list index as the position column keeps it, for `to_rows` and for the order `from_rows`
@@ -517,8 +621,9 @@ pub fn position_of(index: usize) -> i64 {
 }
 
 /// One todo list that uses every part of the model, for the tests: three items in each
-/// list, parts at every level, each optional value set in the first two items of a list and empty
-/// in the third, each kind's sample value, and an enum's variants in turn down a list.
+/// list and parts at every level. Down a list, the first item sets every optional value; the
+/// second keeps its optional parts but leaves their optional fields empty; the third leaves its
+/// optional parts empty. An enum takes its variants in turn down a list.
 /// It belongs to `owner`; each reference is an id the caller has stored.
 #[cfg(test)]
 pub fn full_sample(
@@ -551,8 +656,8 @@ struct Sample {
 
 #[cfg(test)]
 impl Sample {
-    /// The sample of the next item of a list. The third item leaves its optional values empty,
-    /// and each item takes the next variant of an enum.
+    /// The sample of the next item of a list: the second leaves optional fields empty, the third
+    /// optional parts too, and each item takes the next variant of an enum.
     fn later(self) -> Sample {
         Sample {
             place: self.place + 1,
@@ -566,10 +671,10 @@ impl Sample {
             id: TodoListId::new(),
             owner: self.owner,
             title: crate::shared::test::sample_text(),
-            due_on: if self.place == 2 {
-                None
-            } else {
+            due_on: if self.place == 0 {
                 Some(time::macros::date!(2026 - 11 - 27))
+            } else {
+                None
             },
             tag: self.todo_list_tag,
             items: vec![
@@ -632,11 +737,23 @@ impl Sample {
     /// A sample Window for the window kept inside a row of `items`.
     fn window_in_items(self) -> Window {
         Window {
-            from: time::macros::date!(2026 - 11 - 27),
-            until: if self.place == 2 {
-                None
+            note: if self.place == 0 {
+                Some(crate::shared::test::sample_text())
             } else {
+                None
+            },
+            span: self.window_span_in_items(),
+        }
+    }
+
+    /// A sample Span for the window.span kept inside a row of `items`.
+    fn window_span_in_items(self) -> Span {
+        Span {
+            from: time::macros::date!(2026 - 11 - 27),
+            until: if self.place == 0 {
                 Some(time::macros::date!(2026 - 11 - 27))
+            } else {
+                None
             },
         }
     }
@@ -660,6 +777,16 @@ impl Sample {
         Step {
             text: crate::shared::test::sample_text(),
             effort: self.effort_in_steps(),
+            hold: if self.place == 2 {
+                None
+            } else {
+                Some(self.hold_in_steps())
+            },
+            remark: if self.place == 2 {
+                None
+            } else {
+                Some(self.remark_in_steps())
+            },
         }
     }
 
@@ -668,6 +795,44 @@ impl Sample {
         Effort {
             amount: 5,
             unit: TimeUnit::Minutes,
+        }
+    }
+
+    /// A sample Hold for the hold kept inside a row of `steps`.
+    fn hold_in_steps(self) -> Hold {
+        Hold {
+            reason: self.hold_reason_in_steps(),
+        }
+    }
+
+    /// A sample Blocker for the hold.reason kept inside a row of `steps`.
+    fn hold_reason_in_steps(self) -> Blocker {
+        match self.place + 1 {
+            1 => Blocker::Until {
+                day: time::macros::date!(2026 - 11 - 27),
+            },
+            2 => Blocker::WaitingOn {
+                tag: self.blocker_waiting_on_tag,
+            },
+            _ => Blocker::Until {
+                day: time::macros::date!(2026 - 11 - 27),
+            },
+        }
+    }
+
+    /// A sample Remark for the remark kept inside a row of `steps`.
+    fn remark_in_steps(self) -> Remark {
+        Remark {
+            text: if self.place == 0 {
+                Some(crate::shared::test::sample_text())
+            } else {
+                None
+            },
+            on: if self.place == 0 {
+                Some(time::macros::date!(2026 - 11 - 27))
+            } else {
+                None
+            },
         }
     }
 }

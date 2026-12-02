@@ -14,6 +14,28 @@ fn a_full_sample_comes_back_from_its_rows() {
     assert_eq!(from_rows(to_rows(&todo_list)).unwrap(), todo_list);
 }
 
+/// The todo list itself as the second and third items of a list are sampled: its optional
+/// fields empty, then its optional parts too, and its enums at their next variants.
+#[test]
+fn the_sample_at_each_place_in_a_list_comes_back_from_its_rows() {
+    for place in 0..3 {
+        let todo_list = Sample {
+            owner: UserId::new(),
+            todo_list_tag: TagId::new(),
+            estimate_category: TagId::new(),
+            blocker_waiting_on_tag: TagId::new(),
+            place,
+        }
+        .todo_lists();
+
+        assert_eq!(
+            from_rows(to_rows(&todo_list)).unwrap(),
+            todo_list,
+            "place {place}"
+        );
+    }
+}
+
 /// The sample has three items in each list and parts at every level, so the round trip proves
 /// every table.
 #[test]
@@ -48,7 +70,7 @@ fn a_gap_in_the_positions_of_items_does_not_read() {
 #[test]
 fn a_items_blocker_kind_that_names_no_variant_does_not_read() {
     let mut rows = to_rows(&a_full_sample());
-    rows.items.first_mut().unwrap().blocker_kind = Some("Nothing".to_owned());
+    rows.items.first_mut().unwrap().blocker_kind = Some("no such variant".to_owned());
 
     assert!(matches!(from_rows(rows), Err(RepoError::Corrupt(_))));
 }
@@ -81,7 +103,7 @@ fn a_estimates_amount_out_of_range_does_not_read() {
 #[test]
 fn a_estimates_unit_that_names_no_variant_does_not_read() {
     let mut rows = to_rows(&a_full_sample());
-    rows.estimates.first_mut().unwrap().unit = "Nothing".to_owned();
+    rows.estimates.first_mut().unwrap().unit = "no such variant".to_owned();
 
     assert!(matches!(from_rows(rows), Err(RepoError::Corrupt(_))));
 }
@@ -129,7 +151,15 @@ fn a_steps_effort_amount_out_of_range_does_not_read() {
 #[test]
 fn a_steps_effort_unit_that_names_no_variant_does_not_read() {
     let mut rows = to_rows(&a_full_sample());
-    rows.steps.first_mut().unwrap().effort_unit = "Nothing".to_owned();
+    rows.steps.first_mut().unwrap().effort_unit = "no such variant".to_owned();
+
+    assert!(matches!(from_rows(rows), Err(RepoError::Corrupt(_))));
+}
+
+#[test]
+fn a_steps_hold_reason_kind_that_names_no_variant_does_not_read() {
+    let mut rows = to_rows(&a_full_sample());
+    rows.steps.first_mut().unwrap().hold_reason_kind = Some("no such variant".to_owned());
 
     assert!(matches!(from_rows(rows), Err(RepoError::Corrupt(_))));
 }
