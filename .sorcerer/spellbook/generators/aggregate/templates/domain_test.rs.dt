@@ -21,7 +21,9 @@ fn rebuilding_the_sample_from_its_getters_gives_an_equal_one() {
 
 #[test]
 fn editing_changes_the_values_and_keeps_the_id_and_the_owner() {
+    {= if fields =}
     let other = sample();
+    {= end =}
     let original = sample();
     let mut edited = original.clone();
 

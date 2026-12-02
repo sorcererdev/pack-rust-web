@@ -19,7 +19,6 @@ type       = "enum"
 choices    = ["any-signed-in", "read-only"]
 default    = "any-signed-in"
 label      = "Who may change it"
-help       = "A shared root is everyone's: anyone signed in may create, change and delete it, or no one may (read-only: find and list only)."
 asked_when = { root_shared = "true" }
 remember   = true
 
