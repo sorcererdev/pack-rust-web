@@ -12,7 +12,7 @@ cargo run  # creates data/dev.db, applies migrations/, serves http://127.0.0.1:3
 ```
 
 `cargo test` runs every test on in-memory databases. With [bacon](https://dystroy.org/bacon):
-`bacon serve` restarts the app on save, `bacon test` reruns the tests, `bacon clippy` lints.
+`bacon serve` restarts the app on save and on a new migration (bacon's own `run` job never restarts a server), `bacon test` reruns the tests, `bacon clippy` lints.
 
 ## Where things are
 
