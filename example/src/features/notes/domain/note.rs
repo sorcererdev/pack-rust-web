@@ -78,6 +78,17 @@ pub enum NoteError {
     TooLong { max: usize },
 }
 
+/// Test-only code is skipped by the rules `handlers-no-unwrap` and `no-panic` (`except_annotated`):
+/// `regenerate.sh` fails in `spellbook check` if this function is reported.
+#[cfg(test)]
+#[allow(dead_code)]
+fn only_for_tests() -> usize {
+    if MAX_TEXT == 0 {
+        panic!("no text fits");
+    }
+    "7".parse::<usize>().unwrap() + "1".parse::<usize>().expect("one")
+}
+
 #[cfg(test)]
 #[path = "note_test.rs"]
 mod tests;

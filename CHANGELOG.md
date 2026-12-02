@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **The rules skip test-only code.** `handlers-no-unwrap` and `no-panic` now carry
+  `except_annotated = '^#!?\[cfg\(test\)\]$'`, so an `unwrap`, `expect` or `panic!` inside a
+  `#[cfg(test)]` item (or a file or module under `#![cfg(test)]`) is not reported, as in a
+  `mod tests` written in the same file. `*_test.rs` files stay excluded. The pack now needs
+  sorcerer 0.12 (`pack.toml` says `>=0.12`), because an older engine refuses the key.
+  `scripts/fixtures/note.rs` has a `#[cfg(test)]` function using all three, so
+  `scripts/regenerate.sh` fails if the skip stops working.
+
 - **A detail page with no form to place is written whole.** When `aggregate-routes` has no method
   form to put among the parts (a read-only root, or no method ticked), `<root>_show.html` has no
   `layout` hole: its parts are written as a plain default, one askama macro per type the root
