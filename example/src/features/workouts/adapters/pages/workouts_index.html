@@ -1,0 +1,32 @@
+{% extends "shared/layout/base.html" %}
+{% block title %}Workouts{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">Workouts</h1>
+  <al-button variant="primary" slot="action"><a href="/workouts/new">New workout</a></al-button>
+  {% if rows.is_empty() %}
+  <p>No workouts yet.</p>
+  {% else %}
+  <al-table striped>
+    <table>
+      <thead>
+        <tr>
+          <th>Performed on</th>
+          <!-- headers end -->
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr id="workout-{{ row.id }}">
+          <td>{{ row.performed_on }}</td>
+          <!-- cells end -->
+          <td><a href="/workouts/{{ row.id }}">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </al-table>
+  {% endif %}
+</al-card>
+{% endblock %}

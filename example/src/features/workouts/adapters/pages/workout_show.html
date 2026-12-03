@@ -1,0 +1,78 @@
+{% extends "shared/layout/base.html" %}
+{% import "features/workouts/adapters/components/workout_forms.html" as forms %}
+{% block title %}Workout{% endblock %}
+{% block content %}
+<al-card>
+  <h1 slot="header">Workout</h1>
+  <al-button variant="outline" slot="action"><a href="/workouts/{{ workout.id }}/edit">Edit</a></al-button>
+  {% let refused = self.refusal_for("delete") %}
+  {% if !refused.is_empty() %}
+  <al-alert variant="destructive" role="alert">{{ refused }}</al-alert>
+  {% endif %}
+  <dl>
+    <dt>Performed on</dt>
+    <dd>{{ workout.performed_on }}</dd>
+    <!-- details end -->
+  </dl>
+  {% call show_workout(workout) %}{% endcall %}
+  {% call forms::add_entry() %}{% endcall %}
+  {% call forms::swap_entries() %}{% endcall %}
+  <al-stack direction="row" gap="sm">
+    <form hx-delete="/workouts/{{ workout.id }}" hx-confirm="Delete this workout?" hx-target="main" hx-select="main" hx-swap="outerHTML">
+      <al-button variant="destructive"><button type="submit">Delete</button></al-button>
+    </form>
+    <a href="/workouts">All workouts</a>
+  </al-stack>
+</al-card>
+{% endblock %}
+{# The parts of a workout, one macro per type it holds, each calling the macros of what that type holds: a value as it reads, a list as a list (saying so when it is empty), and a part of its own in a card. A macro takes the parts with an id of their own that hold its type, then the type itself, so a form inside it can give every id its method takes. Each method's form sits beside what it acts on: inside the part whose id it takes, beside each item of the list it counts a place in, once below the parts when it takes neither. The page is yours from here: restyle it freely (the guide is beside the generator). #}
+
+{% macro show_workout(workout) %}
+<dl>
+  <dt>Entries</dt>
+  <dd>
+    {% if workout.entries.is_empty() %}
+    <p>No entries yet.</p>
+    {% endif %}
+    <al-stack gap="sm">
+      {% for entry in workout.entries %}
+      <al-card>
+        {% call show_entry(entry) %}{% endcall %}
+        {% call forms::move_up(loop.index0, ) %}{% endcall %}
+      </al-card>
+      {% endfor %}
+    </al-stack>
+  </dd>
+</dl>
+{% endmacro %}
+
+{% macro show_entry(entry) %}
+<dl>
+  <dt>Exercise</dt>
+  <dd>{{ entry.exercise }}</dd>
+  <dt>Sets</dt>
+  <dd>
+    {% if entry.sets.is_empty() %}
+    <p>No sets yet.</p>
+    {% endif %}
+    <al-stack gap="sm">
+      {% for set in entry.sets %}
+      <al-card>
+        {% call show_set(entry, set) %}{% endcall %}
+      </al-card>
+      {% endfor %}
+    </al-stack>
+  </dd>
+</dl>
+{% call forms::log_set(entry.id, ) %}{% endcall %}
+{% endmacro %}
+
+{% macro show_set(entry, set) %}
+<dl>
+  <dt>Reps</dt>
+  <dd>{{ set.reps }}</dd>
+  <dt>Weight</dt>
+  <dd>{{ set.weight }}</dd>
+</dl>
+{% call forms::remove_set(entry.id, set.id, ) %}{% endcall %}
+{% endmacro %}

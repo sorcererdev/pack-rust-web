@@ -1,0 +1,110 @@
+# Written by spellbook when a step runs for Workout. Commit it.
+# It remembers what the code cannot say. The project, not this file, decides what is done.
+root    = "Workout"
+feature = "workouts"
+shared  = false
+
+[shape]
+lines = [
+  "Entry.exercise: ExerciseId",
+  "Entry.id: EntryId",
+  "Entry.sets: Vec<Set>",
+  "Set.id: SetId",
+  "Set.reps: i64",
+  "Set.weight: f64",
+  "Workout.entries: Vec<Entry>",
+  "Workout.id: WorkoutId",
+  "Workout.owner: UserId",
+  "Workout.performed_on: Date",
+]
+
+[tables]
+changes = []
+
+[[tables.layout]]
+name    = "workouts"
+address = "Workout"
+columns = [
+  { name = "id", address = "Workout#id", kind = "ref", role = "id" },
+  { name = "owner_id", address = "Workout#owner", kind = "user", role = "owner" },
+  { name = "performed_on", address = "Workout.performed_on", kind = "date", role = "value" },
+]
+
+[[tables.layout]]
+name    = "entries"
+address = "Workout.entries"
+columns = [
+  { name = "id", address = "Workout.entries#id", kind = "ref", role = "id" },
+  { name = "workout_id", address = "Workout.entries#parent", kind = "ref", role = "parent" },
+  { name = "position", address = "Workout.entries#position", kind = "int", role = "position" },
+  { name = "exercise_id", address = "Workout.entries.exercise", kind = "ref", role = "reference" },
+]
+
+[[tables.layout]]
+name    = "sets"
+address = "Workout.entries.sets"
+columns = [
+  { name = "id", address = "Workout.entries.sets#id", kind = "ref", role = "id" },
+  { name = "entry_id", address = "Workout.entries.sets#parent", kind = "ref", role = "parent" },
+  { name = "position", address = "Workout.entries.sets#position", kind = "int", role = "position" },
+  { name = "reps", address = "Workout.entries.sets.reps", kind = "int", role = "value" },
+  { name = "weight", address = "Workout.entries.sets.weight", kind = "float", role = "value" },
+]
+
+[steps.aggregate-routes]
+at    = "2026-11-27T00:00:00+00:00"
+files = [
+  "src/features/workouts/adapters/workout_routes.rs",
+  "src/features/workouts/adapters/workout_routes_test.rs",
+  "src/features/workouts/adapters/pages/workouts_index.rs",
+  "src/features/workouts/adapters/pages/workouts_index.html",
+  "src/features/workouts/adapters/pages/workout_show.rs",
+  "src/features/workouts/adapters/pages/workout_show.html",
+  "src/features/workouts/adapters/pages/workout_new.rs",
+  "src/features/workouts/adapters/pages/workout_new.html",
+  "src/features/workouts/adapters/pages/workout_edit.rs",
+  "src/features/workouts/adapters/pages/workout_edit.html",
+  "src/features/workouts/adapters/components/workout_forms.html",
+  "src/shared/layout/links/workouts.html",
+]
+
+[steps.persistence]
+at    = "2026-11-27T00:00:00+00:00"
+files = [
+  "migrations/20261127000900_create_workout_tables.sql",
+  "src/features/workouts/ports/workout_repo.rs",
+  "src/features/workouts/adapters/workout_rows.rs",
+  "src/features/workouts/adapters/workout_rows_test.rs",
+  "src/features/workouts/adapters/sqlite_workout_repo.rs",
+  "src/features/workouts/adapters/sqlite_workout_repo_test.rs",
+  "src/features/workouts/adapters/memory_workout_repo.rs",
+  "src/features/workouts/adapters/memory_workout_repo_test.rs",
+]
+
+[steps.usecases]
+at    = "2026-11-27T00:00:00+00:00"
+files = [
+  "src/features/workouts/usecases/create_workout.rs",
+  "src/features/workouts/usecases/create_workout_test.rs",
+  "src/features/workouts/usecases/find_workout.rs",
+  "src/features/workouts/usecases/find_workout_test.rs",
+  "src/features/workouts/usecases/list_workouts.rs",
+  "src/features/workouts/usecases/list_workouts_test.rs",
+  "src/features/workouts/usecases/delete_workout.rs",
+  "src/features/workouts/usecases/delete_workout_test.rs",
+  "src/features/workouts/usecases/update_workout.rs",
+  "src/features/workouts/usecases/update_workout_test.rs",
+  "src/features/workouts/usecases/add_entry_workout.rs",
+  "src/features/workouts/usecases/log_set_workout.rs",
+  "src/features/workouts/usecases/remove_set_workout.rs",
+  "src/features/workouts/usecases/move_up_workout.rs",
+  "src/features/workouts/usecases/swap_entries_workout.rs",
+  "src/features/workouts/usecases/add_entry_workout_test.rs",
+  "src/features/workouts/usecases/log_set_workout_test.rs",
+  "src/features/workouts/usecases/remove_set_workout_test.rs",
+  "src/features/workouts/usecases/move_up_workout_test.rs",
+  "src/features/workouts/usecases/swap_entries_workout_test.rs",
+]
+
+[choices.methods]
+left_out = []

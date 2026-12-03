@@ -1,6 +1,6 @@
 name        = "Aggregate routes"
 summary     = "Plain pages for a stored aggregate: its list, new, detail and edit pages, a form per method, and their route tests; every handler calls a use case"
-description = "From an aggregate with its use cases (run the use cases step first), adapters/ROOT_routes.rs and its pages, in crud's style: GET /PLURAL (the list, each row linking to its page, a New link), GET /PLURAL/new and POST /PLURAL (303 to the new one's page, or the new page again, 422), GET /PLURAL/{id} (the detail page: its values, the nested layout, a form per method, Edit and Delete), GET /PLURAL/{id}/edit and PUT /PLURAL/{id} (hx-put: 200 and HX-Redirect, or the edit page again, 422), DELETE /PLURAL/{id} (hx-delete: 200 and HX-Redirect to the list, or the page with the reason, 409) and POST /PLURAL/{id}/METHOD (303 back to the page, or the page with the message by that form, 422). Another person's id or a missing one is 404; a write from another site is 403. New and POST need a constructor, Edit and PUT an edit method; a read-only shared root gets the list and the detail page only. The detail page is written once and is the person's from then on. Its parts are written as a plain default, one askama macro per owned type, each calling the macros of what it holds, when the page has no method form to place among them (a read-only root, or no method ticked). With method forms, the nested layout (the parts under their parent, each method's form beside what it acts on) is the one hole, filled by hand or by a model with the guide beside this file: the template cannot yet tell which part a method acts on. A root with no parts needs none. The handlers reach data only through the use cases: a test checks the routes file names no repository."
+description = "From an aggregate with its use cases (run the use cases step first), adapters/ROOT_routes.rs and its pages, in crud's style: GET /PLURAL (the list, each row linking to its page, a New link), GET /PLURAL/new and POST /PLURAL (303 to the new one's page, or the new page again, 422), GET /PLURAL/{id} (the detail page: its values, the nested layout, a form per method, Edit and Delete), GET /PLURAL/{id}/edit and PUT /PLURAL/{id} (hx-put: 200 and HX-Redirect, or the edit page again, 422), DELETE /PLURAL/{id} (hx-delete: 200 and HX-Redirect to the list, or the page with the reason, 409) and POST /PLURAL/{id}/METHOD (303 back to the page, or the page with the message by that form, 422). Another person's id or a missing one is 404; a write from another site is 403. New and POST need a constructor, Edit and PUT an edit method; a read-only shared root gets the list and the detail page only. The detail page is written once and is the person's from then on. Its parts are written as a plain default, one askama macro per owned type, each calling the macros of what it holds, and each method's form sits beside what it acts on, by what the model says of its parameters: inside the part whose id it takes (log_set(entry) in each entry), beside each item of the list it takes a place in (remove_set(entry, set: usize) by each set), once below the parts when it takes neither (add_entry). A method whose ids and place lead to no one part asks for them as fields, once below the parts. Restyle the page by hand or with a model, with the guide beside this file. The handlers reach data only through the use cases: a test checks the routes file names no repository."
 language    = "rust"
 examples    = ["spellbook new aggregate-routes --set root=Note --set plural=notes", "spellbook new aggregate-routes --set root=Workout --set plural=workouts"]
 
@@ -35,7 +35,7 @@ help    = "The address and the list's name, such as workouts."
 
 [notes]
 after = [
-  "Fill the layout hole in {= root_ =}_show.html, if it has one (the guide is beside the generator), then cargo test --lib features::{= root_feature =}::adapters::{= root_ =}_routes.",
+  "cargo test --lib features::{= root_feature =}::adapters::{= root_ =}_routes. The detail page {= root_ =}_show.html is yours to restyle (the guide is beside the generator).",
 ]
 
 [derive]
@@ -92,8 +92,7 @@ create     = "{= dir =}/pages/{= root_ =}_edit.html"
 template   = "edit.html.dt"
 when_input = { writes = ["any-signed-in", ""], root_has_edit = ["true"] }
 
-# One form per method, each an askama macro the detail page (or its layout) calls where the
-# method acts.
+# One form per method, each an askama macro the detail page calls where the method acts.
 [[edits]]
 create     = "{= dir =}/components/{= root_ =}_forms.html"
 template   = "forms.html.dt"
@@ -122,6 +121,3 @@ on_exists = "skip"
 create    = "src/shared/components/aggregate_fields.html"
 template  = "aggregate_fields.html.dt"
 on_exists = "skip"
-
-[holes.layout]
-guide = "layout"

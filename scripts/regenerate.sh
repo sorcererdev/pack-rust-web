@@ -63,12 +63,13 @@ check_private_field_problem() {
 # A kind's type is short in every generated file and comes with its one import (`use time::Date;`),
 # the way rustfmt keeps it. The todo list fixture keeps one `time::Date` written out on purpose
 # `spellbook model` reads a hand-written root with either spelling, which the model screens above
-# prove.
+# prove. The workout fixture writes it out in its constructor and edit: the use cases copy a
+# parameter's type as written, with no import of its own.
 check_no_long_paths() {
   # The files a kind's type is written into: the domain, the rows, the repositories. (The use cases
   # copy what the hand-written root says, and the app's shared files are not the kinds' business.)
   if grep -rn "time::Date\b\|time::OffsetDateTime\b" src/features --include='*.rs' \
-    --include='*_rows.rs' --exclude=todo_list.rs --exclude-dir=usecases --exclude-dir=components \
+    --include='*_rows.rs' --exclude=todo_list.rs --exclude=workout.rs --exclude-dir=usecases --exclude-dir=components \
     | grep -v ':[0-9]*:use '; then
     echo "regenerate: a generated file writes a date type out in full (above)" >&2
     exit 1
@@ -166,17 +167,38 @@ check_aggregate_starter() {
   [ ! -e src/features/plans ]
 }
 
-# A detail page with no method form to place has no layout hole: its parts are written, one macro
+# A read-only detail page has no hole either: its parts are written, one macro
 # per type the root holds, each called by the macro of its holder.
 check_layout_written() {
   local page=src/features/checklists/adapters/pages/checklist_show.html
   if spellbook holes | grep -F checklist_show.html; then
-    echo "regenerate: $page has a hole (above); its parts are written when no form goes among them" >&2
+    echo "regenerate: $page has a hole (above); its parts are written whole" >&2
     exit 1
   fi
   grep -qF '{% call show_checklist(checklist) %}' "$page"
-  grep -qF '{% call show_action(action) %}' "$page"
-  grep -qF '{% macro show_needs(needs) %}' "$page"
+  grep -qF '{% call show_action(section, action) %}' "$page"
+  grep -qF '{% macro show_needs(section, needs) %}' "$page"
+}
+
+# Each method's form sits beside what it acts on, from the model's facts about its parameters:
+# add_entry once below the entries, log_set inside each entry, remove_set beside each set (inside
+# its entry), move_up beside each entry by its place, and swap_entries, whose two places lead to no
+# one entry, once below with both places as fields.
+check_method_forms_placed() {
+  local page=src/features/workouts/adapters/pages/workout_show.html
+  local forms=src/features/workouts/adapters/components/workout_forms.html
+  if spellbook holes | grep -F workout_show.html; then
+    echo "regenerate: $page has a hole (above); its method forms are placed by the model" >&2
+    exit 1
+  fi
+  grep -qF '  {% call forms::add_entry() %}{% endcall %}' "$page"
+  grep -qF '  {% call forms::swap_entries() %}{% endcall %}' "$page"
+  grep -qF '{% call forms::move_up(loop.index0, ) %}{% endcall %}' "$page"
+  grep -qF '{% macro show_set(entry, set) %}' "$page"
+  grep -qF '{% call forms::remove_set(entry.id, set.id, ) %}{% endcall %}' "$page"
+  grep -qF '{% call forms::log_set(entry.id, ) %}{% endcall %}' "$page"
+  grep -qF '{% macro swap_entries() %}' "$forms"
+  grep -qF '{% call field::control("second", "Second", "number", "", errors) %}{% endcall %}' "$forms"
 }
 
 # A shape the rows file does not write is refused before anything is written, with the shape and
@@ -392,9 +414,8 @@ generate usecases --set root=todos::TodoList --set methods=tick
 generate usecases --set root=notes::Note
 
 # Step 11: routes and pages, plain pages that call only the use cases. Tag is read-only: its list
-# and its page. TodoList's page lays its items out by hand (the layout hole, in
-# hand_written.patch), each with its tick form: a form goes beside the part its method acts on,
-# which the template cannot place yet. Note has no parts, so its page needs no layout.
+# and its page. TodoList's page lays its items out, each with its tick form inside it (tick takes
+# an item's id) and the add_item form below them. Note has no parts, so its page has no layout.
 generate aggregate-routes --set root=Tag --set plural=tags --set writes=read-only
 generate aggregate-routes --set root=todos::TodoList --set plural=todo_lists
 generate aggregate-routes --set root=notes::Note --set plural=notes
@@ -418,6 +439,17 @@ generate usecases --set root=checklists::Checklist --set writes=read-only
 generate aggregate-routes --set root=checklists::Checklist --set plural=checklists --set writes=read-only
 check_layout_written
 check_refused_shape
+
+# Step 14: the tracker's workout, finished by hand (scripts/fixtures/workout.rs): entries with an
+# id, each pointing at an exercise and holding its sets, each set with an id. Its methods take a
+# part's id (log_set), two nested ids (remove_set), a place in the entries (move_up), two places
+# (swap_entries) or neither (add_entry); its page places each form by those facts, with no hole.
+generate feature --set feature=workouts
+cp "$pack/scripts/fixtures/workout.rs" "$pack/scripts/fixtures/workout_test.rs" src/features/workouts/domain/
+generate persistence --set root=workouts::Workout --set timestamp=20261127000900
+generate usecases --set root=workouts::Workout --set methods=add_entry,log_set,remove_set,move_up,swap_entries
+generate aggregate-routes --set root=workouts::Workout --set plural=workouts
+check_method_forms_placed
 fix_record_times
 step spellbook sync
 check_no_persistence_holes

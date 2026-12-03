@@ -1,8 +1,8 @@
-{# The forms that change a {= root_words =}, one macro per method. The {= root_words =}'s page (or its layout) calls each where the method acts, giving the id of the part it acts on, and its place in its list, when it takes them: {% call forms::relink() %}{% endcall %}. Each posts to the address of the {= root_words =} and the method, and shows its own messages after a refusal. A component: it never extends the layout. #}
+{# The forms that change a {= root_words =}, one macro per method. The {= root_words =}'s page calls each where the method acts, giving the ids of the parts it takes and its place in a list, when it takes them: {% call forms::relink() %}{% endcall %}. A method whose ids and place cannot all be read beside one part (two ids of one part, two places, a place in a list that is not clear) asks for them as fields instead, and sits once below the parts. Each posts to the address of the {= root_words =} and the method, and shows its own messages after a refusal. A component: it never extends the layout. #}
 {% import "shared/components/aggregate_fields.html" as field %}
 {= for m in methods =}
 
-{% macro {= m.name =}({= for p in m.params =}{= if p.role == "reference" and p.target_part or p.type == "usize" =}{= p.name =}, {= end =}{= end =}) %}
+{% macro {= m.name =}({= if m.one_path =}{= for p in m.params =}{= if p.part or p.role == "position" =}{= p.name =}, {= end =}{= end =}{= end =}) %}
 <form method="post" action="/{= plural_ =}/{{ {= root_ =}.id }}/{= m.name =}">
 <al-stack gap="sm">
   {% let errors = self.errors_for("{= m.name =}") %}
@@ -11,8 +11,12 @@
   <al-alert variant="destructive" role="alert">{{ refused }}</al-alert>
   {% endif %}
 {= for p in m.params =}
-{= if p.role == "reference" and p.target_part or p.type == "usize" =}
+{= if m.one_path and p.part or m.one_path and p.role == "position" =}
   <input type="hidden" name="{= p.name =}" value="{{ {= p.name =} }}">
+{= elif p.part =}
+  {% call field::control("{= p.name =}", "{= p.name|sentence =}", "text", "", errors) %}{% endcall %}
+{= elif p.role == "position" =}
+  {% call field::control("{= p.name =}", "{= p.name|sentence =}", "number", "", errors) %}{% endcall %}
 {= elif p.role == "reference" and not p.target_part =}
   {% call field::select("{= p.name =}", "{= p.name|sentence =}", "", options.{= m.name =}_{= p.name =}, errors) %}{% endcall %}
 {= elif p.role == "owner" and p.name == root.owner =}

@@ -11,7 +11,7 @@
   <form method="post" action="/{= plural_ =}">
     <al-stack gap="md">
 {= for p in root.constructor.params =}
-{= if p.role == "reference" and p.target_part or p.type == "usize" =}
+{= if p.part or p.role == "position" =}
   <input type="hidden" name="{= p.name =}" value="{{ {= p.name =} }}">
 {= elif p.role == "reference" and not p.target_part =}
   {% call field::select("{= p.name =}", "{= p.name|sentence =}", form.{= p.name =}, options.create_{= p.name =}, errors) %}{% endcall %}

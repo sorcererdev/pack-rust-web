@@ -17,31 +17,8 @@
     <dd>{{ todo_list.tag }}</dd>
     <!-- details end -->
   </dl>
-  <al-stack gap="md">
-    {% if todo_list.items.is_empty() %}
-    <p>No items yet.</p>
-    {% endif %}
-    {% for item in todo_list.items %}
-    <al-card>
-      <h2 slot="header">{{ item.text }}</h2>
-      {% if item.done %}
-      <p>Done</p>
-      {% endif %}
-      <al-table>
-        <table>
-          <thead><tr><th>Step</th></tr></thead>
-          <tbody>
-            {% for step in item.steps %}
-            <tr><td>{{ step.text }}</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </al-table>
-      {% call forms::tick(item.id) %}{% endcall %}
-    </al-card>
-    {% endfor %}
-    {% call forms::add_item() %}{% endcall %}
-  </al-stack>
+  {% call show_todo_list(todo_list) %}{% endcall %}
+  {% call forms::add_item() %}{% endcall %}
   <al-stack direction="row" gap="sm">
     <form hx-delete="/todo_lists/{{ todo_list.id }}" hx-confirm="Delete this todo list?" hx-target="main" hx-select="main" hx-swap="outerHTML">
       <al-button variant="destructive"><button type="submit">Delete</button></al-button>
@@ -50,3 +27,128 @@
   </al-stack>
 </al-card>
 {% endblock %}
+{# The parts of a todo list, one macro per type it holds, each calling the macros of what that type holds: a value as it reads, a list as a list (saying so when it is empty), and a part of its own in a card. A macro takes the parts with an id of their own that hold its type, then the type itself, so a form inside it can give every id its method takes. Each method's form sits beside what it acts on: inside the part whose id it takes, beside each item of the list it counts a place in, once below the parts when it takes neither. The page is yours from here: restyle it freely (the guide is beside the generator). #}
+
+{% macro show_todo_list(todo_list) %}
+<dl>
+  <dt>Items</dt>
+  <dd>
+    {% if todo_list.items.is_empty() %}
+    <p>No items yet.</p>
+    {% endif %}
+    <al-stack gap="sm">
+      {% for item in todo_list.items %}
+      <al-card>
+        {% call show_item(item) %}{% endcall %}
+      </al-card>
+      {% endfor %}
+    </al-stack>
+  </dd>
+</dl>
+{% endmacro %}
+
+{% macro show_item(item) %}
+<dl>
+  <dt>Text</dt>
+  <dd>{{ item.text }}</dd>
+  <dt>Done</dt>
+  <dd>{{ item.done }}</dd>
+  <dt>Estimate</dt>
+  <dd>{% if let Some(estimate) = item.estimate %}<al-card>{% call show_estimate(item, estimate) %}{% endcall %}</al-card>{% endif %}</dd>
+  <dt>Blocker</dt>
+  <dd>{% if let Some(blocker) = item.blocker %}{% call show_blocker(item, blocker) %}{% endcall %}{% endif %}</dd>
+  <dt>Window</dt>
+  <dd>{% if let Some(window) = item.window %}<al-card>{% call show_window(item, window) %}{% endcall %}</al-card>{% endif %}</dd>
+  <dt>Labels</dt>
+  <dd>{% for value in item.labels %}{{ value }} {% endfor %}</dd>
+  <dt>Steps</dt>
+  <dd>
+    {% if item.steps.is_empty() %}
+    <p>No steps yet.</p>
+    {% endif %}
+    <al-stack gap="sm">
+      {% for step in item.steps %}
+      <al-card>
+        {% call show_step(item, step) %}{% endcall %}
+      </al-card>
+      {% endfor %}
+    </al-stack>
+  </dd>
+</dl>
+{% call forms::tick(item.id, ) %}{% endcall %}
+{% endmacro %}
+
+{% macro show_estimate(item, estimate) %}
+<dl>
+  <dt>Amount</dt>
+  <dd>{{ estimate.amount }}</dd>
+  <dt>Unit</dt>
+  <dd>{% call show_time_unit(item, estimate.unit) %}{% endcall %}</dd>
+  <dt>Category</dt>
+  <dd>{{ estimate.category }}</dd>
+</dl>
+{% endmacro %}
+
+{% macro show_time_unit(item, time_unit) %}
+{% match time_unit %}{% when TimeUnit::Minutes %}Minutes{% when TimeUnit::Hours %}Hours{% endmatch %}
+{% endmacro %}
+
+{% macro show_blocker(item, blocker) %}
+{% match blocker %}{% when Blocker::Until { .. } %}Until{% when Blocker::WaitingOn { .. } %}Waiting on{% endmatch %}
+{% endmacro %}
+
+{% macro show_window(item, window) %}
+<dl>
+  <dt>Note</dt>
+  <dd>{% if let Some(value) = window.note %}{{ value }}{% endif %}</dd>
+  <dt>Span</dt>
+  <dd><al-card>{% call show_span(item, window.span) %}{% endcall %}</al-card></dd>
+</dl>
+{% endmacro %}
+
+{% macro show_span(item, span) %}
+<dl>
+  <dt>From</dt>
+  <dd>{{ span.from }}</dd>
+  <dt>Until</dt>
+  <dd>{% if let Some(value) = span.until %}{{ value }}{% endif %}</dd>
+</dl>
+{% endmacro %}
+
+{% macro show_step(item, step) %}
+<dl>
+  <dt>Text</dt>
+  <dd>{{ step.text }}</dd>
+  <dt>Effort</dt>
+  <dd><al-card>{% call show_effort(item, step.effort) %}{% endcall %}</al-card></dd>
+  <dt>Hold</dt>
+  <dd>{% if let Some(hold) = step.hold %}<al-card>{% call show_hold(item, hold) %}{% endcall %}</al-card>{% endif %}</dd>
+  <dt>Remark</dt>
+  <dd>{% if let Some(remark) = step.remark %}<al-card>{% call show_remark(item, remark) %}{% endcall %}</al-card>{% endif %}</dd>
+</dl>
+{% endmacro %}
+
+{% macro show_effort(item, effort) %}
+<dl>
+  <dt>Amount</dt>
+  <dd>{{ effort.amount }}</dd>
+  <dt>Unit</dt>
+  <dd>{% call show_time_unit(item, effort.unit) %}{% endcall %}</dd>
+</dl>
+{% endmacro %}
+
+{% macro show_hold(item, hold) %}
+<dl>
+  <dt>Reason</dt>
+  <dd>{% call show_blocker(item, hold.reason) %}{% endcall %}</dd>
+</dl>
+{% endmacro %}
+
+{% macro show_remark(item, remark) %}
+<dl>
+  <dt>Text</dt>
+  <dd>{% if let Some(value) = remark.text %}{{ value }}{% endif %}</dd>
+  <dt>On</dt>
+  <dd>{% if let Some(value) = remark.on %}{{ value }}{% endif %}</dd>
+</dl>
+{% endmacro %}

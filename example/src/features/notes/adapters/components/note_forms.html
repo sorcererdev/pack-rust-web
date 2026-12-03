@@ -1,4 +1,4 @@
-{# The forms that change a note, one macro per method. The note's page (or its layout) calls each where the method acts, giving the id of the part it acts on, and its place in its list, when it takes them: {% call forms::relink() %}{% endcall %}. Each posts to the address of the note and the method, and shows its own messages after a refusal. A component: it never extends the layout. #}
+{# The forms that change a note, one macro per method. The note's page calls each where the method acts, giving the ids of the parts it takes and its place in a list, when it takes them: {% call forms::relink() %}{% endcall %}. A method whose ids and place cannot all be read beside one part (two ids of one part, two places, a place in a list that is not clear) asks for them as fields instead, and sits once below the parts. Each posts to the address of the note and the method, and shows its own messages after a refusal. A component: it never extends the layout. #}
 {% import "shared/components/aggregate_fields.html" as field %}
 
 {% macro clear() %}

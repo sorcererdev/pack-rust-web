@@ -208,7 +208,7 @@ async fn a_create_form(app: &TestApp, person: &UserId) -> Vec<(&'static str, Str
         ("{= p.name =}", {= p.core =}::new().to_string()),
 {= elif p.role == "owner" and p.name != root.owner =}
         ("{= p.name =}", person.to_string()),
-{= elif p.type == "usize" =}
+{= elif p.role == "position" =}
         ("{= p.name =}", "0".to_string()),
 {= elif p.role == "value" and p.kind == "" =}
         ("{= p.name =}", "5".to_string()),
@@ -319,7 +319,7 @@ async fn an_update_form(app: &TestApp, person: &UserId) -> Vec<(&'static str, St
         ("{= p.name =}", {= p.core =}::new().to_string()),
 {= elif p.role == "owner" and p.name != root.owner =}
         ("{= p.name =}", person.to_string()),
-{= elif p.type == "usize" =}
+{= elif p.role == "position" =}
         ("{= p.name =}", "0".to_string()),
 {= elif p.role == "value" and p.kind == "" =}
         ("{= p.name =}", "5".to_string()),
@@ -433,7 +433,7 @@ async fn a_{= m.name =}_form(app: &TestApp, person: &UserId) -> Vec<(&'static st
         ("{= p.name =}", {= p.core =}::new().to_string()),
 {= elif p.role == "owner" and p.name != root.owner =}
         ("{= p.name =}", person.to_string()),
-{= elif p.type == "usize" =}
+{= elif p.role == "position" =}
         ("{= p.name =}", "0".to_string()),
 {= elif p.role == "value" and p.kind == "" =}
         ("{= p.name =}", "5".to_string()),

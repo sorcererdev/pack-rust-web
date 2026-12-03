@@ -1,0 +1,76 @@
+{# The forms that change a workout, one macro per method. The workout's page calls each where the method acts, giving the ids of the parts it takes and its place in a list, when it takes them: {% call forms::relink() %}{% endcall %}. A method whose ids and place cannot all be read beside one part (two ids of one part, two places, a place in a list that is not clear) asks for them as fields instead, and sits once below the parts. Each posts to the address of the workout and the method, and shows its own messages after a refusal. A component: it never extends the layout. #}
+{% import "shared/components/aggregate_fields.html" as field %}
+
+{% macro add_entry() %}
+<form method="post" action="/workouts/{{ workout.id }}/add_entry">
+<al-stack gap="sm">
+  {% let errors = self.errors_for("add_entry") %}
+  {% let refused = self.refusal_for("add_entry") %}
+  {% if !refused.is_empty() %}
+  <al-alert variant="destructive" role="alert">{{ refused }}</al-alert>
+  {% endif %}
+  {% call field::select("exercise", "Exercise", "", options.add_entry_exercise, errors) %}{% endcall %}
+  <al-button variant="primary"><button type="submit">Add entry</button></al-button>
+</al-stack>
+</form>
+{% endmacro %}
+
+{% macro log_set(entry, ) %}
+<form method="post" action="/workouts/{{ workout.id }}/log_set">
+<al-stack gap="sm">
+  {% let errors = self.errors_for("log_set") %}
+  {% let refused = self.refusal_for("log_set") %}
+  {% if !refused.is_empty() %}
+  <al-alert variant="destructive" role="alert">{{ refused }}</al-alert>
+  {% endif %}
+  <input type="hidden" name="entry" value="{{ entry }}">
+  {% call field::control("reps", "Reps", "number", "", errors) %}{% endcall %}
+  {% call field::control("weight", "Weight", "decimal", "", errors) %}{% endcall %}
+  <al-button variant="primary"><button type="submit">Log set</button></al-button>
+</al-stack>
+</form>
+{% endmacro %}
+
+{% macro remove_set(entry, set, ) %}
+<form method="post" action="/workouts/{{ workout.id }}/remove_set">
+<al-stack gap="sm">
+  {% let errors = self.errors_for("remove_set") %}
+  {% let refused = self.refusal_for("remove_set") %}
+  {% if !refused.is_empty() %}
+  <al-alert variant="destructive" role="alert">{{ refused }}</al-alert>
+  {% endif %}
+  <input type="hidden" name="entry" value="{{ entry }}">
+  <input type="hidden" name="set" value="{{ set }}">
+  <al-button variant="primary"><button type="submit">Remove set</button></al-button>
+</al-stack>
+</form>
+{% endmacro %}
+
+{% macro move_up(entry, ) %}
+<form method="post" action="/workouts/{{ workout.id }}/move_up">
+<al-stack gap="sm">
+  {% let errors = self.errors_for("move_up") %}
+  {% let refused = self.refusal_for("move_up") %}
+  {% if !refused.is_empty() %}
+  <al-alert variant="destructive" role="alert">{{ refused }}</al-alert>
+  {% endif %}
+  <input type="hidden" name="entry" value="{{ entry }}">
+  <al-button variant="primary"><button type="submit">Move up</button></al-button>
+</al-stack>
+</form>
+{% endmacro %}
+
+{% macro swap_entries() %}
+<form method="post" action="/workouts/{{ workout.id }}/swap_entries">
+<al-stack gap="sm">
+  {% let errors = self.errors_for("swap_entries") %}
+  {% let refused = self.refusal_for("swap_entries") %}
+  {% if !refused.is_empty() %}
+  <al-alert variant="destructive" role="alert">{{ refused }}</al-alert>
+  {% endif %}
+  {% call field::control("first", "First", "number", "", errors) %}{% endcall %}
+  {% call field::control("second", "Second", "number", "", errors) %}{% endcall %}
+  <al-button variant="primary"><button type="submit">Swap entries</button></al-button>
+</al-stack>
+</form>
+{% endmacro %}
