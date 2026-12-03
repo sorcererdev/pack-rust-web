@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Needs sorcerer 0.14.** CI installs `sorcerer-spellbook` 0.14.0 from crates.io (it was pinned to sorcerer
+  commit 8b98a3a), and `pack.toml` says `sorcerer = ">=0.14"`: `[[refuse]]`, values inside an enum's variant and
+  where each method acts are in 0.14.
+
 - **Method forms are placed by the model, and the detail page has no hole.** `aggregate-routes`
   writes every `<root>_show.html` whole, the `layout` hole is gone. Each method's form sits by
   what spellbook's model says of its parameters (new in the engine: `acts_on`, the part whose id it
