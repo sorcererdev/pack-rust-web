@@ -20,10 +20,9 @@ jobs:
         with:
           workspaces: ". -> target"
       - name: Install spellbook
-        # `[[refuse]]` and values kept inside an enum's variant need sorcerer's q4-persistence
-        # branch (sorcererdev/sorcerer PR q4-persistence): pinned to its commit until it merges
-        # and a release carries it.
-        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 8bd0ab25ed6b1efc873e72d5da9b9ce81147a8ca sorcerer-spellbook --bin spellbook
+        # `[[refuse]]`, values kept inside an enum's variant and where each method acts need
+        # sorcerer main after #33 and #34: pinned to that merge commit until 0.14 is released.
+        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 8b98a3a302abc643b0abe90ad2b7fad6215f7145 sorcerer-spellbook --bin spellbook
       - name: Regenerate and check example/
         run: scripts/regenerate.sh
       - name: The committed example/ is up to date

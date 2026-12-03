@@ -12,7 +12,7 @@
   variant, and an enum whose one variant holds data (its `[[refuse]]` entries, readable config in
   `generator.toml`). Before, the rows file did not build for them. `scripts/fixtures/checklist.rs`
   gains `Needs::Supplies { amount: Amount }`, and `scripts/regenerate.sh` checks a refused shape's
-  sentence. Needs a spellbook with `[[refuse]]` (sorcerer `q4-persistence`).
+  sentence. Needs a spellbook with `[[refuse]]` (sorcerer main after #33; 0.14).
 - **A rows file that stops building says why, and what to do for now.** Its header says it
   follows the tables approved for the model as it was, that running the storage step again stops
   today on `ports/<root>_repo.rs` (already there), and to add the column by hand meanwhile; the

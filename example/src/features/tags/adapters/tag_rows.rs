@@ -4,9 +4,11 @@
 //! written from the model and the approved tables: one per table and one per value kept inside a
 //! row, each calling the functions of what it holds.
 //!
-//! If this does not build after the root changed, run the storage step again (Persistence, for
-//! Tag): this file follows the tables approved for the model as it was. `spellbook status`
-//! says so too.
+//! If this does not build after the root changed, it is because this file follows the tables
+//! approved for the model as it was (`spellbook status` says so too). Running the storage step
+//! again (Persistence, for Tag) does not mend it yet: it stops on `ports/tag_repo.rs`,
+//! which is already there. Until it does, add the column by hand here, to the migration and to
+//! the SQL of `sqlite_tag_repo.rs` (the pack's README, "Known limits of the rows file").
 
 use crate::features::tags::domain::tag::*;
 use crate::shared::repo::RepoError;
@@ -54,8 +56,8 @@ fn tags_row(value: &Tag, key: TagId) -> TagRow {
 /// row or two, or a stored value that does not read as its field's type is `RepoError::Corrupt`,
 /// naming the table and the row.
 ///
-/// If this does not build after the root changed, run the storage step again: a struct literal
-/// names every field, so a field added to `Tag` waits for its column.
+/// If this does not build after the root changed, a field added to `Tag` waits for its
+/// column: a struct literal names every field (the head of this file says what to do).
 pub fn from_rows(rows: TagRows) -> Result<Tag, RepoError> {
     tags_value(&rows.tags)
 }
