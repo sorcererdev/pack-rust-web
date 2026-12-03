@@ -20,9 +20,9 @@ jobs:
         with:
           workspaces: ". -> target"
       - name: Install spellbook
-        # The aggregate-root steps, owned rows.rs and short kinds need an engine newer than 0.12.0:
-        # pinned to sorcerer main until the release that carries them.
-        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 9aeb88e4eeaa40e16f8b6f88c1ca062f3524be26 sorcerer-spellbook --bin spellbook
+        # The method forms are placed by the model's acts_on, counts, one_path and id_path, which
+        # no release has yet: pinned to sorcerer's q3-method-forms branch (PR) until one does.
+        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 81567a31d7a7a29147c29d75f25a9adfef5af276 sorcerer-spellbook --bin spellbook
       - name: Regenerate and check example/
         run: scripts/regenerate.sh
       - name: The committed example/ is up to date

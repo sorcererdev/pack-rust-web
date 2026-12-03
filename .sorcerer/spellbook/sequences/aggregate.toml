@@ -43,9 +43,9 @@ check     = ["cargo", "test", "--lib", "features::{= root_feature =}::usecases"]
 timeout   = 900
 
 # Step 4: `aggregate-routes` writes the plain pages and the routes that call the use cases. It is
-# done when the aggregate's routes file is there and the detail page has no open hole: its parts
-# are written whole when the page has no method form to place, else the layout hole is filled. The
-# check runs its route tests, `features::<feature>::adapters::<root>_routes::…`.
+# done when the aggregate's routes file is there and no hole is open: the detail page is written
+# whole, its parts and each method's form beside what the method acts on. The check runs its route
+# tests, `features::<feature>::adapters::<root>_routes::…`.
 [[steps]]
 name      = "Routes and pages"
 generator = "aggregate-routes"

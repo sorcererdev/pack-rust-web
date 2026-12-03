@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- **Method forms are placed by the model, and the detail page has no hole.** `aggregate-routes`
+  writes every `<root>_show.html` whole, the `layout` hole is gone. Each method's form sits by
+  what spellbook's model says of its parameters (new in the engine: `acts_on`, the part whose id it
+  takes; `counts`, the list its place counts in; `one_path`; a parameter's `part` and the role
+  `position`; each type's `id_path`): inside the part whose id it takes (`log_set(entry, …)`),
+  beside each set inside its entry (`remove_set(entry, set)`), beside each item of the list it takes
+  a place in (`move_up(entry: usize)`), once below the parts when it takes neither (`add_entry`),
+  and once below with its ids and places as fields when they lead to no one part
+  (`swap_entries(first: usize, second: usize)`). Each part's macro now takes the parts with an id
+  that hold it (`show_set(entry, set)`), so a form inside it can give every id. The forms read a
+  place with the role `position`, not the type `usize`. `layout.md` is now the guide to the
+  placement and to restyling. A new fixture, `scripts/fixtures/workout.rs` (the tracker's
+  workout), is stored with its pages, and `scripts/regenerate.sh` checks each form's place. The
+  TodoList page is no longer filled by hand. Needs the sorcerer engine with these facts (CI is
+  pinned to it until a release carries them).
+
 - **The rules skip test-only code.** `handlers-no-unwrap` and `no-panic` now carry
   `except_annotated = '^#!?\[cfg\(test\)\]$'`, so an `unwrap`, `expect` or `panic!` inside a
   `#[cfg(test)]` item (or a file or module under `#![cfg(test)]`) is not reported, as in a

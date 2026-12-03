@@ -397,13 +397,16 @@ constructor and Edit an edit method; a read-only shared root has the list and it
 method's form is a macro in `components/<root>_forms.html`. The pages use only what the step
 brings (`shared/aggregate_pages.rs`, `shared/components/aggregate_fields.html`, written once when
 missing), not the app's own `htmx.rs` or `field.html`. The detail page is written once and is
-yours from then on. When it has no method form to place (a read-only root, or no method ticked),
-its parts are written too, as a plain default: one askama macro per type the root holds, each
-calling the macros of what it holds (a list as a list that says when it is empty, an optional
-part when it is there, an enum as its variant's name). With method forms, the page's one hole,
-`layout`, lays out the parts under their parent and calls each form beside what it acts on (the
-guide is beside the generator): the template cannot yet tell which part a method acts on. A root
-with no parts has no hole either way. A `<select>` lists the rows of the root a
+yours from then on. It has no hole: its parts are written as a plain default, one askama macro per
+type the root holds, each calling the macros of what it holds (a list as a list that says when it
+is empty, an optional part when it is there, an enum as its variant's name), and each method's
+form sits beside what it acts on. The template places a form by what `spellbook model` says of the
+method's parameters: the part whose id it takes (`acts_on`), the list its place counts in
+(`counts`) and whether those lead to one part (`one_path`). So `add_entry(exercise)` sits once
+below the entries, `log_set(entry, …)` inside each entry, `remove_set(entry, set)` beside each set,
+`move_up(entry: usize)` beside each entry, and a method whose ids lead nowhere single
+(`swap_entries(first: usize, second: usize)`) once below, asking for them as fields. The rules are
+in `show.html.dt` and the guide beside the generator, to restyle by hand or with a model. A `<select>` lists the rows of the root a
 reference points at, each shown by its label (`list_<plural>::label`: its first text field, or
 its id). A refusal shows as a sentence made from the error's variant (`SameList` is "Same list.").
 
@@ -415,7 +418,9 @@ an owned reference, with `new`, `edit` and `relink`, which can refuse. Both are 
 their use cases; Tag gets read-only ones. A shared checklist (`scripts/fixtures/checklist.rs`:
 sections with an id, each with a note, keywords, an optional time box and its actions, each with
 two enums, one of them with data) is stored and gets read-only use cases and pages, so its detail
-page is written whole: the default layout over every shape a root holds.
+page is written whole: the default layout over every shape a root holds. The tracker's workout
+(`scripts/fixtures/workout.rs`: entries and sets, each with an id) has a method for each place a
+form can go, and `scripts/regenerate.sh` checks each one is placed there.
 
 **How an aggregate is stored.** `model.toml`'s `[tables]` section holds the conventions the
 persistence step lays tables out by: a type's table is its snake_case plural (`Set` is `sets`), a
@@ -444,8 +449,8 @@ Aggregate   todos · TodoList
   ✔ 4  Routes and pages  todo_list_routes.rs
 ```
 
-A step is done when its files are there, its holes are filled (each `refuse_…` of the use cases
-and, when the page has method forms, its layout; persistence has none) and its check has passed on those files; step 3 also needs every
+A step is done when its files are there, its holes are filled (each `refuse_…` of the use cases;
+persistence and the pages have none) and its check has passed on those files; step 3 also needs every
 method written or left out: a method added to the domain later shows as `tick new` until the
 use cases step runs again (it offers only that one). The checks are `cargo test --lib
 features::<feature>::domain`, `::adapters`, `::usecases` and `::adapters::<root>_routes`. `spellbook steps aggregate --set
@@ -482,7 +487,7 @@ spellbook steps aggregate --set root=Workout          # ◐ 1: check not run
 spellbook new persistence --set root=Workout          # 2: nothing to fill: workout_rows.rs is written
 spellbook new usecases --set root=Workout             # 3: tick add_entry and log_set
                                                       #    then fill refuse_add_entry and refuse_log_set
-spellbook new aggregate-routes --set root=Workout --set plural=workouts     # 4: then fill the layout hole of workout_show.html
+spellbook new aggregate-routes --set root=Workout --set plural=workouts     # 4: nothing to fill: each form sits by what it acts on
 spellbook steps aggregate --set root=Workout --check  # ✔ 1–4
 ```
 
@@ -556,7 +561,7 @@ label, its control, its default and its help.
 | `embed-form` | a model's add form on another page: the form in a card of the page, filled in, coming back to the page |
 | `aggregate-root` | the optional start of a domain model (the sequence offers it for a new root): a root type with its id, public fields, `new` and a `sample()`, to finish in Rust; `spellbook model` reads it back |
 | `usecases` | an aggregate's service layer: create, find, list, delete, update (with an edit method) and one command per ticked method, each scoped to the person and checking owned references, with tests on the in-memory repository; one hole per method, its refusals |
-| `aggregate-routes` | an aggregate's plain pages: list, new, detail (its parts written whole when no method form goes among them, else the layout hole) and edit, a form per method, the routes that call its use cases, and their tests |
+| `aggregate-routes` | an aggregate's plain pages: list, new, detail (its parts written whole, each method's form beside what it acts on) and edit, a form per method, the routes that call its use cases, and their tests |
 | `persistence` | how an aggregate is stored, from its approved tables: the migration, the repository port, the rows file (written whole and kept by `spellbook sync`), the SQLite and in-memory repositories, their tests; the repository in `AppState`; the aggregate's record |
 | `chart` | a line chart as inline SVG (`shared/chart.rs`) and the component that draws one |
 | `nav-link` | one link in the nav, for a page or a chart that has an address of its own |
