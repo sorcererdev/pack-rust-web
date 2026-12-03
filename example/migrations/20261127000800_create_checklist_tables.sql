@@ -39,6 +39,8 @@ CREATE TABLE "actions" (
     "check" TEXT NOT NULL,
     "needs_kind" TEXT NOT NULL,
     "needs_work_of_tag_id" TEXT REFERENCES "tags" ("tag_key"),
+    "needs_supplies_amount_count" INTEGER,
+    "needs_supplies_amount_unit" TEXT,
     UNIQUE ("section_id", "position")
 );
 CREATE INDEX "actions_by_needs_work_of_tag_id" ON "actions" ("needs_work_of_tag_id");

@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- **A value kept inside an enum's variant is stored, and the shapes the rows file does not write
+  are refused up front.** `Load::Added { weight: Weight }` (the tracker's shape) gets its columns
+  in its holder's row (`load_added_weight_amount`, `load_added_weight_unit`), and `to_rows`,
+  `from_rows` and `full_sample` write it, whether the enum is kept inline or in a table of its
+  own. `persistence` refuses, before writing anything, each shape it does not write yet, naming
+  the shape and the way out: a list or table under a value kept inline or under a variant, a value
+  three deep, a value inside one a variant holds, an optional value or an enum with data inside a
+  variant, and an enum whose one variant holds data (its `[[refuse]]` entries, readable config in
+  `generator.toml`). Before, the rows file did not build for them. `scripts/fixtures/checklist.rs`
+  gains `Needs::Supplies { amount: Amount }`, and `scripts/regenerate.sh` checks a refused shape's
+  sentence. Needs a spellbook with `[[refuse]]` (sorcerer main after #33; 0.14).
+- **A rows file that stops building says why, and what to do for now.** Its header says it
+  follows the tables approved for the model as it was, that running the storage step again stops
+  today on `ports/<root>_repo.rs` (already there), and to add the column by hand meanwhile; the
+  README's "Known limits of the rows file" says the same. `scripts/regenerate.sh` checks that
+  `spellbook status` says it under the waiting storage step.
+
 - **The rules skip test-only code.** `handlers-no-unwrap` and `no-panic` now carry
   `except_annotated = '^#!?\[cfg\(test\)\]$'`, so an `unwrap`, `expect` or `panic!` inside a
   `#[cfg(test)]` item (or a file or module under `#![cfg(test)]`) is not reported, as in a

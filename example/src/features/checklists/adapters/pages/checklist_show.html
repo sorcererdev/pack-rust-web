@@ -83,5 +83,18 @@
 {% endmacro %}
 
 {% macro show_needs(needs) %}
-{% match needs %}{% when Needs::Ready %}Ready{% when Needs::WorkOf { .. } %}Work of{% endmatch %}
+{% match needs %}{% when Needs::Ready %}Ready{% when Needs::WorkOf { .. } %}Work of{% when Needs::Supplies { .. } %}Supplies{% endmatch %}
+{% endmacro %}
+
+{% macro show_amount(amount) %}
+<dl>
+  <dt>Count</dt>
+  <dd>{{ amount.count }}</dd>
+  <dt>Unit</dt>
+  <dd>{% call show_unit(amount.unit) %}{% endcall %}</dd>
+</dl>
+{% endmacro %}
+
+{% macro show_unit(unit) %}
+{% match unit %}{% when Unit::Pieces %}Pieces{% when Unit::Boxes %}Boxes{% endmatch %}
 {% endmacro %}

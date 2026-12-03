@@ -20,9 +20,9 @@ jobs:
         with:
           workspaces: ". -> target"
       - name: Install spellbook
-        # The aggregate-root steps, owned rows.rs and short kinds need an engine newer than 0.12.0:
-        # pinned to sorcerer main until the release that carries them.
-        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 9aeb88e4eeaa40e16f8b6f88c1ca062f3524be26 sorcerer-spellbook --bin spellbook
+        # `[[refuse]]`, values kept inside an enum's variant and where each method acts need
+        # sorcerer main after #33 and #34: pinned to that merge commit until 0.14 is released.
+        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 8b98a3a302abc643b0abe90ad2b7fad6215f7145 sorcerer-spellbook --bin spellbook
       - name: Regenerate and check example/
         run: scripts/regenerate.sh
       - name: The committed example/ is up to date
