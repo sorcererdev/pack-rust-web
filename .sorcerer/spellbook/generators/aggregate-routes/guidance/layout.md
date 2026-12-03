@@ -33,11 +33,13 @@ places each form by them:
 | a part's id (`log_set(entry, reps, weight)`) | at the end of that part's macro, so inside each entry | the id: `forms::log_set(entry.id)` |
 | ids of a part and of the parts holding it (`remove_set(entry, set)`) | at the end of the deepest part's macro, beside each set | each id: `forms::remove_set(entry.id, set.id)` |
 | a place in a list (`move_up(entry: usize)`, `remove_step(item, step: usize)`) | beside each item of the list it counts in | the ids, then the place: `forms::move_up(loop.index0)` |
-| ids or places that lead to no one part (`swap_entries(first: usize, second: usize)`, two ids of one part) | once, below the parts | nothing: its ids and places are fields the person fills in |
+| ids or places that lead to no one part (`swap_entries(first: usize, second: usize)`, two ids of one part, a place whose name names none of the part's lists such as `move_entry(entry, to: usize)`, a part inside an enum's variant) | once, below the parts | nothing: its ids and places are fields the person fills in |
 
 Each form's macro (in `components/<root>_forms.html`) takes, as hidden fields, exactly the ids and
 the place it is called with here; everything else (a number, a text, a reference to another root,
-a `<select>` of its rows) is a field the person fills in. A place is counted from 0.
+a `<select>` of its rows) is a field the person fills in. A place is counted from 0, and it is the
+place when the page was drawn: if the list changes before the form is sent (in another tab), the
+same number names another item.
 
 The rules are the template's (`templates/show.html.dt` and `forms.html.dt` beside this guide), not
 spellbook's: change them there and every page written after follows.
