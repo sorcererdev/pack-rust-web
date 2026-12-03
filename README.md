@@ -334,7 +334,7 @@ the code says what you meant. The pack tells spellbook where to look in
   int, a `Date` or `time::Date` is a date). The `accepts` column lists the other Rust types a kind counts for.
 - **Fields are public.** `fields = "public"`: every field of a root and of the types it owns is
   `pub`, the generated code reads them directly and builds a type with a struct literal. A private
-  field is a problem on the `spellbook model` screen (write it `pub`). Needs spellbook 0.12.
+  field is a problem on the `spellbook model` screen (write it `pub`). Needs spellbook 0.13.
 - **The constructor and the edit method.** `constructor = "new"` names the public associated
   function that makes a new root (`TodoList::new(owner, title, due_on, tag)`); the use cases step
   writes `create` from it, and a root without one gets no create. `edit = "edit"` names the
@@ -455,7 +455,7 @@ file a step covers shows `files changed since the check`. The editor's "run chec
 file); trust keeps a digest of them, so run it again after a command changes.
 `scripts/regenerate.sh` compares the screens in `scripts/expected/todo_list.*.steps.txt`: before
 persistence, at the end, and with `tick`'s use case taken away; and the status of the same root
-before persistence (`todo_list.before_persistence.status.txt`). This needs spellbook 0.12 (a step done by hand, `start`, `spellbook status`).
+before persistence (`todo_list.before_persistence.status.txt`). This needs spellbook 0.13 (a step done by hand, `start`, `spellbook status`).
 
 **Walkthrough: from a model to pages.** First a shared root, then one a person owns. In
 Neovim, the status buffer (`spellbook status` on the command line prints the same lines) runs each
