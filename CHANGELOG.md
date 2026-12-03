@@ -13,9 +13,11 @@
   `generator.toml`). Before, the rows file did not build for them. `scripts/fixtures/checklist.rs`
   gains `Needs::Supplies { amount: Amount }`, and `scripts/regenerate.sh` checks a refused shape's
   sentence. Needs a spellbook with `[[refuse]]` (sorcerer `q4-persistence`).
-- **A rows file that stops building says what to do.** Its header and its `from_rows` say: if this
-  does not build after the root changed, run the storage step again. `scripts/regenerate.sh`
-  checks that `spellbook status` says it under the waiting storage step.
+- **A rows file that stops building says why, and what to do for now.** Its header says it
+  follows the tables approved for the model as it was, that running the storage step again stops
+  today on `ports/<root>_repo.rs` (already there), and to add the column by hand meanwhile; the
+  README's "Known limits of the rows file" says the same. `scripts/regenerate.sh` checks that
+  `spellbook status` says it under the waiting storage step.
 
 - **The rules skip test-only code.** `handlers-no-unwrap` and `no-panic` now carry
   `except_annotated = '^#!?\[cfg\(test\)\]$'`, so an `unwrap`, `expect` or `panic!` inside a

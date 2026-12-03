@@ -237,8 +237,9 @@ check_hand_edit_written_again() {
 }
 
 # The rows file follows the record's approved tables: a field added to the stored root makes the
-# record stale, and sync leaves the rows file as it is (check says owned-waits, the status says to
-# run persistence again) until persistence runs again. The field is taken out again.
+# record stale, and sync leaves the rows file as it is (check says owned-waits, the status says the
+# files persistence owns are written for the old model) until persistence runs again. The field is
+# taken out again.
 check_stale_record_waits() {
   local root=src/features/todos/domain/todo_list.rs
   local file=src/features/todos/adapters/todo_list_rows.rs
@@ -255,9 +256,9 @@ check_stale_record_waits() {
   rm "$file.saved"
   echo "$findings" | grep -F owned-waits
   # The rows file no longer builds (from_rows names every field), so step 1's check fails and the
-  # storage step waits; the status still says to run it again, as the rows file's header does.
-  echo "$status" | grep -F "run Persistence again (if the code does not build after the root changed"
-  grep -qF "If this does not build after the root changed, run the storage step again" "$file"
+  # storage step waits; the status still says why, as the rows file's header does.
+  echo "$status" | grep -F "the files Persistence owns are written for the old model, which may be why step 1 no longer passes"
+  grep -qF "Running the storage step" "$file"
 }
 
 # The app is built outside the pack's checkout: inside it, spellbook would find the pack's own

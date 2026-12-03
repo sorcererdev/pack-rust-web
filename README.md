@@ -505,9 +505,14 @@ the new method yet: the routes step does not add one to files it already wrote.
 **Known limits** of the rows file:
 - After the root's shape changes (a field, a variant), the rows file waits for persistence to run
   again, and until then it may not build (`from_rows` is a struct literal, a `match` names every
-  variant). The file's header and its `from_rows` say so, and `spellbook status` says it under the
-  storage step even while that step waits for the domain model's check: run persistence again, and
-  add the column by hand to the migration and the SQL of `sqlite_<root>_repo.rs` too.
+  variant). The file's header says so, and `spellbook status` says it under the storage step even
+  while that step waits for the domain model's check.
+- **Running persistence again on a stored root stops** (sorcerer 0.14): its plan stops on the
+  first file it creates that is already there, `ports/<root>_repo.rs` (`… is there already;
+  nothing was written`), and past that its migration would be a second create-tables migration.
+  Until the repository is an owned file with a migration for only what changed, mend it by hand:
+  add the column to the rows file (sync leaves it alone while the tables are stale), to a new
+  migration (`ALTER TABLE`) and to the SQL of `sqlite_<root>_repo.rs`.
 - A value kept inline inside an enum's variant is written (`Load::Added { weight: Weight }`: the
   set's row has `load_added_weight_amount` and `load_added_weight_unit`), with the enum kept inline
   or in a table of its own. The shapes the rows file does not write are refused before anything

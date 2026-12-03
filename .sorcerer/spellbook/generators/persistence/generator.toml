@@ -42,7 +42,16 @@ template = "repo.rs.dt"
 # The shapes the rows file does not write yet. Each is refused before anything is written, with
 # the shape and the way out: a person reads `for` (what is walked), `when` (the shape) and `say`
 # (the sentence), all over the same values the templates read. The model screen refuses the rest
-# (a list of references, u64, usize and f32).
+# (a list of references, u64, usize and f32). The entries, in order:
+#   1. a list under a value kept inside a row;
+#   2. a table under a value kept inside a row;
+#   3. a list under an enum's variant;
+#   4. a table under an enum's variant;
+#   5. a value kept inside a row three deep;
+#   6. a value inside one a variant holds;
+#   7. an optional value inside a variant;
+#   8. an enum kept inside a variant of another;
+#   9. an enum whose one variant holds data.
 [[refuse]]
 for  = ["t in tables.tables", "h in tables.tables", "p in h.inlined"]
 when = "t.within and t.many and not t.variant and h.name == t.parent and p.field == t.within"
