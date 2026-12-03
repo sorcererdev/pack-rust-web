@@ -41,3 +41,11 @@ inputs    = { root = "todos::TodoList", tables = "TodoList.items.estimate=table,
 ["src/features/todos/adapters/todo_list_rows_test.rs"]
 generator = "persistence"
 inputs    = { root = "todos::TodoList", tables = "TodoList.items.estimate=table,TodoList.items#parent=list_id" }
+
+["src/features/workouts/adapters/workout_rows.rs"]
+generator = "persistence"
+inputs    = { root = "workouts::Workout", tables = "" }
+
+["src/features/workouts/adapters/workout_rows_test.rs"]
+generator = "persistence"
+inputs    = { root = "workouts::Workout", tables = "" }

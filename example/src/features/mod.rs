@@ -10,4 +10,5 @@ pub mod tags;
 pub mod tasks;
 pub mod todo_lists;
 pub mod todos;
+pub mod workouts;
 // spellbook:end folders

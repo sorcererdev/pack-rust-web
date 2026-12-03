@@ -29,6 +29,8 @@ use crate::features::tasks::adapters::sqlite_task_repo::SqliteTaskRepo;
 use crate::features::tasks::ports::task_repo::TaskRepo;
 use crate::features::todos::adapters::sqlite_todo_list_repo::SqliteTodoListRepo;
 use crate::features::todos::ports::todo_list_repo::TodoListRepo;
+use crate::features::workouts::adapters::sqlite_workout_repo::SqliteWorkoutRepo;
+use crate::features::workouts::ports::workout_repo::WorkoutRepo;
 use crate::shared::clock::Clock;
 use crate::shared::csrf;
 use crate::shared::pages::home;
@@ -48,6 +50,7 @@ pub struct AppState {
     pub note_repo: Arc<dyn NoteRepo>,
     pub exercise_repo: Arc<dyn ExerciseRepo>,
     pub checklist_repo: Arc<dyn ChecklistRepo>,
+    pub workout_repo: Arc<dyn WorkoutRepo>,
 }
 
 /// The state the server runs with: each port gets its SQLite adapter over the one pool.
@@ -63,6 +66,7 @@ pub fn state(pool: &SqlitePool, clock: Arc<dyn Clock>) -> AppState {
         note_repo: Arc::new(SqliteNoteRepo::new(pool.clone())),
         exercise_repo: Arc::new(SqliteExerciseRepo::new(pool.clone())),
         checklist_repo: Arc::new(SqliteChecklistRepo::new(pool.clone())),
+        workout_repo: Arc::new(SqliteWorkoutRepo::new(pool.clone())),
     }
 }
 
@@ -82,6 +86,7 @@ pub fn build(state: AppState, sessions: SessionManagerLayer<SqliteStore>) -> Rou
         .merge(crate::features::tasks::adapters::routes::routes())
         .merge(crate::features::todo_lists::adapters::routes::routes())
         .merge(crate::features::todos::adapters::routes::routes())
+        .merge(crate::features::workouts::adapters::routes::routes())
         // spellbook:end routes
         .route("/", get(home::show))
         .nest_service("/static", ServeDir::new("static"))

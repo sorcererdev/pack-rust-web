@@ -16,7 +16,7 @@
   </al-stack>
 </al-card>
 {% endblock %}
-{# The parts of a checklist, one macro per type it holds, each calling the macros of what that type holds: a value as it reads, a list as a list (saying so when it is empty), and a part of its own in a card. The page is yours from here: restyle it freely (the guide is beside the generator). #}
+{# The parts of a checklist, one macro per type it holds, each calling the macros of what that type holds: a value as it reads, a list as a list (saying so when it is empty), and a part of its own in a card. A macro takes the parts with an id of their own that hold its type, then the type itself, so a form inside it can give every id its method takes. Each method's form sits beside what it acts on: inside the part whose id it takes, beside each item of the list it counts a place in, once below the parts when it takes neither. The page is yours from here: restyle it freely (the guide is beside the generator). #}
 
 {% macro show_checklist(checklist) %}
 <dl>
@@ -27,7 +27,9 @@
     {% endif %}
     <al-stack gap="sm">
       {% for section in checklist.sections %}
-      <al-card>{% call show_section(section) %}{% endcall %}</al-card>
+      <al-card>
+        {% call show_section(section) %}{% endcall %}
+      </al-card>
       {% endfor %}
     </al-stack>
   </dd>
@@ -43,7 +45,7 @@
   <dt>Keywords</dt>
   <dd>{% for value in section.keywords %}{{ value }} {% endfor %}</dd>
   <dt>Time box</dt>
-  <dd>{% if let Some(time_box) = section.time_box %}<al-card>{% call show_time_box(time_box) %}{% endcall %}</al-card>{% endif %}</dd>
+  <dd>{% if let Some(time_box) = section.time_box %}<al-card>{% call show_time_box(section, time_box) %}{% endcall %}</al-card>{% endif %}</dd>
   <dt>Actions</dt>
   <dd>
     {% if section.actions.is_empty() %}
@@ -51,14 +53,16 @@
     {% endif %}
     <al-stack gap="sm">
       {% for action in section.actions %}
-      <al-card>{% call show_action(action) %}{% endcall %}</al-card>
+      <al-card>
+        {% call show_action(section, action) %}{% endcall %}
+      </al-card>
       {% endfor %}
     </al-stack>
   </dd>
 </dl>
 {% endmacro %}
 
-{% macro show_time_box(time_box) %}
+{% macro show_time_box(section, time_box) %}
 <dl>
   <dt>Minutes</dt>
   <dd>{{ time_box.minutes }}</dd>
@@ -67,21 +71,21 @@
 </dl>
 {% endmacro %}
 
-{% macro show_action(action) %}
+{% macro show_action(section, action) %}
 <dl>
   <dt>Text</dt>
   <dd>{{ action.text }}</dd>
   <dt>Check</dt>
-  <dd>{% call show_check(action.check) %}{% endcall %}</dd>
+  <dd>{% call show_check(section, action.check) %}{% endcall %}</dd>
   <dt>Needs</dt>
-  <dd>{% call show_needs(action.needs) %}{% endcall %}</dd>
+  <dd>{% call show_needs(section, action.needs) %}{% endcall %}</dd>
 </dl>
 {% endmacro %}
 
-{% macro show_check(check) %}
+{% macro show_check(section, check) %}
 {% match check %}{% when Check::ByEye %}By eye{% when Check::Measured %}Measured{% endmatch %}
 {% endmacro %}
 
-{% macro show_needs(needs) %}
+{% macro show_needs(section, needs) %}
 {% match needs %}{% when Needs::Ready %}Ready{% when Needs::WorkOf { .. } %}Work of{% endmatch %}
 {% endmacro %}

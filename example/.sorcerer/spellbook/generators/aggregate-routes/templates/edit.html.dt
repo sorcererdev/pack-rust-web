@@ -13,7 +13,7 @@
 {= for m in root.methods =}
 {= if m.edit =}
 {= for p in m.params =}
-{= if p.role == "reference" and p.target_part or p.type == "usize" =}
+{= if p.part or p.role == "position" =}
   <input type="hidden" name="{= p.name =}" value="{{ {= p.name =} }}">
 {= elif p.role == "reference" and not p.target_part =}
   {% call field::select("{= p.name =}", "{= p.name|sentence =}", form.{= p.name =}, options.update_{= p.name =}, errors) %}{% endcall %}
