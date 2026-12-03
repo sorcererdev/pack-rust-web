@@ -20,9 +20,7 @@ jobs:
         with:
           workspaces: ". -> target"
       - name: Install spellbook
-        # `[[refuse]]`, values kept inside an enum's variant and where each method acts need
-        # sorcerer main after #33 and #34: pinned to that merge commit until 0.14 is released.
-        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 8b98a3a302abc643b0abe90ad2b7fad6215f7145 sorcerer-spellbook --bin spellbook
+        run: cargo install --locked sorcerer-spellbook --version 0.14.0
       - name: Regenerate and check example/
         run: scripts/regenerate.sh
       - name: The committed example/ is up to date
