@@ -3,6 +3,10 @@
 //! them, and the functions that turn a `Exercise` into rows and back. Every function here is
 //! written from the model and the approved tables: one per table and one per value kept inside a
 //! row, each calling the functions of what it holds.
+//!
+//! If this does not build after the root changed, run the storage step again (Persistence, for
+//! Exercise): this file follows the tables approved for the model as it was. `spellbook status`
+//! says so too.
 
 use crate::features::exercises::domain::exercise::*;
 use crate::shared::repo::RepoError;
@@ -49,6 +53,9 @@ fn exercises_row(value: &Exercise, key: ExerciseId) -> ExerciseRow {
 /// missing, a list whose positions are not 0, 1, 2, …, a value kept in a table of its own with no
 /// row or two, or a stored value that does not read as its field's type is `RepoError::Corrupt`,
 /// naming the table and the row.
+///
+/// If this does not build after the root changed, run the storage step again: a struct literal
+/// names every field, so a field added to `Exercise` waits for its column.
 pub fn from_rows(rows: ExerciseRows) -> Result<Exercise, RepoError> {
     exercises_value(&rows.exercises)
 }

@@ -3,6 +3,10 @@
 //! them, and the functions that turn a `Checklist` into rows and back. Every function here is
 //! written from the model and the approved tables: one per table and one per value kept inside a
 //! row, each calling the functions of what it holds.
+//!
+//! If this does not build after the root changed, run the storage step again (Persistence, for
+//! Checklist): this file follows the tables approved for the model as it was. `spellbook status`
+//! says so too.
 
 use crate::features::checklists::domain::checklist::*;
 use crate::shared::repo::RepoError;
@@ -54,6 +58,8 @@ pub struct ActionRow {
     pub check: String,
     pub needs_kind: String,
     pub needs_work_of_tag_id: Option<TagId>,
+    pub needs_supplies_amount_count: Option<i64>,
+    pub needs_supplies_amount_unit: Option<String>,
 }
 
 /// Every row of one checklist, a field per table, parents first: the root's row, then each
@@ -175,6 +181,10 @@ fn add_actions(rows: &mut ChecklistRows, value: &Action, parent: SectionId, posi
 /// a value kept inside the row from its parts.
 fn actions_row(value: &Action, key: RowId, parent: SectionId, position: i64) -> ActionRow {
     let its_needs = &value.needs;
+    let its_needs_amount = match its_needs {
+        Needs::Supplies { amount: it, .. } => Some(it),
+        _ => None,
+    };
     ActionRow {
         id: key,
         section_id: parent,
@@ -188,12 +198,21 @@ fn actions_row(value: &Action, key: RowId, parent: SectionId, position: i64) -> 
         needs_kind: match its_needs {
             Needs::Ready => "Ready",
             Needs::WorkOf { .. } => "WorkOf",
+            Needs::Supplies { .. } => "Supplies",
         }
         .to_owned(),
         needs_work_of_tag_id: match its_needs {
             Needs::WorkOf { tag: it, .. } => Some(it.to_owned()),
             _ => None,
         },
+        needs_supplies_amount_count: its_needs_amount.map(|it| i64::from(it.count)),
+        needs_supplies_amount_unit: its_needs_amount.map(|it| {
+            match it.unit {
+                Unit::Pieces => "Pieces",
+                Unit::Boxes => "Boxes",
+            }
+            .to_owned()
+        }),
     }
 }
 
@@ -201,6 +220,9 @@ fn actions_row(value: &Action, key: RowId, parent: SectionId, position: i64) -> 
 /// missing, a list whose positions are not 0, 1, 2, …, a value kept in a table of its own with no
 /// row or two, or a stored value that does not read as its field's type is `RepoError::Corrupt`,
 /// naming the table and the row.
+///
+/// If this does not build after the root changed, run the storage step again: a struct literal
+/// names every field, so a field added to `Checklist` waits for its column.
 pub fn from_rows(rows: ChecklistRows) -> Result<Checklist, RepoError> {
     parents_are_there(&rows)?;
     checklists_value(&rows.checklists, &rows)
@@ -409,11 +431,54 @@ fn needs_in_actions(row: &ActionRow) -> Result<Needs, RepoError> {
                 }
             },
         }),
+        "Supplies" => Ok(Needs::Supplies {
+            amount: needs_amount_in_actions(row)?,
+        }),
         other => Err(RepoError::Corrupt(format!(
             "actions {}: needs_kind {other} is not a Needs",
             row.id
         ))),
     }
+}
+
+/// The needs.Supplies.amount kept inside a row of `actions`, from its columns.
+fn needs_amount_in_actions(row: &ActionRow) -> Result<Amount, RepoError> {
+    Ok(Amount {
+        count: match row
+            .needs_supplies_amount_count
+            .map(|value| (value, u32::try_from(value)))
+        {
+            Some((_, Ok(value))) => value,
+            Some((value, Err(_))) => {
+                return Err(RepoError::Corrupt(format!(
+                    "actions {}: needs_supplies_amount_count {} is not a u32",
+                    row.id, value
+                )));
+            }
+            None => {
+                return Err(RepoError::Corrupt(format!(
+                    "actions {}: needs_supplies_amount_count is empty",
+                    row.id
+                )));
+            }
+        },
+        unit: match row.needs_supplies_amount_unit.as_deref() {
+            Some("Pieces") => Unit::Pieces,
+            Some("Boxes") => Unit::Boxes,
+            Some(other) => {
+                return Err(RepoError::Corrupt(format!(
+                    "actions {}: needs_supplies_amount_unit {other} is not a Unit",
+                    row.id
+                )));
+            }
+            None => {
+                return Err(RepoError::Corrupt(format!(
+                    "actions {}: needs_supplies_amount_unit is empty",
+                    row.id
+                )));
+            }
+        },
+    })
 }
 
 /// A list index as the position column keeps it, for `to_rows` and for the order `from_rows`
@@ -531,7 +596,18 @@ impl Sample {
             2 => Needs::WorkOf {
                 tag: self.needs_work_of_tag,
             },
+            3 => Needs::Supplies {
+                amount: self.needs_amount_in_actions(),
+            },
             _ => Needs::Ready,
+        }
+    }
+
+    /// A sample Amount for the needs.Supplies.amount kept inside a row of `actions`.
+    fn needs_amount_in_actions(self) -> Amount {
+        Amount {
+            count: 5,
+            unit: Unit::Pieces,
         }
     }
 }

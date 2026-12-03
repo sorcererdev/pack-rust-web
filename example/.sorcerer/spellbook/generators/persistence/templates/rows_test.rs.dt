@@ -91,7 +91,7 @@ fn a_second_{= t.name =}_row_for_one_{= t.parent =}_row_does_not_read() {
 }
 {= end =}
 {= for c in t.columns =}
-{= if c.role == "variant" and not c.variant or c.role == "tag" and not c.variant =}
+{= if c.role == "variant" and not c.under_variant or c.role == "tag" and not c.under_variant =}
 
 #[test]
 fn a_{= t.name =}_{= c.name =}_that_names_no_variant_does_not_read() {
@@ -100,7 +100,7 @@ fn a_{= t.name =}_{= c.name =}_that_names_no_variant_does_not_read() {
 
     assert!(matches!(from_rows(rows), Err(RepoError::Corrupt(_))));
 }
-{= elif c.role == "value" and not c.variant and c.kind == "int" and c.core != kinds[c.kind].rust =}
+{= elif c.role == "value" and not c.under_variant and c.kind == "int" and c.core != kinds[c.kind].rust =}
 
 #[test]
 fn a_{= t.name =}_{= c.name =}_out_of_range_does_not_read() {

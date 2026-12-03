@@ -39,6 +39,55 @@ template = "migration.sql.dt"
 create   = "{= dir =}/ports/{= root_ =}_repo.rs"
 template = "repo.rs.dt"
 
+# The shapes the rows file does not write yet. Each is refused before anything is written, with
+# the shape and the way out: a person reads `for` (what is walked), `when` (the shape) and `say`
+# (the sentence), all over the same values the templates read. The model screen refuses the rest
+# (a list of references, u64, usize and f32).
+[[refuse]]
+for  = ["t in tables.tables", "h in tables.tables", "p in h.inlined"]
+when = "t.within and t.many and not t.variant and h.name == t.parent and p.field == t.within"
+say  = "{= t.address =} is a list under {= p.address =}, a value kept inside a row of {= h.name =}, which the rows file does not write yet: keep {= p.part =} in a table of its own ({= p.address =}=table)"
+
+[[refuse]]
+for  = ["t in tables.tables"]
+when = "t.within and not t.many"
+say  = "{= t.address =} is a table under {= t.within =}, a value kept inside a row of {= t.parent =}, which the rows file does not write yet: keep {= t.field =} inside the row too (inline)"
+
+[[refuse]]
+for  = ["t in tables.tables"]
+when = "t.variant and t.many"
+say  = "{= t.address =} is a list under the variant {= t.variant =} of an enum, which the rows file does not write yet: hold the list outside the enum"
+
+[[refuse]]
+for  = ["t in tables.tables"]
+when = "t.variant and not t.within and not t.many"
+say  = "{= t.address =} is a table under the variant {= t.variant =} of an enum, which the rows file does not write yet: keep {= t.field =} inside the row of {= t.parent =} (inline)"
+
+[[refuse]]
+for  = ["t in tables.tables", "p in t.inlined", "q in t.inlined", "r in t.inlined"]
+when = "p.within and q.field == p.within and q.within and not q.variant and r.field == q.within"
+say  = "{= p.address =} is kept inside {= q.part =}, itself kept inside {= r.part =}: the rows file writes values kept inside a row two deep at most. Keep {= r.part =} in a table of its own ({= r.address =}=table)"
+
+[[refuse]]
+for  = ["t in tables.tables", "p in t.inlined", "q in t.inlined"]
+when = "p.within and q.field == p.within and q.variant"
+say  = "{= p.address =} is kept inside {= q.part =}, which the variant {= q.variant =} holds: the rows file does not write a value inside one a variant holds yet. Write the fields of {= p.type =} into {= q.type =}"
+
+[[refuse]]
+for  = ["t in tables.tables", "p in t.inlined"]
+when = "p.variant and p.optional"
+say  = "{= p.address =} is an optional value inside the variant {= p.variant =}, which the rows file does not write yet: write it required (a variant without it is another variant)"
+
+[[refuse]]
+for  = ["t in tables.tables", "p in t.inlined"]
+when = "p.variant and root.types[p.type].form == \"enum\""
+say  = "{= p.address =} is an enum kept inside the variant {= p.variant =} of another, which the rows file does not write yet: hold it in a struct the variant holds"
+
+[[refuse]]
+for  = ["ty in root.types", "v in ty.variants"]
+when = "loop.first and loop.last and v.with_data"
+say  = "{= ty.name =} is an enum whose one variant, {= v.name =}, holds data, which the rows file does not write yet: make {= ty.name =} a struct, or give it a second variant"
+
 # The rows file and its tests are spellbook's: `spellbook sync` writes them again whenever the
 # model or the template would give something else, following the tables the record approved.
 [[edits]]

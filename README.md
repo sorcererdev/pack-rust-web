@@ -505,13 +505,25 @@ the new method yet: the routes step does not add one to files it already wrote.
 **Known limits** of the rows file:
 - After the root's shape changes (a field, a variant), the rows file waits for persistence to run
   again, and until then it may not build (`from_rows` is a struct literal, a `match` names every
-  variant): run persistence again, and add the column by hand to the migration and the SQL of
-  `sqlite_<root>_repo.rs` too.
-- Not written: a value kept inline inside an enum variant (`Load::Added { weight: Weight }` kept in
-  the row), a list or table under a value kept inline, a list of references, a value inlined three
-  deep (`a.b.c`), and a single-variant enum with data. The rows file does not build for them; keep
-  such a value in a table of its own. `u64`, `usize` and `f32` fields are not read as kinds (the
-  model screen names them), since an `i64` or `f64` column does not hold every value of theirs.
+  variant). The file's header and its `from_rows` say so, and `spellbook status` says it under the
+  storage step even while that step waits for the domain model's check: run persistence again, and
+  add the column by hand to the migration and the SQL of `sqlite_<root>_repo.rs` too.
+- A value kept inline inside an enum's variant is written (`Load::Added { weight: Weight }`: the
+  set's row has `load_added_weight_amount` and `load_added_weight_unit`), with the enum kept inline
+  or in a table of its own. The shapes the rows file does not write are refused before anything
+  is written, each with the shape and the way out (the `[[refuse]]` entries of
+  `generators/persistence/generator.toml`): a list or a table under a value kept inline or under an
+  enum's variant, a value kept inside a row three deep (`a.b.c`), a value inside one a variant
+  holds, an optional value or an enum with data inside a variant, and an enum whose one variant
+  holds data. For example:
+
+  ```
+  spellbook: Persistence does not write this, so nothing was written:
+    - Workout.sets.load.Added.weights is a list under the variant Added of an enum, which the rows file does not write yet: hold the list outside the enum
+  ```
+
+  A list of references, and `u64`, `usize` and `f32` fields, are not read as the model (the model
+  screen names them): an `i64` or `f64` column does not hold every value of the last three.
 - A root with no lists whose enum has a reference in its second or a later variant: the sample
   never builds that variant, so the reference is never read and clippy refuses the `Sample` field.
 - `full_sample` builds three items in each list: the first sets every optional value, the second

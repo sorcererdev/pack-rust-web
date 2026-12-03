@@ -3,6 +3,10 @@
 //! them, and the functions that turn a `Tag` into rows and back. Every function here is
 //! written from the model and the approved tables: one per table and one per value kept inside a
 //! row, each calling the functions of what it holds.
+//!
+//! If this does not build after the root changed, run the storage step again (Persistence, for
+//! Tag): this file follows the tables approved for the model as it was. `spellbook status`
+//! says so too.
 
 use crate::features::tags::domain::tag::*;
 use crate::shared::repo::RepoError;
@@ -49,6 +53,9 @@ fn tags_row(value: &Tag, key: TagId) -> TagRow {
 /// missing, a list whose positions are not 0, 1, 2, …, a value kept in a table of its own with no
 /// row or two, or a stored value that does not read as its field's type is `RepoError::Corrupt`,
 /// naming the table and the row.
+///
+/// If this does not build after the root changed, run the storage step again: a struct literal
+/// names every field, so a field added to `Tag` waits for its column.
 pub fn from_rows(rows: TagRows) -> Result<Tag, RepoError> {
     tags_value(&rows.tags)
 }

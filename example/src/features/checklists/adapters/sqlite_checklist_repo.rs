@@ -178,8 +178,8 @@ async fn add_actions(
     rows: &[ActionRow],
 ) -> Result<(), RepoError> {
     let statement = r#"
-        INSERT INTO "actions" ("id", "section_id", "position", "text", "check", "needs_kind", "needs_work_of_tag_id")
-        VALUES (?, ?, ?, ?, ?, ?, ?)"#;
+        INSERT INTO "actions" ("id", "section_id", "position", "text", "check", "needs_kind", "needs_work_of_tag_id", "needs_supplies_amount_count", "needs_supplies_amount_unit")
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"#;
     for row in rows {
         sqlx::query(statement)
             .bind(row.id)
@@ -189,6 +189,8 @@ async fn add_actions(
             .bind(&row.check)
             .bind(&row.needs_kind)
             .bind(row.needs_work_of_tag_id)
+            .bind(row.needs_supplies_amount_count)
+            .bind(&row.needs_supplies_amount_unit)
             .execute(&mut *connection)
             .await?;
     }
@@ -269,7 +271,7 @@ async fn read_actions(
 ) -> Result<Vec<ActionRow>, RepoError> {
     // spellbook:allow user-scoped-sql — Checklist is shared: every person reads it
     let statement = r#"
-        SELECT "actions"."id", "actions"."section_id", "actions"."position", "actions"."text", "actions"."check", "actions"."needs_kind", "actions"."needs_work_of_tag_id"
+        SELECT "actions"."id", "actions"."section_id", "actions"."position", "actions"."text", "actions"."check", "actions"."needs_kind", "actions"."needs_work_of_tag_id", "actions"."needs_supplies_amount_count", "actions"."needs_supplies_amount_unit"
         FROM "checklists"
         JOIN "sections" ON "sections"."checklist_id" = "checklists"."id"
         JOIN "actions" ON "actions"."section_id" = "sections"."id"
