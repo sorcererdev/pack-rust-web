@@ -3,6 +3,12 @@
 //! them, and the functions that turn a `Note` into rows and back. Every function here is
 //! written from the model and the approved tables: one per table and one per value kept inside a
 //! row, each calling the functions of what it holds.
+//!
+//! If this does not build after the root changed, it is because this file follows the tables
+//! approved for the model as it was (`spellbook status` says so too). Running the storage step
+//! again (Persistence, for Note) does not mend it yet: it stops on `ports/note_repo.rs`,
+//! which is already there. Until it does, add the column by hand here, to the migration and to
+//! the SQL of `sqlite_note_repo.rs` (the pack's README, "Known limits of the rows file").
 
 use crate::features::accounts::domain::user::UserId;
 
@@ -57,6 +63,9 @@ fn notes_row(value: &Note, key: NoteId) -> NoteRow {
 /// missing, a list whose positions are not 0, 1, 2, …, a value kept in a table of its own with no
 /// row or two, or a stored value that does not read as its field's type is `RepoError::Corrupt`,
 /// naming the table and the row.
+///
+/// If this does not build after the root changed, a field added to `Note` waits for its
+/// column: a struct literal names every field (the head of this file says what to do).
 pub fn from_rows(rows: NoteRows) -> Result<Note, RepoError> {
     notes_value(&rows.notes)
 }

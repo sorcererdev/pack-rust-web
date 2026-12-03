@@ -20,9 +20,9 @@ jobs:
         with:
           workspaces: ". -> target"
       - name: Install spellbook
-        # The method forms are placed by the model's acts_on, counts, one_path and id_path, which
-        # no release has yet: pinned to sorcerer's q3-method-forms branch (PR) until one does.
-        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 81567a31d7a7a29147c29d75f25a9adfef5af276 sorcerer-spellbook --bin spellbook
+        # `[[refuse]]`, values kept inside an enum's variant and where each method acts need
+        # sorcerer main after #33 and #34: pinned to that merge commit until 0.14 is released.
+        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 8b98a3a302abc643b0abe90ad2b7fad6215f7145 sorcerer-spellbook --bin spellbook
       - name: Regenerate and check example/
         run: scripts/regenerate.sh
       - name: The committed example/ is up to date

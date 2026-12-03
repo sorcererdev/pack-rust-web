@@ -10,6 +10,7 @@ Root        TodoList                src/features/todos/domain/todo_list.rs
                 owns   unit: one of Minutes, Hours
                 refers category → Tag   (tags · shared)
               owns   blocker: optional one of Until(…), WaitingOn(…)
+                refers tag → Tag   (tags · shared)
               owns   window: optional Window
                 fields note: Option<String>
                 owns   span: Span

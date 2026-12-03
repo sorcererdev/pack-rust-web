@@ -49,10 +49,26 @@ pub enum Check {
     Measured,
 }
 
-/// What an action needs before it starts: nothing (it is ready), or the work of a tag. An enum
-/// whose variants may hold data, kept in its action's row.
+/// What an action needs before it starts: nothing (it is ready), the work of a tag, or an amount
+/// of supplies. An enum whose variants may hold data, kept in its action's row.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Needs {
     Ready,
     WorkOf { tag: TagId },
+    Supplies { amount: Amount },
+}
+
+/// How much of something: a value kept inside the variant that holds it (`Needs::Supplies`), so
+/// in its action's row too.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Amount {
+    pub count: u32,
+    pub unit: Unit,
+}
+
+/// What an amount counts.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Unit {
+    Pieces,
+    Boxes,
 }

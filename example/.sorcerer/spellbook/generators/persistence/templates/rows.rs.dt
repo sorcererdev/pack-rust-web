@@ -2,6 +2,12 @@
 //! them, and the functions that turn a `{= Root =}` into rows and back. Every function here is
 //! written from the model and the approved tables: one per table and one per value kept inside a
 //! row, each calling the functions of what it holds.
+//!
+//! If this does not build after the root changed, it is because this file follows the tables
+//! approved for the model as it was (`spellbook status` says so too). Running the storage step
+//! again (Persistence, for {= Root =}) does not mend it yet: it stops on `ports/{= root_ =}_repo.rs`,
+//! which is already there. Until it does, add the column by hand here, to the migration and to
+//! the SQL of `sqlite_{= root_ =}_repo.rs` (the pack's README, "Known limits of the rows file").
 
 {= for k in tables.used_kinds =}
 {= if kinds[k.kind].import =}
@@ -143,6 +149,14 @@ fn {= t.name =}_row(
 {= end =}
 {= end =}
 {= end =}
+{= elif not p.within =}
+    let its_{= p.part =} = match value { {= t.type =}::{= p.variant =} { {= p.part =}: it, .. } => Some(it), _ => None };
+{= else =}
+{= for q in t.inlined =}
+{= if q.field == p.within =}
+    let its_{= p.within =}_{= p.part =} = match its_{= if q.within =}{= q.within =}_{= end =}{= q.part =} { {= if q.nullable =}Some({= end =}{= q.type =}::{= p.variant =} { {= p.part =}: it, .. }{= if q.nullable =}){= end =} => Some(it), _ => None };
+{= end =}
+{= end =}
 {= end =}
 {= end =}
     {= if t.type =}{= t.type =}{= for x in tables.tables distinct type =}{= if x.type == t.type and x.name != t.name =}{= t.name|pascal =}{= end =}{= end =}Row{= else =}{= t.name|pascal =}Row{= end =} {
@@ -205,6 +219,9 @@ fn {= t.name =}_row(
 /// missing, a list whose positions are not 0, 1, 2, …, a value kept in a table of its own with no
 /// row or two, or a stored value that does not read as its field's type is `RepoError::Corrupt`,
 /// naming the table and the row.
+///
+/// If this does not build after the root changed, a field added to `{= Root =}` waits for its
+/// column: a struct literal names every field (the head of this file says what to do).
 pub fn from_rows(rows: {= Root =}Rows) -> Result<{= Root =}, RepoError> {
 {= if tables.has_parts =}
     parents_are_there(&rows)?;
@@ -345,6 +362,11 @@ fn {= t.name =}_value(
             {= c.part =}: {= if c.role == "variant" and c.optional =}match row.{= c.name =}.as_deref() { None => None, {= for v in root.types[c.core].variants =}Some("{= v.name =}") => Some({= c.core =}::{= v.name =}), {= end =}Some(other) => { return Err(RepoError::Corrupt(format!("{= t.name =} {}: {= c.name =} {other} is not a {= c.core =}", row.{= t.key.name =}))); } }{= elif c.role == "variant" and c.nullable =}match row.{= c.name =}.as_deref() { {= for v in root.types[c.core].variants =}Some("{= v.name =}") => {= c.core =}::{= v.name =}, {= end =}Some(other) => { return Err(RepoError::Corrupt(format!("{= t.name =} {}: {= c.name =} {other} is not a {= c.core =}", row.{= t.key.name =}))); } None => { return Err(RepoError::Corrupt(format!("{= t.name =} {}: {= c.name =} is empty", row.{= t.key.name =}))); } }{= elif c.role == "variant" =}match row.{= c.name =}.as_str() { {= for v in root.types[c.core].variants =}"{= v.name =}" => {= c.core =}::{= v.name =}, {= end =}other => { return Err(RepoError::Corrupt(format!("{= t.name =} {}: {= c.name =} {other} is not a {= c.core =}", row.{= t.key.name =}))); } }{= elif c.role == "value" and c.core != kinds[c.kind].rust and c.optional =}match row.{= c.name =}.map(|value| (value, {= c.core =}::try_from(value))) { None => None, Some((_, Ok(value))) => Some(value), Some((value, Err(_))) => { return Err(RepoError::Corrupt(format!("{= t.name =} {}: {= c.name =} {} is not a {= c.core =}", row.{= t.key.name =}, value))); } }{= elif c.role == "value" and c.core != kinds[c.kind].rust and c.nullable =}match row.{= c.name =}.map(|value| (value, {= c.core =}::try_from(value))) { Some((_, Ok(value))) => value, Some((value, Err(_))) => { return Err(RepoError::Corrupt(format!("{= t.name =} {}: {= c.name =} {} is not a {= c.core =}", row.{= t.key.name =}, value))); } None => { return Err(RepoError::Corrupt(format!("{= t.name =} {}: {= c.name =} is empty", row.{= t.key.name =}))); } }{= elif c.role == "value" and c.core != kinds[c.kind].rust =}match {= c.core =}::try_from(row.{= c.name =}) { Ok(value) => value, Err(_) => { return Err(RepoError::Corrupt(format!("{= t.name =} {}: {= c.name =} {} is not a {= c.core =}", row.{= t.key.name =}, row.{= c.name =}))); } }{= elif c.nullable and not c.optional =}match row.{= c.name =}.to_owned() { Some(value) => value, None => { return Err(RepoError::Corrupt(format!("{= t.name =} {}: {= c.name =} is empty", row.{= t.key.name =}))); } }{= else =}row.{= c.name =}.to_owned(){= end =},
 {= end =}
 {= end =}
+{= for q in t.inlined =}
+{= if q.variant == v.name and not q.within =}
+            {= q.part =}: {= q.part =}_in_{= t.name =}(row)?,
+{= end =}
+{= end =}
         }),
 {= else =}
         "{= v.name =}" => Ok({= t.type =}::{= v.name =}),
@@ -406,6 +428,11 @@ fn {= if p.within =}{= p.within =}_{= end =}{= p.part =}_in_{= t.name =}(
             {= c.part =}: {= if c.role == "variant" and c.optional =}match row.{= c.name =}.as_deref() { None => None, {= for v in root.types[c.core].variants =}Some("{= v.name =}") => Some({= c.core =}::{= v.name =}), {= end =}Some(other) => { return Err(RepoError::Corrupt(format!("{= t.name =} {}: {= c.name =} {other} is not a {= c.core =}", row.{= t.key.name =}))); } }{= elif c.role == "variant" and c.nullable =}match row.{= c.name =}.as_deref() { {= for v in root.types[c.core].variants =}Some("{= v.name =}") => {= c.core =}::{= v.name =}, {= end =}Some(other) => { return Err(RepoError::Corrupt(format!("{= t.name =} {}: {= c.name =} {other} is not a {= c.core =}", row.{= t.key.name =}))); } None => { return Err(RepoError::Corrupt(format!("{= t.name =} {}: {= c.name =} is empty", row.{= t.key.name =}))); } }{= elif c.role == "variant" =}match row.{= c.name =}.as_str() { {= for v in root.types[c.core].variants =}"{= v.name =}" => {= c.core =}::{= v.name =}, {= end =}other => { return Err(RepoError::Corrupt(format!("{= t.name =} {}: {= c.name =} {other} is not a {= c.core =}", row.{= t.key.name =}))); } }{= elif c.role == "value" and c.core != kinds[c.kind].rust and c.optional =}match row.{= c.name =}.map(|value| (value, {= c.core =}::try_from(value))) { None => None, Some((_, Ok(value))) => Some(value), Some((value, Err(_))) => { return Err(RepoError::Corrupt(format!("{= t.name =} {}: {= c.name =} {} is not a {= c.core =}", row.{= t.key.name =}, value))); } }{= elif c.role == "value" and c.core != kinds[c.kind].rust and c.nullable =}match row.{= c.name =}.map(|value| (value, {= c.core =}::try_from(value))) { Some((_, Ok(value))) => value, Some((value, Err(_))) => { return Err(RepoError::Corrupt(format!("{= t.name =} {}: {= c.name =} {} is not a {= c.core =}", row.{= t.key.name =}, value))); } None => { return Err(RepoError::Corrupt(format!("{= t.name =} {}: {= c.name =} is empty", row.{= t.key.name =}))); } }{= elif c.role == "value" and c.core != kinds[c.kind].rust =}match {= c.core =}::try_from(row.{= c.name =}) { Ok(value) => value, Err(_) => { return Err(RepoError::Corrupt(format!("{= t.name =} {}: {= c.name =} {} is not a {= c.core =}", row.{= t.key.name =}, row.{= c.name =}))); } }{= elif c.nullable and not c.optional =}match row.{= c.name =}.to_owned() { Some(value) => value, None => { return Err(RepoError::Corrupt(format!("{= t.name =} {}: {= c.name =} is empty", row.{= t.key.name =}))); } }{= else =}row.{= c.name =}.to_owned(){= end =},
 {= end =}
 {= end =}
+{= for q in t.inlined =}
+{= if q.variant == v.name and q.within == p.field =}
+            {= q.part =}: {= q.within =}_{= q.part =}_in_{= t.name =}(row)?,
+{= end =}
+{= end =}
         }{= if p.optional =}){= end =}),
 {= else =}
         {= if g.nullable =}Some("{= v.name =}"){= else =}"{= v.name =}"{= end =} => Ok({= if p.optional =}Some({= end =}{= p.type =}::{= v.name =}{= if p.optional =}){= end =}),
@@ -419,7 +446,7 @@ fn {= if p.within =}{= p.within =}_{= end =}{= p.part =}_in_{= t.name =}(
 {= end =}
 {= end =}
 }
-{= elif not p.variant =}
+{= elif root.types[p.type].form != "enum" =}
 
 /// The {= p.field =} kept inside a row of `{= t.name =}`, from its columns{= if p.optional =}: none when
 /// its presence column says it is not there{= end =}.
@@ -550,6 +577,11 @@ impl Sample {
                 {= c.part =}: {= if c.role == "owner" =}self.owner{= elif c.role == "reference" and c.optional =}{= if tables.has_lists =}if self.place == 0 { Some(self.{= t.type|snake =}_{= v.name|snake =}_{= c.part =}) } else { None }{= else =}Some(self.{= t.type|snake =}_{= v.name|snake =}_{= c.part =}){= end =}{= elif c.role == "reference" =}self.{= t.type|snake =}_{= v.name|snake =}_{= c.part =}{= elif c.role == "variant" and c.optional =}{= if tables.has_lists =}if self.place == 0 { Some({= for v in root.types[c.core].variants =}{= if loop.first =}{= c.core =}::{= v.name =}{= end =}{= end =}) } else { None }{= else =}Some({= for v in root.types[c.core].variants =}{= if loop.first =}{= c.core =}::{= v.name =}{= end =}{= end =}){= end =}{= elif c.role == "variant" =}{= for v in root.types[c.core].variants =}{= if loop.first =}{= c.core =}::{= v.name =}{= end =}{= end =}{= elif c.optional =}{= if tables.has_lists =}if self.place == 0 { Some({= kinds[c.kind].sample =}) } else { None }{= else =}Some({= kinds[c.kind].sample =}){= end =}{= else =}{= kinds[c.kind].sample =}{= end =},
 {= end =}
 {= end =}
+{= for q in t.inlined =}
+{= if q.variant == v.name and not q.within =}
+                {= q.part =}: self.{= q.part =}_in_{= t.name =}(),
+{= end =}
+{= end =}
             }{= end =},
 {= end =}
 {= for v in root.types[t.type].variants =}
@@ -558,6 +590,11 @@ impl Sample {
 {= for c in t.columns =}
 {= if c.variant == v.name and not c.within =}
                 {= c.part =}: {= if c.role == "owner" =}self.owner{= elif c.role == "reference" and c.optional =}{= if tables.has_lists =}if self.place == 0 { Some(self.{= t.type|snake =}_{= v.name|snake =}_{= c.part =}) } else { None }{= else =}Some(self.{= t.type|snake =}_{= v.name|snake =}_{= c.part =}){= end =}{= elif c.role == "reference" =}self.{= t.type|snake =}_{= v.name|snake =}_{= c.part =}{= elif c.role == "variant" and c.optional =}{= if tables.has_lists =}if self.place == 0 { Some({= for v in root.types[c.core].variants =}{= if loop.first =}{= c.core =}::{= v.name =}{= end =}{= end =}) } else { None }{= else =}Some({= for v in root.types[c.core].variants =}{= if loop.first =}{= c.core =}::{= v.name =}{= end =}{= end =}){= end =}{= elif c.role == "variant" =}{= for v in root.types[c.core].variants =}{= if loop.first =}{= c.core =}::{= v.name =}{= end =}{= end =}{= elif c.optional =}{= if tables.has_lists =}if self.place == 0 { Some({= kinds[c.kind].sample =}) } else { None }{= else =}Some({= kinds[c.kind].sample =}){= end =}{= else =}{= kinds[c.kind].sample =}{= end =},
+{= end =}
+{= end =}
+{= for q in t.inlined =}
+{= if q.variant == v.name and not q.within =}
+                {= q.part =}: self.{= q.part =}_in_{= t.name =}(),
 {= end =}
 {= end =}
             }{= end =},
@@ -571,6 +608,11 @@ impl Sample {
 {= for c in t.columns =}
 {= if c.variant == v.name and not c.within =}
             {= c.part =}: {= if c.role == "owner" =}self.owner{= elif c.role == "reference" and c.optional =}{= if tables.has_lists =}if self.place == 0 { Some(self.{= t.type|snake =}_{= v.name|snake =}_{= c.part =}) } else { None }{= else =}Some(self.{= t.type|snake =}_{= v.name|snake =}_{= c.part =}){= end =}{= elif c.role == "reference" =}self.{= t.type|snake =}_{= v.name|snake =}_{= c.part =}{= elif c.role == "variant" and c.optional =}{= if tables.has_lists =}if self.place == 0 { Some({= for v in root.types[c.core].variants =}{= if loop.first =}{= c.core =}::{= v.name =}{= end =}{= end =}) } else { None }{= else =}Some({= for v in root.types[c.core].variants =}{= if loop.first =}{= c.core =}::{= v.name =}{= end =}{= end =}){= end =}{= elif c.role == "variant" =}{= for v in root.types[c.core].variants =}{= if loop.first =}{= c.core =}::{= v.name =}{= end =}{= end =}{= elif c.optional =}{= if tables.has_lists =}if self.place == 0 { Some({= kinds[c.kind].sample =}) } else { None }{= else =}Some({= kinds[c.kind].sample =}){= end =}{= else =}{= kinds[c.kind].sample =}{= end =},
+{= end =}
+{= end =}
+{= for q in t.inlined =}
+{= if q.variant == v.name and not q.within =}
+            {= q.part =}: self.{= q.part =}_in_{= t.name =}(),
 {= end =}
 {= end =}
         }
@@ -610,7 +652,7 @@ impl Sample {
 {= end =}
     }
 {= for p in t.inlined =}
-{= if not p.variant =}
+{= if not p.variant or root.types[p.type].form != "enum" =}
 
     /// A sample {= p.type =} for the {= p.field =} kept inside a row of `{= t.name =}`.
     fn {= if p.within =}{= p.within =}_{= end =}{= p.part =}_in_{= t.name =}(self) -> {= p.type =} {
@@ -624,6 +666,11 @@ impl Sample {
                 {= c.part =}: {= if c.role == "owner" =}self.owner{= elif c.role == "reference" and c.optional =}{= if tables.has_lists =}if self.place == 0 { Some(self.{= p.type|snake =}_{= v.name|snake =}_{= c.part =}) } else { None }{= else =}Some(self.{= p.type|snake =}_{= v.name|snake =}_{= c.part =}){= end =}{= elif c.role == "reference" =}self.{= p.type|snake =}_{= v.name|snake =}_{= c.part =}{= elif c.role == "variant" and c.optional =}{= if tables.has_lists =}if self.place == 0 { Some({= for v in root.types[c.core].variants =}{= if loop.first =}{= c.core =}::{= v.name =}{= end =}{= end =}) } else { None }{= else =}Some({= for v in root.types[c.core].variants =}{= if loop.first =}{= c.core =}::{= v.name =}{= end =}{= end =}){= end =}{= elif c.role == "variant" =}{= for v in root.types[c.core].variants =}{= if loop.first =}{= c.core =}::{= v.name =}{= end =}{= end =}{= elif c.optional =}{= if tables.has_lists =}if self.place == 0 { Some({= kinds[c.kind].sample =}) } else { None }{= else =}Some({= kinds[c.kind].sample =}){= end =}{= else =}{= kinds[c.kind].sample =}{= end =},
 {= end =}
 {= end =}
+{= for q in t.inlined =}
+{= if q.variant == v.name and q.within == p.field =}
+                {= q.part =}: self.{= q.within =}_{= q.part =}_in_{= t.name =}(),
+{= end =}
+{= end =}
             }{= end =},
 {= end =}
 {= for v in root.types[p.type].variants =}
@@ -632,6 +679,11 @@ impl Sample {
 {= for c in t.columns =}
 {= if c.variant == v.name and c.within == p.field =}
                 {= c.part =}: {= if c.role == "owner" =}self.owner{= elif c.role == "reference" and c.optional =}{= if tables.has_lists =}if self.place == 0 { Some(self.{= p.type|snake =}_{= v.name|snake =}_{= c.part =}) } else { None }{= else =}Some(self.{= p.type|snake =}_{= v.name|snake =}_{= c.part =}){= end =}{= elif c.role == "reference" =}self.{= p.type|snake =}_{= v.name|snake =}_{= c.part =}{= elif c.role == "variant" and c.optional =}{= if tables.has_lists =}if self.place == 0 { Some({= for v in root.types[c.core].variants =}{= if loop.first =}{= c.core =}::{= v.name =}{= end =}{= end =}) } else { None }{= else =}Some({= for v in root.types[c.core].variants =}{= if loop.first =}{= c.core =}::{= v.name =}{= end =}{= end =}){= end =}{= elif c.role == "variant" =}{= for v in root.types[c.core].variants =}{= if loop.first =}{= c.core =}::{= v.name =}{= end =}{= end =}{= elif c.optional =}{= if tables.has_lists =}if self.place == 0 { Some({= kinds[c.kind].sample =}) } else { None }{= else =}Some({= kinds[c.kind].sample =}){= end =}{= else =}{= kinds[c.kind].sample =}{= end =},
+{= end =}
+{= end =}
+{= for q in t.inlined =}
+{= if q.variant == v.name and q.within == p.field =}
+                {= q.part =}: self.{= q.within =}_{= q.part =}_in_{= t.name =}(),
 {= end =}
 {= end =}
             }{= end =},
@@ -645,6 +697,11 @@ impl Sample {
 {= for c in t.columns =}
 {= if c.variant == v.name and c.within == p.field =}
             {= c.part =}: {= if c.role == "owner" =}self.owner{= elif c.role == "reference" and c.optional =}{= if tables.has_lists =}if self.place == 0 { Some(self.{= p.type|snake =}_{= v.name|snake =}_{= c.part =}) } else { None }{= else =}Some(self.{= p.type|snake =}_{= v.name|snake =}_{= c.part =}){= end =}{= elif c.role == "reference" =}self.{= p.type|snake =}_{= v.name|snake =}_{= c.part =}{= elif c.role == "variant" and c.optional =}{= if tables.has_lists =}if self.place == 0 { Some({= for v in root.types[c.core].variants =}{= if loop.first =}{= c.core =}::{= v.name =}{= end =}{= end =}) } else { None }{= else =}Some({= for v in root.types[c.core].variants =}{= if loop.first =}{= c.core =}::{= v.name =}{= end =}{= end =}){= end =}{= elif c.role == "variant" =}{= for v in root.types[c.core].variants =}{= if loop.first =}{= c.core =}::{= v.name =}{= end =}{= end =}{= elif c.optional =}{= if tables.has_lists =}if self.place == 0 { Some({= kinds[c.kind].sample =}) } else { None }{= else =}Some({= kinds[c.kind].sample =}){= end =}{= else =}{= kinds[c.kind].sample =}{= end =},
+{= end =}
+{= end =}
+{= for q in t.inlined =}
+{= if q.variant == v.name and q.within == p.field =}
+            {= q.part =}: self.{= q.within =}_{= q.part =}_in_{= t.name =}(),
 {= end =}
 {= end =}
         }

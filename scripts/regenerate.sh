@@ -201,6 +201,21 @@ check_method_forms_placed() {
   grep -qF '{% call field::control("second", "Second", "number", "", errors) %}{% endcall %}' "$forms"
 }
 
+# A shape the rows file does not write is refused before anything is written, with the shape and
+# the way out (the generator's [[refuse]]): here a list held in an enum's variant. The fixture is
+# put back.
+check_refused_shape() {
+  local root=src/features/checklists/domain/checklist.rs
+  cp "$root" "$root.saved"
+  perl -0pi -e 's/Supplies \{ amount: Amount \}/Supplies { amounts: Vec<Amount> }/' "$root"
+  local said
+  said="$(spellbook new persistence --set root=checklists::Checklist --plan 2>&1 || true)"
+  mv "$root.saved" "$root"
+  echo "$said"
+  grep -qF "Persistence does not write this, so nothing was written:" <<<"$said"
+  grep -qF "Checklist.sections.actions.needs.Supplies.amounts is a list under the variant Supplies of an enum, which the rows file does not write yet: hold the list outside the enum" <<<"$said"
+}
+
 # The rows mapping is written, not filled: no hole is open in any rows file or its tests.
 check_no_persistence_holes() {
   if spellbook holes | grep -E '_rows(_test)?\.rs'; then
@@ -244,8 +259,9 @@ check_hand_edit_written_again() {
 }
 
 # The rows file follows the record's approved tables: a field added to the stored root makes the
-# record stale, and sync leaves the rows file as it is (check says owned-waits) until persistence
-# runs again. The field is taken out again.
+# record stale, and sync leaves the rows file as it is (check says owned-waits, the status says the
+# files persistence owns are written for the old model) until persistence runs again. The field is
+# taken out again.
 check_stale_record_waits() {
   local root=src/features/todos/domain/todo_list.rs
   local file=src/features/todos/adapters/todo_list_rows.rs
@@ -255,11 +271,16 @@ check_stale_record_waits() {
   grep -qF "pub note: String," "$root"
   spellbook sync >/dev/null
   cmp "$file" "$file.saved"
-  local findings
+  local findings status
   findings="$(spellbook check 2>&1 || true)"
+  status="$(spellbook status todos::TodoList 2>&1 || true)"
   mv "$root.saved" "$root"
   rm "$file.saved"
   echo "$findings" | grep -F owned-waits
+  # The rows file no longer builds (from_rows names every field), so step 1's check fails and the
+  # storage step waits; the status still says why, as the rows file's header does.
+  echo "$status" | grep -F "the files Persistence owns are written for the old model, which may be why step 1 no longer passes"
+  grep -qF "Running the storage step" "$file"
 }
 
 # The app is built outside the pack's checkout: inside it, spellbook would find the pack's own
@@ -417,6 +438,7 @@ generate persistence --set root=checklists::Checklist --set timestamp=2026112700
 generate usecases --set root=checklists::Checklist --set writes=read-only
 generate aggregate-routes --set root=checklists::Checklist --set plural=checklists --set writes=read-only
 check_layout_written
+check_refused_shape
 
 # Step 14: the tracker's workout, finished by hand (scripts/fixtures/workout.rs): entries with an
 # id, each pointing at an exercise and holding its sets, each set with an id. Its methods take a
