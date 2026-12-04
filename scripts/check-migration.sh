@@ -39,8 +39,10 @@ cd "$app"
 # (config.toml, records/ and owned.toml are the app's own and stay as they were.)
 lay_the_new_pack_over_the_app() {
   local from="$pack/example/.sorcerer"
+  mkdir -p .sorcerer/languages
   cp -R "$from/notes/." .sorcerer/notes/
   cp "$from/scry.toml" .sorcerer/scry.toml
+  cp -R "$from/languages/." .sorcerer/languages/
   local file
   for file in model.toml regions.toml rules.toml tables.toml; do
     cp "$from/spellbook/$file" ".sorcerer/spellbook/$file"

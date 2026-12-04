@@ -28,6 +28,14 @@
   `scripts/check-migration.sh` (a CI step) runs the script on `example/` as it was before the rename and
   compares the result with the committed `example/`.
 
+- **Rust tests are found beside their file.** The pack ships `.sorcerer/languages/rust/language.toml`
+  (`[test] tests_for = "{= dir =}/{= stem =}_test.rs"`), so conjure finds `x_test.rs` for `x.rs`, which is
+  where this pack's apps put them (`x.rs` ends with `#[cfg(test)] #[path = "x_test.rs"] mod tests;`).
+  sorcerer no longer ships a `[test]` for Rust (unreleased on main, after 0.14.1), so the pack names it. With
+  0.14 it already takes effect: the project's `[test]` replaces the shipped one (tests in the file itself,
+  `x.rs`), which this pack's apps never use. `spellbook init` and `init --update` install the file with the rest of `.sorcerer/`; an app
+  that edited its own is kept and the new copy goes under `.sorcerer/pack-new/`.
+
 ## Unreleased (in main, no version yet)
 
 - **Needs sorcerer 0.14.** CI installs `sorcerer-spellbook` 0.14.0 from crates.io (it was pinned to sorcerer
