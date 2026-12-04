@@ -22,8 +22,8 @@ sit beside the file they test. `.sorcerer/notes/conventions.md` is the whole sto
 
 conjure finds them too: the pack carries `.sorcerer/languages/rust/language.toml`
 (`tests_for = "{= dir =}/{= stem =}_test.rs"`, so `x_test.rs` is the tests of `x.rs`), because sorcerer no
-longer ships a test convention for Rust. It takes effect with the next sorcerer release (after 0.14.1) and
-is harmless before it: the old shipped default is laid under it.
+longer ships a test convention for Rust (after 0.14.1). With 0.14.1, which still ships one (tests in the
+file itself), this file replaces it, so it works there too.
 
 ## Copy it in
 
