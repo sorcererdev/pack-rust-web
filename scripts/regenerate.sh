@@ -69,7 +69,7 @@ check_no_long_paths() {
   # The files a kind's type is written into: the domain, the rows, the repositories. (The use cases
   # copy what the hand-written root says, and the app's shared files are not the kinds' business.)
   if grep -rn "time::Date\b\|time::OffsetDateTime\b" src/features --include='*.rs' \
-    --include='*_rows.rs' --exclude=todo_list.rs --exclude=workout.rs --exclude-dir=usecases --exclude-dir=components \
+    --include='*_rows.rs' --exclude=todo_list.rs --exclude=workout.rs --exclude-dir=service --exclude-dir=components \
     | grep -v ':[0-9]*:use '; then
     echo "regenerate: a generated file writes a date type out in full (above)" >&2
     exit 1
@@ -77,7 +77,7 @@ check_no_long_paths() {
 }
 
 # The note fixture's screen (scripts/expected/note.model.txt): the owned reference and the methods
-# the use cases step will offer (`relink`; `edit` is the convention's own).
+# the service step will offer (`relink`; `edit` is the convention's own).
 check_note_fixture() {
   spellbook model notes::Note | diff - "$pack/scripts/expected/note.model.txt"
 }
@@ -102,20 +102,20 @@ check_status_before_persistence() {
 }
 
 # ... and at the end, with every hole filled and the four steps' checks run (`cargo test --lib`
-# over features::todos::domain, ::adapters, ::usecases and ::adapters::todo_list_routes, so this
+# over features::todos::domain, ::adapters, ::service and ::adapters::todo_list_routes, so this
 # also proves those filters match the generated test modules): all done. Then with `tick`'s use case taken away, as when a method
-# is added to the domain after the use cases step: step 3 names it as new. The checks write their
+# is added to the domain after the service step: step 3 names it as new. The checks write their
 # results into the records, which the example does not keep: the records are put back, and the
 # times on the screen are masked.
-check_steps_after_use_cases() {
+check_steps_after_service() {
   local saved
   saved="$(mktemp -d)"
   cp .sorcerer/spellbook/records/*.toml "$saved"
   step in_time 1800 spellbook steps aggregate --set root=todos::TodoList --check >/dev/null
-  steps_screen | diff - "$pack/scripts/expected/todo_list.after_use_cases.steps.txt"
-  mv src/features/todos/usecases/tick_todo_list.rs src/features/todos/usecases/tick_todo_list_test.rs "$saved"
+  steps_screen | diff - "$pack/scripts/expected/todo_list.after_service.steps.txt"
+  mv src/features/todos/service/tick_todo_list.rs src/features/todos/service/tick_todo_list_test.rs "$saved"
   steps_screen | diff - "$pack/scripts/expected/todo_list.method_new.steps.txt"
-  mv "$saved"/tick_todo_list.rs "$saved"/tick_todo_list_test.rs src/features/todos/usecases/
+  mv "$saved"/tick_todo_list.rs "$saved"/tick_todo_list_test.rs src/features/todos/service/
   cp "$saved"/*.toml .sorcerer/spellbook/records/
   rm -rf "$saved"
 }
@@ -305,7 +305,7 @@ check_routes_in_an_older_app() {
     cp "$pack/scripts/fixtures/older_app/field.html" src/shared/components/field.html
     quietly aggregate-root --set root=exercise --set feature=exercises --set fields="name:text:unique"
     quietly persistence --set root=Exercise --set timestamp=20261127000700
-    quietly usecases --set root=Exercise --set writes=any-signed-in
+    quietly service --set root=Exercise --set writes=any-signed-in
     quietly aggregate-routes --set root=Exercise --set plural=exercises
     cargo fmt
     step in_time 900 cargo test --quiet features::exercises
@@ -403,17 +403,17 @@ generate feature --set feature=notes
 cp "$pack/scripts/fixtures/note.rs" "$pack/scripts/fixtures/note_test.rs" src/features/notes/domain/
 generate persistence --set root=notes::Note --set timestamp=20261127000600
 
-# Step 10: the use cases, the service layer the routes will call. Tag is shared and read-only: only
+# Step 10: the service layer (its use cases) the routes will call. Tag is shared and read-only: only
 # find and list. TodoList's `tick` is left out at first, which its record remembers; the rerun
 # ticks it and writes only its files (the lifecycle files are there, so they are skipped). Note
 # checks that the list in its input is the person's own.
-generate usecases --set root=Tag --set writes=read-only
-generate usecases --set root=todos::TodoList --set methods=add_item
+generate service --set root=Tag --set writes=read-only
+generate service --set root=todos::TodoList --set methods=add_item
 check_left_out todos.todo_list tick
-generate usecases --set root=todos::TodoList --set methods=tick
-generate usecases --set root=notes::Note
+generate service --set root=todos::TodoList --set methods=tick
+generate service --set root=notes::Note
 
-# Step 11: routes and pages, plain pages that call only the use cases. Tag is read-only: its list
+# Step 11: routes and pages, plain pages that call only the service. Tag is read-only: its list
 # and its page. TodoList's page lays its items out, each with its tick form inside it (tick takes
 # an item's id) and the add_item form below them. Note has no parts, so its page has no layout.
 generate aggregate-routes --set root=Tag --set plural=tags --set writes=read-only
@@ -424,7 +424,7 @@ generate aggregate-routes --set root=notes::Note --set plural=notes
 # constructor and an edit method and no other method, so its routes post no method form.
 generate aggregate-root --set root=exercise --set feature=exercises --set fields="name:text:unique"
 generate persistence --set root=Exercise --set timestamp=20261127000700
-generate usecases --set root=Exercise --set writes=any-signed-in
+generate service --set root=Exercise --set writes=any-signed-in
 generate aggregate-routes --set root=Exercise --set plural=exercises
 
 # Step 13: a shared checklist, finished by hand (scripts/fixtures/checklist.rs): sections with an
@@ -435,7 +435,7 @@ generate aggregate-routes --set root=Exercise --set plural=exercises
 generate feature --set feature=checklists
 cp "$pack/scripts/fixtures/checklist.rs" src/features/checklists/domain/
 generate persistence --set root=checklists::Checklist --set timestamp=20261127000800
-generate usecases --set root=checklists::Checklist --set writes=read-only
+generate service --set root=checklists::Checklist --set writes=read-only
 generate aggregate-routes --set root=checklists::Checklist --set plural=checklists --set writes=read-only
 check_layout_written
 check_refused_shape
@@ -447,7 +447,7 @@ check_refused_shape
 generate feature --set feature=workouts
 cp "$pack/scripts/fixtures/workout.rs" "$pack/scripts/fixtures/workout_test.rs" src/features/workouts/domain/
 generate persistence --set root=workouts::Workout --set timestamp=20261127000900
-generate usecases --set root=workouts::Workout --set methods=add_entry,log_set,remove_set,move_up,swap_entries
+generate service --set root=workouts::Workout --set methods=add_entry,log_set,remove_set,move_up,swap_entries
 generate aggregate-routes --set root=workouts::Workout --set plural=workouts
 check_method_forms_placed
 fix_record_times
@@ -489,6 +489,6 @@ check_note_fixture
 check_tables_fixture
 check_records
 check_routes_in_an_older_app
-check_steps_after_use_cases
+check_steps_after_service
 replace_example
 echo "example/ regenerated and green"

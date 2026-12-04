@@ -48,14 +48,14 @@ files = [
   "src/features/tags/adapters/memory_tag_repo_test.rs",
 ]
 
-[steps.usecases]
+[steps.service]
 at    = "2026-11-27T00:00:00+00:00"
 files = [
   "src/shared/sample.rs",
-  "src/features/tags/usecases/find_tag.rs",
-  "src/features/tags/usecases/find_tag_test.rs",
-  "src/features/tags/usecases/list_tags.rs",
-  "src/features/tags/usecases/list_tags_test.rs",
+  "src/features/tags/service/find_tag.rs",
+  "src/features/tags/service/find_tag_test.rs",
+  "src/features/tags/service/list_tags.rs",
+  "src/features/tags/service/list_tags_test.rs",
 ]
 
 [choices.methods]

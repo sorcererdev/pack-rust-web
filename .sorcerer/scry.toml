@@ -4,7 +4,7 @@
 context = """
 A Rust web app: axum 0.8, sqlx 0.9 on SQLite, askama 0.16 + htmx 4 (vendored), alder-ui.
 Layered inside each feature under src/features/<feature>/: domain (pure), ports (traits),
-usecases (one `pub async fn` per command or query, its ports as `&dyn` parameters), adapters
+service (one `pub async fn` per command or query, its ports as `&dyn` parameters), adapters
 (routes.rs handlers, sqlite_*_repo.rs, pages/, components/). src/shared/ holds the layout,
 db, errors, clock, ids (UUIDv7 text newtypes), forms, htmx helpers, the cross-origin guard,
 sessions. Every user-owned table has user_id (an aggregate's root table its owner column, owner_id, which its parts reach through the root) and every repository method takes the user.
@@ -15,7 +15,7 @@ include = [".sorcerer/notes/conventions.md"]
 
 [[rule]]
 id   = "layers"
-text = "Dependencies point inward (must): adapters → usecases → ports → domain; domain and usecases never name sqlx, axum, askama or an adapter."
+text = "Dependencies point inward (must): adapters → service → ports → domain; domain and service never name sqlx, axum, askama or an adapter."
 
 [[rule]]
 id   = "user-scoping"
@@ -31,7 +31,7 @@ text = "Anything a user can cause is a variant of the use case's Error, returned
 
 [[rule]]
 id   = "clock"
-text = "Time comes from the Clock port (must), never `::now()` in domain or use cases; the domain takes `now` as a parameter."
+text = "Time comes from the Clock port (must), never `::now()` in domain or service; the domain takes `now` as a parameter."
 
 [[rule]]
 id   = "route-tests"

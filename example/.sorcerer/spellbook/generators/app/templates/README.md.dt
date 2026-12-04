@@ -17,7 +17,7 @@ cargo run  # creates data/dev.db, applies migrations/, serves http://127.0.0.1:3
 ## Where things are
 
 - `src/features/<feature>/`: one folder per feature, layered: `domain/` (pure types and rules),
-  `ports/` (traits), `usecases/` (one `pub async fn` per command or query), `adapters/` (routes,
+  `ports/` (traits), `service/` (one `pub async fn` per command or query), `adapters/` (routes,
   SQLite repositories, pages and components).
 - `src/shared/`: settings, the database, errors, the clock, ids, forms, htmx helpers, sessions,
   the layout.

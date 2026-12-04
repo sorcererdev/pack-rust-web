@@ -1,6 +1,6 @@
 name        = "Use case"
 summary     = "One command or query: a pub async fn taking its port, the user and its input, with a red test"
-description = "usecases/NAME.rs: its Input, its Error (Invalid, Repo), and `pub async fn NAME(port, user, input)` whose body is a hole; NAME_test.rs calls it with the port's SQLite adapter on an in-memory database and stays red until the body is written. Another port is one parameter: `spellbook new use-port`; the time is `spellbook new use-clock`."
+description = "service/NAME.rs: its Input, its Error (Invalid, Repo), and `pub async fn NAME(port, user, input)` whose body is a hole; NAME_test.rs calls it with the port's SQLite adapter on an in-memory database and stays red until the body is written. Another port is one parameter: `spellbook new use-port`; the time is `spellbook new use-clock`."
 language    = "rust"
 examples    = ["spellbook new usecase --set feature=projects --set usecase=list_projects --set port=project_repo"]
 
@@ -37,7 +37,7 @@ usecase_ = "{= usecase|snake =}"
 Port     = "{= port|pascal =}"
 port_    = "{= port|snake =}"
 feature_ = "{= feature|snake =}"
-dir      = "src/features/{= feature|snake =}/usecases"
+dir      = "src/features/{= feature|snake =}/service"
 
 [[edits]]
 create   = "{= dir =}/{= usecase_ =}.rs"

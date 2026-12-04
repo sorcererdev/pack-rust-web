@@ -1,6 +1,34 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (unreleased)
+
+- **The `usecases` layer is now `service`.** Only the layer's name changes; what lives in it does not: each
+  file is still one use case, a command or a query, `pub async fn` with its `Input` and `Error`.
+  `src/features/<feature>/usecases/` is `src/features/<feature>/service/`, the generator `usecases` is
+  `service` (`spellbook new service --set root=Note`; step 3 of the aggregate sequence is "Service"), the
+  rules are `service-uses-ports` (was `usecases-use-ports`), `service-takes-user` (was `usecases-take-user`,
+  also the key in `.sorcerer/config.toml` and the allow comments) and `routes-call-service` (was
+  `routes-call-usecases`), and a record's `[steps.usecases]` is `[steps.service]`. The `usecase` generator
+  (one use case, `--set usecase=…`) and its templates keep their names. `pack.toml` is 0.2.0.
+
+  **Migrating an app** made with an earlier pack (needs the engine to be 0.14 or later; nothing else changes):
+  1. Commit your work. `spellbook init --update` the pack, then commit the update (a file of the pack you had
+     edited is kept and the new copy is put under `.sorcerer/pack-new/`: merge it).
+  2. Run `scripts/migrate-usecases-to-service.sh` from a checkout of this pack, with your app as its argument
+     (`scripts/migrate-usecases-to-service.sh path/to/app`), or from inside the app. It refuses a tree with
+     uncommitted changes and does not commit. It moves each `usecases/` folder to `service/`, rewrites `mod`,
+     `use` and path mentions in `src/`, the app's `README.md`, `.sorcerer/config.toml`, `owned.toml`,
+     `baseline.toml` and the records, renames the three rule ids (allow comments included), renames
+     `[steps.usecases]`, and removes the old `usecases` generator the update left behind. Running it again
+     changes nothing.
+  3. `spellbook sync` (the modules regions list `service` in its new place), `cargo fmt`, `spellbook check`
+     and `cargo test`; read `git diff` and commit. Lines the script could not decide (a comment of your own,
+     an edited pack file) are listed at the end of its output.
+
+  `scripts/check-migration.sh` (a CI step) runs the script on `example/` as it was before the rename and
+  compares the result with the committed `example/`.
+
+## Unreleased (in main, no version yet)
 
 - **Needs sorcerer 0.14.** CI installs `sorcerer-spellbook` 0.14.0 from crates.io (it was pinned to sorcerer
   commit 8b98a3a), and `pack.toml` says `sorcerer = ">=0.14"`: `[[refuse]]`, values inside an enum's variant and
@@ -97,7 +125,7 @@
 - **Public fields** (`model.toml`: `fields = "public"`, `rebuild` removed). Every generator reads
   fields (`stored.id`, `workout.entries`) and builds with struct literals: `aggregate-root` writes
   `pub` fields with no getters and no `from_parts` (`new` builds a literal), and `persistence`,
-  `usecases`, `aggregate-routes`, their tests, pages and guides (`mapping.md`, `refusals.md`,
+  `service`, `aggregate-routes`, their tests, pages and guides (`mapping.md`, `refusals.md`,
   `layout.md`) follow. The fixtures and `hand_written.patch` are rewritten the same way.
   `scripts/regenerate.sh` checks a private field is a model problem. `crud`'s model keeps its
   private `from_parts` helper (its `// fields` marker is add-field's insert point). Needs
@@ -147,9 +175,9 @@
   model (`aggregate`) and step 2 Persistence (`persistence`), each with a check that runs its
   generated tests (`cargo test --lib features::<feature>::domain` and `::adapters`).
   `spellbook steps aggregate --set root=<Root>` shows where a root stands. Needs a spellbook with
-  sequences (not in 0.10.0); the records now carry `shared`. Step 3, Use cases (`usecases`): done
+  sequences (not in 0.10.0); the records now carry `shared`. Step 3, Use cases (`service`): done
   when find and list are written, every method is written or left out (`<method> new` otherwise),
-  the `refuse_…` holes are filled and `cargo test --lib features::<feature>::usecases` passed.
+  the `refuse_…` holes are filled and `cargo test --lib features::<feature>::service` passed.
   Step 4, Routes and pages (`aggregate-routes`): done when `<root>_routes.rs` is written, its
   layout hole is filled and `cargo test --lib features::<feature>::adapters::<root>_routes`
   passed.
@@ -162,13 +190,13 @@
   layout is its one hole, with `guidance/layout.md`. The route tests cover each of these.
   A `<select>` shows each row by its label, and a refusal shows as a sentence from the error
   variant's name (`SameList` is "Same list."), so the domain needs no `Display`.
-- `usecases`' `list_<plural>` gains `label`: a row's first text field, or its id.
+- `service`' `list_<plural>` gains `label`: a row's first text field, or its id.
 - `tables.toml`'s kinds gain `typed`, a text the form field accepts (what a route test sends).
   `shared/form.rs` gains `number::<T>` (a method's own number type), added when it is missing.
-- `routes-call-usecases` checks every `adapters/*routes.rs`, not only `routes.rs`.
+- `routes-call-service` checks every `adapters/*routes.rs`, not only `routes.rs`.
 - `scripts/regenerate.sh` writes the routes of Tag (read-only), TodoList (its items laid out by
   hand) and Note.
-- **New generator `usecases`: an aggregate's service layer.** `create_<root>` (from `new`),
+- **New generator `service`: an aggregate's service layer.** `create_<root>` (from `new`),
   `find_<root>`, `list_<roots>`, `delete_<root>`, `update_<root>` (through `edit`) and one
   `<method>_<root>` per ticked method (find the person's own, call it, save the whole aggregate),
   each a command or a query taking `user: &UserId`. Every one is scoped to that person, and each
@@ -179,7 +207,7 @@
   `src/shared/sample.rs` (`Sample`, a value of each plain type for the tests) once per app.
 - `persistence`'s in-memory repository gains `keep_a_sample` (a full sample, kept), which the use
   case tests start from (and `a_row_naming`, beside `stored_sample`). **Apps stored with an older pack** lack them: copy them into each
-  `memory_<root>_repo.rs` by hand (as a newly generated one has it) before running `usecases`.
+  `memory_<root>_repo.rs` by hand (as a newly generated one has it) before running `service`.
 - The `aggregate` starter's `edit` gets its `too_many_arguments` exception right when one of 7 or
   more fields is the owner (seven fields: an `allow`, since `self` makes eight arguments only
   without an owner).
@@ -190,7 +218,7 @@
   comments for now.
 
 - **`model.toml` names the constructor and the edit method** (`constructor = "new"`, `edit =
-  "edit"`), which the use cases step will read. The `aggregate` starter writes `pub fn edit(&mut
+  "edit"`), which the service step will read. The `aggregate` starter writes `pub fn edit(&mut
   self, <every field but the owner>)` beside `new`, with a test. Needs a spellbook that reads the
   two keys (after 0.10.0); until it is released, CI installs the sorcerer revision that has them.
   `scripts/regenerate.sh` also checks a hand-written `Note` (an owned reference to a todo list).

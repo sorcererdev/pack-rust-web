@@ -1,7 +1,7 @@
 use crate::features::tasks::adapters::components::task_form::TaskForm;
 use crate::features::tasks::adapters::sqlite_task_repo;
 use crate::features::tasks::ports::task_repo::TaskRepo;
-use crate::features::tasks::usecases::list_tasks;
+use crate::features::tasks::service::list_tasks;
 use crate::shared::test::TestApp;
 
 /// axum refuses two handlers for the same method and path when the router is built, so building

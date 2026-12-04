@@ -22,13 +22,13 @@ use crate::features::exercises::adapters::pages::exercise_show::{
 };
 use crate::features::exercises::adapters::pages::exercises_index::ExercisesIndexPage;
 use crate::features::exercises::domain::exercise::*;
-use crate::features::exercises::usecases::create_exercise::{
+use crate::features::exercises::service::create_exercise::{
     CreateExerciseError, CreateExerciseInput, create_exercise,
 };
-use crate::features::exercises::usecases::delete_exercise::{DeleteExerciseError, delete_exercise};
-use crate::features::exercises::usecases::find_exercise::{FindExerciseError, find_exercise};
-use crate::features::exercises::usecases::list_exercises::list_exercises;
-use crate::features::exercises::usecases::update_exercise::{
+use crate::features::exercises::service::delete_exercise::{DeleteExerciseError, delete_exercise};
+use crate::features::exercises::service::find_exercise::{FindExerciseError, find_exercise};
+use crate::features::exercises::service::list_exercises::list_exercises;
+use crate::features::exercises::service::update_exercise::{
     UpdateExerciseError, UpdateExerciseInput, update_exercise,
 };
 use crate::shared::aggregate_pages;

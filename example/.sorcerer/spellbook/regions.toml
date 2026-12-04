@@ -18,7 +18,7 @@ file    = "src/**/mod.rs"
 exclude = [
   "src/features/*/domain/mod.rs",
   "src/features/*/ports/mod.rs",
-  "src/features/*/usecases/mod.rs",
+  "src/features/*/service/mod.rs",
   "src/**/pages/mod.rs",
   "src/**/components/mod.rs",
 ]

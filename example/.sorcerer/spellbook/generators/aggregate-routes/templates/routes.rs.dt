@@ -43,18 +43,18 @@ use crate::features::{= root_feature =}::adapters::pages::{= root_ =}_show::{= R
 use crate::features::{= root_feature =}::adapters::pages::{= root_ =}_show::{{= Root =}Options, {= Root =}ShowPage};
 use crate::features::{= root_feature =}::adapters::pages::{= plural_ =}_index::{= Plural =}IndexPage;
 use crate::features::{= root_feature =}::domain::{= root_ =}::*;
-use crate::features::{= root_feature =}::usecases::find_{= root_ =}::{Find{= Root =}Error, find_{= root_ =}};
-use crate::features::{= root_feature =}::usecases::list_{= root.name|plural|snake =}::list_{= root.name|plural|snake =};
+use crate::features::{= root_feature =}::service::find_{= root_ =}::{Find{= Root =}Error, find_{= root_ =}};
+use crate::features::{= root_feature =}::service::list_{= root.name|plural|snake =}::list_{= root.name|plural|snake =};
 {= if writes != "read-only" =}
 {= if root.constructor.name =}
-use crate::features::{= root_feature =}::usecases::create_{= root_ =}::{Create{= Root =}Error, Create{= Root =}Input, create_{= root_ =}};
+use crate::features::{= root_feature =}::service::create_{= root_ =}::{Create{= Root =}Error, Create{= Root =}Input, create_{= root_ =}};
 {= end =}
 {= if root.edit =}
-use crate::features::{= root_feature =}::usecases::update_{= root_ =}::{Update{= Root =}Error, Update{= Root =}Input, update_{= root_ =}};
+use crate::features::{= root_feature =}::service::update_{= root_ =}::{Update{= Root =}Error, Update{= Root =}Input, update_{= root_ =}};
 {= end =}
-use crate::features::{= root_feature =}::usecases::delete_{= root_ =}::{Delete{= Root =}Error, delete_{= root_ =}};
+use crate::features::{= root_feature =}::service::delete_{= root_ =}::{Delete{= Root =}Error, delete_{= root_ =}};
 {= for m in methods =}
-use crate::features::{= root_feature =}::usecases::{= m.name =}_{= root_ =}::{{= m.name|pascal =}{= Root =}Error, {= m.name|pascal =}{= Root =}Input, {= m.name =}_{= root_ =}};
+use crate::features::{= root_feature =}::service::{= m.name =}_{= root_ =}::{{= m.name|pascal =}{= Root =}Error, {= m.name|pascal =}{= Root =}Input, {= m.name =}_{= root_ =}};
 {= end =}
 {= end =}
 use crate::shared::error::AppError;
@@ -148,7 +148,7 @@ async fn {= root_ =}_options(state: &AppState, user: &CurrentUser) -> Result<{= 
 {= if root.constructor.name =}
 {= for p in root.constructor.params =}
 {= if p.role == "reference" and not p.target_part =}
-        create_{= p.name =}: choices(crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id, crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::label),
+        create_{= p.name =}: choices(crate::features::{= p.target_feature =}::service::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id, crate::features::{= p.target_feature =}::service::list_{= p.target|plural|snake =}::label),
 {= end =}
 {= end =}
 {= end =}
@@ -156,7 +156,7 @@ async fn {= root_ =}_options(state: &AppState, user: &CurrentUser) -> Result<{= 
 {= if m.edit =}
 {= for p in m.params =}
 {= if p.role == "reference" and not p.target_part =}
-        update_{= p.name =}: choices(crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id, crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::label),
+        update_{= p.name =}: choices(crate::features::{= p.target_feature =}::service::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id, crate::features::{= p.target_feature =}::service::list_{= p.target|plural|snake =}::label),
 {= end =}
 {= end =}
 {= end =}
@@ -164,7 +164,7 @@ async fn {= root_ =}_options(state: &AppState, user: &CurrentUser) -> Result<{= 
 {= for m in methods =}
 {= for p in m.params =}
 {= if p.role == "reference" and not p.target_part =}
-        {= m.name =}_{= p.name =}: choices(crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id, crate::features::{= p.target_feature =}::usecases::list_{= p.target|plural|snake =}::label),
+        {= m.name =}_{= p.name =}: choices(crate::features::{= p.target_feature =}::service::list_{= p.target|plural|snake =}::list_{= p.target|plural|snake =}(&*state.{= p.target|snake =}_repo, &user.id).await?, |row| row.id, crate::features::{= p.target_feature =}::service::list_{= p.target|plural|snake =}::label),
 {= end =}
 {= end =}
 {= end =}

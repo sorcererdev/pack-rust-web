@@ -1,4 +1,4 @@
-//! The features, one folder each: domain, ports, use cases and adapters inside.
+//! The features, one folder each: domain, ports, service and adapters inside.
 
 // spellbook:region folders
 // spellbook:end folders

@@ -51,19 +51,19 @@ files = [
   "src/features/exercises/adapters/memory_exercise_repo_test.rs",
 ]
 
-[steps.usecases]
+[steps.service]
 at    = "2026-11-27T00:00:00+00:00"
 files = [
-  "src/features/exercises/usecases/create_exercise.rs",
-  "src/features/exercises/usecases/create_exercise_test.rs",
-  "src/features/exercises/usecases/find_exercise.rs",
-  "src/features/exercises/usecases/find_exercise_test.rs",
-  "src/features/exercises/usecases/list_exercises.rs",
-  "src/features/exercises/usecases/list_exercises_test.rs",
-  "src/features/exercises/usecases/delete_exercise.rs",
-  "src/features/exercises/usecases/delete_exercise_test.rs",
-  "src/features/exercises/usecases/update_exercise.rs",
-  "src/features/exercises/usecases/update_exercise_test.rs",
+  "src/features/exercises/service/create_exercise.rs",
+  "src/features/exercises/service/create_exercise_test.rs",
+  "src/features/exercises/service/find_exercise.rs",
+  "src/features/exercises/service/find_exercise_test.rs",
+  "src/features/exercises/service/list_exercises.rs",
+  "src/features/exercises/service/list_exercises_test.rs",
+  "src/features/exercises/service/delete_exercise.rs",
+  "src/features/exercises/service/delete_exercise_test.rs",
+  "src/features/exercises/service/update_exercise.rs",
+  "src/features/exercises/service/update_exercise_test.rs",
 ]
 
 [choices.methods]

@@ -105,24 +105,24 @@ create   = "src/features/accounts/ports/user_repo.rs"
 template = "src/features/accounts/ports/user_repo.rs.dt"
 
 [[edits]]
-create   = "src/features/accounts/usecases/log_in.rs"
-template = "src/features/accounts/usecases/log_in.rs.dt"
+create   = "src/features/accounts/service/log_in.rs"
+template = "src/features/accounts/service/log_in.rs.dt"
 
 [[edits]]
-create   = "src/features/accounts/usecases/log_in_test.rs"
-template = "src/features/accounts/usecases/log_in_test.rs.dt"
+create   = "src/features/accounts/service/log_in_test.rs"
+template = "src/features/accounts/service/log_in_test.rs.dt"
 
 [[edits]]
-create   = "src/features/accounts/usecases/mod.rs"
-template = "src/features/accounts/usecases/mod.rs.dt"
+create   = "src/features/accounts/service/mod.rs"
+template = "src/features/accounts/service/mod.rs.dt"
 
 [[edits]]
-create   = "src/features/accounts/usecases/sign_up.rs"
-template = "src/features/accounts/usecases/sign_up.rs.dt"
+create   = "src/features/accounts/service/sign_up.rs"
+template = "src/features/accounts/service/sign_up.rs.dt"
 
 [[edits]]
-create   = "src/features/accounts/usecases/sign_up_test.rs"
-template = "src/features/accounts/usecases/sign_up_test.rs.dt"
+create   = "src/features/accounts/service/sign_up_test.rs"
+template = "src/features/accounts/service/sign_up_test.rs.dt"
 
 # AppState gets the users port and its SQLite adapter.
 [[edits]]

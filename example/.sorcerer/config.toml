@@ -8,7 +8,7 @@ exclude = ["static/vendor/**", "target/**"]
 # How strict each rule is here, over the rule's own severity (hint, warn, error or off).
 [spellbook.rules]
 tests-beside       = "warn"
-usecases-take-user = "warn"
+service-takes-user = "warn"
 htmx-names-target  = "hint"
 
 [conjure]
