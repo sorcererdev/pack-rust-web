@@ -25,7 +25,7 @@ async fn a_stranger(app: &TestApp) -> UserId {
         .id
 }
 
-/// The handlers reach data only through the use cases (rule 4): the file names no repository.
+/// The handlers reach data only through the service (rule 4): the file names no repository.
 #[test]
 fn the_routes_call_no_repository() {
     let routes = include_str!("todo_list_routes.rs");

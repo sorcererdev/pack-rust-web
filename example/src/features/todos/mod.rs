@@ -1,4 +1,4 @@
-//! Todos: its domain, ports, use cases and adapters.
+//! Todos: its domain, ports, service and adapters.
 
 // spellbook:region folders (from src/features/todos/*/mod.rs; edit .sorcerer/spellbook/regions.toml, not this block)
 pub mod adapters;

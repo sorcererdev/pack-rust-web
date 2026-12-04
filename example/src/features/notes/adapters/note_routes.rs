@@ -22,19 +22,13 @@ use crate::features::notes::adapters::pages::note_show::{NoteOptions, NoteShowPa
 use crate::features::notes::adapters::pages::notes_index::NotesIndexPage;
 use crate::features::notes::domain::note::*;
 use crate::features::notes::service::clear_note::{ClearNoteError, ClearNoteInput, clear_note};
-use crate::features::notes::service::create_note::{
-    CreateNoteError, CreateNoteInput, create_note,
-};
+use crate::features::notes::service::create_note::{CreateNoteError, CreateNoteInput, create_note};
 use crate::features::notes::service::delete_note::{DeleteNoteError, delete_note};
 use crate::features::notes::service::find_note::{FindNoteError, find_note};
 use crate::features::notes::service::list_notes::list_notes;
-use crate::features::notes::service::relink_note::{
-    RelinkNoteError, RelinkNoteInput, relink_note,
-};
+use crate::features::notes::service::relink_note::{RelinkNoteError, RelinkNoteInput, relink_note};
 use crate::features::notes::service::tidy_note::{TidyNoteError, TidyNoteInput, tidy_note};
-use crate::features::notes::service::update_note::{
-    UpdateNoteError, UpdateNoteInput, update_note,
-};
+use crate::features::notes::service::update_note::{UpdateNoteError, UpdateNoteInput, update_note};
 use crate::shared::aggregate_pages;
 use crate::shared::error::AppError;
 use crate::shared::form::{self, FieldErrors};

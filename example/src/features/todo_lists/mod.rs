@@ -1,4 +1,4 @@
-//! Todo lists: its domain, ports, use cases and adapters.
+//! Todo lists: its domain, ports, service and adapters.
 
 // spellbook:region folders (from src/features/todo_lists/*/mod.rs; edit .sorcerer/spellbook/regions.toml, not this block)
 pub mod adapters;
