@@ -35,7 +35,7 @@ fields = "public"
 stored = "src/features/{= feature =}/ports/{= name|snake =}_repo.rs"
 
 # The root's constructor: the public associated function that makes a new one from the person's
-# input (`TodoList::new(owner, title, ...)`). The use cases step writes `create` from it. A root
+# input (`TodoList::new(owner, title, ...)`). The service step writes `create` from it. A root
 # with no such function gets no create.
 constructor = "new"
 

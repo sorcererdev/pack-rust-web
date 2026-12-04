@@ -4,8 +4,8 @@ use crate::features::projects::adapters::sqlite_milestone_repo;
 use crate::features::projects::adapters::sqlite_project_repo;
 use crate::features::projects::ports::milestone_repo::MilestoneRepo;
 use crate::features::projects::ports::project_repo::ProjectRepo;
-use crate::features::projects::usecases::list_milestones;
-use crate::features::projects::usecases::list_projects;
+use crate::features::projects::service::list_milestones;
+use crate::features::projects::service::list_projects;
 use crate::shared::test::TestApp;
 
 /// axum refuses two handlers for the same method and path when the router is built, so building

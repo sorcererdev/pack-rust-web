@@ -55,25 +55,25 @@ files = [
   "src/features/notes/adapters/memory_note_repo_test.rs",
 ]
 
-[steps.usecases]
+[steps.service]
 at    = "2026-11-27T00:00:00+00:00"
 files = [
-  "src/features/notes/usecases/create_note.rs",
-  "src/features/notes/usecases/create_note_test.rs",
-  "src/features/notes/usecases/find_note.rs",
-  "src/features/notes/usecases/find_note_test.rs",
-  "src/features/notes/usecases/list_notes.rs",
-  "src/features/notes/usecases/list_notes_test.rs",
-  "src/features/notes/usecases/delete_note.rs",
-  "src/features/notes/usecases/delete_note_test.rs",
-  "src/features/notes/usecases/update_note.rs",
-  "src/features/notes/usecases/update_note_test.rs",
-  "src/features/notes/usecases/clear_note.rs",
-  "src/features/notes/usecases/tidy_note.rs",
-  "src/features/notes/usecases/relink_note.rs",
-  "src/features/notes/usecases/clear_note_test.rs",
-  "src/features/notes/usecases/tidy_note_test.rs",
-  "src/features/notes/usecases/relink_note_test.rs",
+  "src/features/notes/service/create_note.rs",
+  "src/features/notes/service/create_note_test.rs",
+  "src/features/notes/service/find_note.rs",
+  "src/features/notes/service/find_note_test.rs",
+  "src/features/notes/service/list_notes.rs",
+  "src/features/notes/service/list_notes_test.rs",
+  "src/features/notes/service/delete_note.rs",
+  "src/features/notes/service/delete_note_test.rs",
+  "src/features/notes/service/update_note.rs",
+  "src/features/notes/service/update_note_test.rs",
+  "src/features/notes/service/clear_note.rs",
+  "src/features/notes/service/tidy_note.rs",
+  "src/features/notes/service/relink_note.rs",
+  "src/features/notes/service/clear_note_test.rs",
+  "src/features/notes/service/tidy_note_test.rs",
+  "src/features/notes/service/relink_note_test.rs",
 ]
 
 [choices.methods]

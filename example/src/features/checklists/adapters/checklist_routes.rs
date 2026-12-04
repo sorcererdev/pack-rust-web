@@ -15,8 +15,8 @@ use crate::features::checklists::adapters::pages::checklist_show::{
 };
 use crate::features::checklists::adapters::pages::checklists_index::ChecklistsIndexPage;
 use crate::features::checklists::domain::checklist::*;
-use crate::features::checklists::usecases::find_checklist::{FindChecklistError, find_checklist};
-use crate::features::checklists::usecases::list_checklists::list_checklists;
+use crate::features::checklists::service::find_checklist::{FindChecklistError, find_checklist};
+use crate::features::checklists::service::list_checklists::list_checklists;
 use crate::shared::error::AppError;
 use crate::shared::layout::Layout;
 

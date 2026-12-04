@@ -20,16 +20,16 @@ use crate::features::todos::adapters::pages::todo_list_show::TodoListProblem;
 use crate::features::todos::adapters::pages::todo_list_show::{TodoListOptions, TodoListShowPage};
 use crate::features::todos::adapters::pages::todo_lists_index::TodoListsIndexPage;
 use crate::features::todos::domain::todo_list::*;
-use crate::features::todos::usecases::add_item_todo_list::{
+use crate::features::todos::service::add_item_todo_list::{
     AddItemTodoListError, AddItemTodoListInput, add_item_todo_list,
 };
-use crate::features::todos::usecases::create_todo_list::{
+use crate::features::todos::service::create_todo_list::{
     CreateTodoListError, CreateTodoListInput, create_todo_list,
 };
-use crate::features::todos::usecases::delete_todo_list::{DeleteTodoListError, delete_todo_list};
-use crate::features::todos::usecases::find_todo_list::{FindTodoListError, find_todo_list};
-use crate::features::todos::usecases::list_todo_lists::list_todo_lists;
-use crate::features::todos::usecases::tick_todo_list::{
+use crate::features::todos::service::delete_todo_list::{DeleteTodoListError, delete_todo_list};
+use crate::features::todos::service::find_todo_list::{FindTodoListError, find_todo_list};
+use crate::features::todos::service::list_todo_lists::list_todo_lists;
+use crate::features::todos::service::tick_todo_list::{
     TickTodoListError, TickTodoListInput, tick_todo_list,
 };
 use crate::shared::aggregate_pages;
@@ -106,10 +106,10 @@ async fn todo_list_options(
 ) -> Result<TodoListOptions, AppError> {
     Ok(TodoListOptions {
         create_tag: choices(
-            crate::features::tags::usecases::list_tags::list_tags(&*state.tag_repo, &user.id)
+            crate::features::tags::service::list_tags::list_tags(&*state.tag_repo, &user.id)
                 .await?,
             |row| row.id,
-            crate::features::tags::usecases::list_tags::label,
+            crate::features::tags::service::list_tags::label,
         ),
     })
 }

@@ -15,13 +15,13 @@ for dates, UUIDv7 ids stored as text. Versions are pinned exactly in `Cargo.toml
 ## Where code goes
 
 Each feature is a folder, `src/features/<feature>/`, with four layers. Dependencies point inward:
-adapters use use cases, use cases use ports, ports and use cases use the domain.
+adapters use the service, the service uses ports, ports and the service use the domain.
 
 | layer | holds | never |
 |---|---|---|
 | `domain/` | types, ids (`id_newtype!(ProjectId)`), constructors that check the rules and return `FieldErrors`, pure computation (password hashing) | the database, the web, templates, tokio, the clock (`now` is a parameter) |
 | `ports/` | `#[async_trait]` traits a use case needs (`ProjectRepo`), returning `RepoError` | an implementation |
-| `usecases/` | one `pub async fn` per command or query, its `Input`, its `Error` enum; its ports as `&dyn Port` parameters, the user as `user: &UserId` | sqlx, axum, askama, an adapter, `::now()` |
+| `service/` | one `pub async fn` per command or query, its `Input`, its `Error` enum; its ports as `&dyn Port` parameters, the user as `user: &UserId` | sqlx, axum, askama, an adapter, `::now()` |
 | `adapters/` | `routes.rs` (the router and its handlers), `sqlite_*.rs` (a port in SQL), `pages/` and `components/` (askama structs and templates), extractors such as `CurrentUser` | a decision that belongs in a use case |
 
 `src/shared/` is the same idea for the whole app: the clock is a port with two adapters
@@ -74,7 +74,7 @@ mod tests;
 ```
 
 (`routes.rs` declares it after its imports, since `spellbook new endpoint` adds handlers at the
-end.) Repositories and use cases are tested on `db::in_memory()`, a fresh migrated database per
+end.) Repositories and the service are tested on `db::in_memory()`, a fresh migrated database per
 test; routes through `TestApp`, the whole app driven request by request
 (`TestApp::new().await.signed_up_as("ana@example.test").await`). A path with `{id}` parts is
 asked for as `test::fill_path("/projects/{id}")`, each part a fresh id that no row has (so 404);
@@ -108,7 +108,7 @@ kinds are in `.sorcerer/spellbook/tables.toml`, the table in the README). What i
 - the form (every field as text; the parse collects every field's message, not the first only);
 - the use cases `list_<plural>`, `create_<model>`, `update_<model>`, `delete_<model>`,
   `find_<model>` (the row an edit starts from) and `<model>_form_choices` (each reference's
-  choices); the routes reach data only through use cases;
+  choices); the routes reach data only through the service;
 - seven routes and four pages: `GET /<plural>?page=N` (the list, `<plural>_index`, each row
   linking to its page), `GET /<plural>/new` (`<model>_new`), `POST /<plural>` (`303` to the list,
   or the new page again, `422`), `GET /<plural>/{id}` (`<model>_show`: the fields, Edit, Delete),

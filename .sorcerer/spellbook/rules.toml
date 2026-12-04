@@ -3,7 +3,7 @@
 # [spellbook.rules] may say otherwise per project. The prose twins are in .sorcerer/scry.toml and
 # the reasons in .sorcerer/notes/conventions.md.
 
-# ---- Layers: dependencies point inward (adapters → use cases → ports → domain) ----
+# ---- Layers: dependencies point inward (adapters → service → ports → domain) ----
 
 # The domain is plain Rust: types and rules, no I/O, no web, no database.
 [rules.domain-is-pure]
@@ -11,7 +11,7 @@ files   = "src/features/{feature}/domain/**.rs"
 exclude = ["**/*_test.rs", "**/mod.rs"]
 match   = { any = [
   { kind = "use_declaration", regex = "\\b(sqlx|axum|askama|askama_web|tokio|tower\\w*|reqwest)\\b" },
-  { kind = "use_declaration", regex = "crate::features::\\w+::(ports|usecases|adapters)\\b" },
+  { kind = "use_declaration", regex = "crate::features::\\w+::(ports|service|adapters)\\b" },
   { kind = "use_declaration", regex = "crate::(app|shared::(db|htmx|flash|sessions|signed_in|layout|error|csrf|test))\\b" },
   { kind = "scoped_identifier", regex = "^(sqlx|axum|askama|tokio)::" },
 ] }
@@ -19,8 +19,8 @@ message = "The domain is pure: no database, web, templates or runtime here"
 why     = "Domain rules are tested without a server or a database, and survive a change of either."
 
 # A use case reaches data through its ports; the database and the web are the adapters' business.
-[rules.usecases-use-ports]
-files   = "src/features/{feature}/usecases/*.rs"
+[rules.service-uses-ports]
+files   = "src/features/{feature}/service/*.rs"
 exclude = ["**/*_test.rs", "**/mod.rs"]
 match   = { any = [
   { kind = "use_declaration", regex = "\\b(sqlx|axum|askama)\\b" },
@@ -30,7 +30,7 @@ match   = { any = [
 message = "A use case talks to its ports, not to the database or the web"
 why     = "A use case takes `&dyn Port` parameters, so its test can run it on any adapter and a handler stays a thin translation."
 
-[[rules.usecases-use-ports.fixes]]
+[[rules.service-uses-ports.fixes]]
 generator = "use-port"
 label     = "Use a port the feature has"
 with      = { feature = "{= feature =}", usecase = "{= stem =}" }
@@ -39,7 +39,7 @@ replace   = [
   { enclosing = ["let_declaration", "expression_statement"], text = "{= ? port_call: stmt | the same as {= finding =} through {= param =} =}" },
 ]
 
-[[rules.usecases-use-ports.fixes]]
+[[rules.service-uses-ports.fixes]]
 generator = "add-port"
 label     = "Add a port and use it"
 with      = { feature = "{= feature =}", usecase = "{= stem =}" }
@@ -49,8 +49,8 @@ replace   = [
 ]
 
 # Data a person owns is read and written for that person only.
-[rules.usecases-take-user]
-files    = "src/features/{feature}/usecases/*.rs"
+[rules.service-takes-user]
+files    = "src/features/{feature}/service/*.rs"
 exclude  = ["**/*_test.rs", "**/mod.rs"]
 match    = { kind = "function_item", regex = "^pub async fn", not = { regex = "user: &UserId" } }
 severity = "warn"
@@ -85,7 +85,7 @@ match   = { any = [
 message = "SQL belongs in an adapter (adapters/sqlite_*.rs)"
 
 # A handler parses, calls one use case and renders; it never reaches a port or the database itself.
-[rules.routes-call-usecases]
+[rules.routes-call-service]
 files   = "src/features/{feature}/adapters/*routes.rs"
 match   = { any = [
   { kind = "use_declaration", regex = "::ports::" },
@@ -124,7 +124,7 @@ message = "Return the failure instead of panicking"
 
 # A use case asks the Clock port the time, so a test can fix it.
 [rules.time-from-clock]
-files   = "src/features/{feature}/usecases/*.rs"
+files   = "src/features/{feature}/service/*.rs"
 exclude = ["**/*_test.rs", "**/mod.rs"]
 match   = { any = [
   { kind = "scoped_identifier", regex = "^(time::)?(OffsetDateTime|UtcDateTime|PrimitiveDateTime|Date|Instant)::now(_utc|_local)?$" },

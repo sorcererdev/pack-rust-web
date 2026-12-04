@@ -1,13 +1,13 @@
-diff --git a/src/features/notes/usecases/relink_note_test.rs b/src/features/notes/usecases/relink_note_test.rs
+diff --git a/src/features/notes/service/relink_note_test.rs b/src/features/notes/service/relink_note_test.rs
 index 9fbe7b0..7044183 100644
---- a/src/features/notes/usecases/relink_note_test.rs
-+++ b/src/features/notes/usecases/relink_note_test.rs
+--- a/src/features/notes/service/relink_note_test.rs
++++ b/src/features/notes/service/relink_note_test.rs
 @@ -130,9 +130,10 @@ async fn relink_note_refuses_and_saves_nothing() {
      let person = UserId::new();
  
      let cases: Vec<(Note, RelinkNoteInput)> = {
 -        todo!(
--            "hole refuse_relink: save a Note for person in repos and give it with the input for which relink refuses, one pair per error it can give of SameList TooLong (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
+-            "hole refuse_relink: save a Note for person in repos and give it with the input for which relink refuses, one pair per error it can give of SameList TooLong (guide: .sorcerer/spellbook/generators/service/guidance/refusals.md)"
 -        )
 +        let list = repos.list.keep_a_sample(person);
 +        let note = Note::new(person, "Bring the ladder".to_owned(), list.id);
@@ -16,16 +16,16 @@ index 9fbe7b0..7044183 100644
      };
  
      assert!(!cases.is_empty(), "no refusal was tried");
-diff --git a/src/features/notes/usecases/tidy_note_test.rs b/src/features/notes/usecases/tidy_note_test.rs
+diff --git a/src/features/notes/service/tidy_note_test.rs b/src/features/notes/service/tidy_note_test.rs
 index 7f1f8e0..f6c451a 100644
---- a/src/features/notes/usecases/tidy_note_test.rs
-+++ b/src/features/notes/usecases/tidy_note_test.rs
+--- a/src/features/notes/service/tidy_note_test.rs
++++ b/src/features/notes/service/tidy_note_test.rs
 @@ -106,9 +106,12 @@ async fn tidy_note_refuses_and_saves_nothing() {
      let person = UserId::new();
  
      let cases: Vec<(Note, TidyNoteInput)> = {
 -        todo!(
--            "hole refuse_tidy: save a Note for person in repos and give it with the input for which tidy refuses, one pair per error it can give of SameList TooLong (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
+-            "hole refuse_tidy: save a Note for person in repos and give it with the input for which tidy refuses, one pair per error it can give of SameList TooLong (guide: .sorcerer/spellbook/generators/service/guidance/refusals.md)"
 -        )
 +        let note = repos.notes.keep_a_sample(person);
 +        let too_long = TidyNoteInput {
@@ -49,12 +49,12 @@ index 1284239..627b792 100644
  use crate::features::projects::adapters::pages::projects_index::ProjectsIndexPage;
  use crate::features::projects::domain::milestone::Milestone;
  use crate::features::projects::domain::milestone::MilestoneId;
-@@ -45,6 +45,8 @@ use crate::features::projects::usecases::update_milestone::UpdateMilestoneError;
- use crate::features::projects::usecases::update_milestone::update_milestone;
- use crate::features::projects::usecases::update_project::UpdateProjectError;
- use crate::features::projects::usecases::update_project::update_project;
+@@ -45,6 +45,8 @@ use crate::features::projects::service::update_milestone::UpdateMilestoneError;
+ use crate::features::projects::service::update_milestone::update_milestone;
+ use crate::features::projects::service::update_project::UpdateProjectError;
+ use crate::features::projects::service::update_project::update_project;
 +use crate::features::tasks::adapters::components::task_form::TaskFormOptions;
-+use crate::features::tasks::usecases::task_form_choices::task_form_choices;
++use crate::features::tasks::service::task_form_choices::task_form_choices;
  use crate::shared::error::AppError;
  use crate::shared::htmx;
  use crate::shared::layout::Layout;
@@ -217,18 +217,18 @@ index d60a65c..57ead65 100644
  use crate::features::tasks::domain::task::Task;
  use crate::features::tasks::domain::task::TaskId;
  use crate::features::tasks::domain::task::TaskInput;
-@@ -18,6 +20,9 @@ use crate::features::tasks::usecases::create_task::create_task;
- use crate::features::tasks::usecases::delete_task::DeleteTaskError;
- use crate::features::tasks::usecases::delete_task::delete_task;
- use crate::features::tasks::usecases::find_task::find_task;
-+use crate::features::tasks::usecases::hours_series::{
+@@ -18,6 +20,9 @@ use crate::features::tasks::service::create_task::create_task;
+ use crate::features::tasks::service::delete_task::DeleteTaskError;
+ use crate::features::tasks::service::delete_task::delete_task;
+ use crate::features::tasks::service::find_task::find_task;
++use crate::features::tasks::service::hours_series::{
 +    HoursSeriesError, HoursSeriesInput, hours_series,
 +};
- use crate::features::tasks::usecases::list_tasks::ListTasksError;
- use crate::features::tasks::usecases::list_tasks::list_tasks;
- use crate::features::tasks::usecases::task_form_choices::TaskFormChoices;
-@@ -26,7 +31,6 @@ use crate::features::tasks::usecases::update_task::UpdateTaskError;
- use crate::features::tasks::usecases::update_task::update_task;
+ use crate::features::tasks::service::list_tasks::ListTasksError;
+ use crate::features::tasks::service::list_tasks::list_tasks;
+ use crate::features::tasks::service::task_form_choices::TaskFormChoices;
+@@ -26,7 +31,6 @@ use crate::features::tasks::service::update_task::UpdateTaskError;
+ use crate::features::tasks::service::update_task::update_task;
  use crate::shared::error::AppError;
  use crate::shared::htmx;
 -use crate::shared::htmx::HxRequest;
@@ -277,10 +277,10 @@ index 10a4e83..cc7028e 100644
  }
  
  /// An input every rule of the fields accepts: the one sample the tests of the domain, the
-diff --git a/src/features/tasks/usecases/hours_series.rs b/src/features/tasks/usecases/hours_series.rs
+diff --git a/src/features/tasks/service/hours_series.rs b/src/features/tasks/service/hours_series.rs
 index d2dfabb..10960d5 100644
---- a/src/features/tasks/usecases/hours_series.rs
-+++ b/src/features/tasks/usecases/hours_series.rs
+--- a/src/features/tasks/service/hours_series.rs
++++ b/src/features/tasks/service/hours_series.rs
 @@ -1,30 +1,47 @@
 -//! Hours series.
 +//! The hours planned for the coming days, for the trend chart.
@@ -338,10 +338,10 @@ index d2dfabb..10960d5 100644
  }
  
  #[cfg(test)]
-diff --git a/src/features/tasks/usecases/hours_series_test.rs b/src/features/tasks/usecases/hours_series_test.rs
+diff --git a/src/features/tasks/service/hours_series_test.rs b/src/features/tasks/service/hours_series_test.rs
 index 365045d..26286cb 100644
---- a/src/features/tasks/usecases/hours_series_test.rs
-+++ b/src/features/tasks/usecases/hours_series_test.rs
+--- a/src/features/tasks/service/hours_series_test.rs
++++ b/src/features/tasks/service/hours_series_test.rs
 @@ -1,16 +1,25 @@
  use super::*;
 -use crate::features::tasks::adapters::sqlite_task_repo::SqliteTaskRepo;
@@ -374,16 +374,16 @@ index 365045d..26286cb 100644
 -    assert!(result.is_ok(), "{result:?}");
 +    assert_eq!(series.unwrap(), vec![(soon.due_on, soon.hours)]);
  }
-diff --git a/src/features/todos/usecases/add_item_todo_list_test.rs b/src/features/todos/usecases/add_item_todo_list_test.rs
+diff --git a/src/features/todos/service/add_item_todo_list_test.rs b/src/features/todos/service/add_item_todo_list_test.rs
 index 05847b5..1a2a63e 100644
---- a/src/features/todos/usecases/add_item_todo_list_test.rs
-+++ b/src/features/todos/usecases/add_item_todo_list_test.rs
+--- a/src/features/todos/service/add_item_todo_list_test.rs
++++ b/src/features/todos/service/add_item_todo_list_test.rs
 @@ -112,9 +112,13 @@ async fn add_item_todo_list_refuses_and_saves_nothing() {
      let person = UserId::new();
  
      let cases: Vec<(TodoList, AddItemTodoListInput)> = {
 -        todo!(
--            "hole refuse_add_item: save a TodoList for person in repos and give it with the input for which add_item refuses, one pair per error it can give of EmptyItem NoSuchItem (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
+-            "hole refuse_add_item: save a TodoList for person in repos and give it with the input for which add_item refuses, one pair per error it can give of EmptyItem NoSuchItem (guide: .sorcerer/spellbook/generators/service/guidance/refusals.md)"
 -        )
 +        let todo_list = repos.todo_lists.keep_a_sample(person);
 +        vec![(
@@ -395,16 +395,16 @@ index 05847b5..1a2a63e 100644
      };
  
      assert!(!cases.is_empty(), "no refusal was tried");
-diff --git a/src/features/todos/usecases/tick_todo_list_test.rs b/src/features/todos/usecases/tick_todo_list_test.rs
+diff --git a/src/features/todos/service/tick_todo_list_test.rs b/src/features/todos/service/tick_todo_list_test.rs
 index 2c59881..53b7855 100644
---- a/src/features/todos/usecases/tick_todo_list_test.rs
-+++ b/src/features/todos/usecases/tick_todo_list_test.rs
+--- a/src/features/todos/service/tick_todo_list_test.rs
++++ b/src/features/todos/service/tick_todo_list_test.rs
 @@ -112,9 +112,13 @@ async fn tick_todo_list_refuses_and_saves_nothing() {
      let person = UserId::new();
  
      let cases: Vec<(TodoList, TickTodoListInput)> = {
 -        todo!(
--            "hole refuse_tick: save a TodoList for person in repos and give it with the input for which tick refuses, one pair per error it can give of EmptyItem NoSuchItem (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
+-            "hole refuse_tick: save a TodoList for person in repos and give it with the input for which tick refuses, one pair per error it can give of EmptyItem NoSuchItem (guide: .sorcerer/spellbook/generators/service/guidance/refusals.md)"
 -        )
 +        let todo_list = repos.todo_lists.keep_a_sample(person);
 +        vec![(
@@ -433,15 +433,15 @@ index 577b408..157cb52 100644
    {% endif %}
  </al-card>
  {% endblock %}
-diff --git a/src/features/workouts/usecases/log_set_workout_test.rs b/src/features/workouts/usecases/log_set_workout_test.rs
---- a/src/features/workouts/usecases/log_set_workout_test.rs
-+++ b/src/features/workouts/usecases/log_set_workout_test.rs
+diff --git a/src/features/workouts/service/log_set_workout_test.rs b/src/features/workouts/service/log_set_workout_test.rs
+--- a/src/features/workouts/service/log_set_workout_test.rs
++++ b/src/features/workouts/service/log_set_workout_test.rs
 @@ -116,9 +116,15 @@
      let person = UserId::new();
  
      let cases: Vec<(Workout, LogSetWorkoutInput)> = {
 -        todo!(
--            "hole refuse_log_set: save a Workout for person in repos and give it with the input for which log_set refuses, one pair per error it can give of NoSuchEntry NoSuchSet BadReps CannotMove (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
+-            "hole refuse_log_set: save a Workout for person in repos and give it with the input for which log_set refuses, one pair per error it can give of NoSuchEntry NoSuchSet BadReps CannotMove (guide: .sorcerer/spellbook/generators/service/guidance/refusals.md)"
 -        )
 +        let workout = repos.workouts.keep_a_sample(person);
 +        vec![(
@@ -455,15 +455,15 @@ diff --git a/src/features/workouts/usecases/log_set_workout_test.rs b/src/featur
      };
  
      assert!(!cases.is_empty(), "no refusal was tried");
-diff --git a/src/features/workouts/usecases/remove_set_workout_test.rs b/src/features/workouts/usecases/remove_set_workout_test.rs
---- a/src/features/workouts/usecases/remove_set_workout_test.rs
-+++ b/src/features/workouts/usecases/remove_set_workout_test.rs
+diff --git a/src/features/workouts/service/remove_set_workout_test.rs b/src/features/workouts/service/remove_set_workout_test.rs
+--- a/src/features/workouts/service/remove_set_workout_test.rs
++++ b/src/features/workouts/service/remove_set_workout_test.rs
 @@ -114,9 +114,14 @@
      let person = UserId::new();
  
      let cases: Vec<(Workout, RemoveSetWorkoutInput)> = {
 -        todo!(
--            "hole refuse_remove_set: save a Workout for person in repos and give it with the input for which remove_set refuses, one pair per error it can give of NoSuchEntry NoSuchSet BadReps CannotMove (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
+-            "hole refuse_remove_set: save a Workout for person in repos and give it with the input for which remove_set refuses, one pair per error it can give of NoSuchEntry NoSuchSet BadReps CannotMove (guide: .sorcerer/spellbook/generators/service/guidance/refusals.md)"
 -        )
 +        let workout = repos.workouts.keep_a_sample(person);
 +        vec![(
@@ -476,30 +476,30 @@ diff --git a/src/features/workouts/usecases/remove_set_workout_test.rs b/src/fea
      };
  
      assert!(!cases.is_empty(), "no refusal was tried");
-diff --git a/src/features/workouts/usecases/move_up_workout_test.rs b/src/features/workouts/usecases/move_up_workout_test.rs
---- a/src/features/workouts/usecases/move_up_workout_test.rs
-+++ b/src/features/workouts/usecases/move_up_workout_test.rs
+diff --git a/src/features/workouts/service/move_up_workout_test.rs b/src/features/workouts/service/move_up_workout_test.rs
+--- a/src/features/workouts/service/move_up_workout_test.rs
++++ b/src/features/workouts/service/move_up_workout_test.rs
 @@ -112,9 +112,8 @@
      let person = UserId::new();
  
      let cases: Vec<(Workout, MoveUpWorkoutInput)> = {
 -        todo!(
--            "hole refuse_move_up: save a Workout for person in repos and give it with the input for which move_up refuses, one pair per error it can give of NoSuchEntry NoSuchSet BadReps CannotMove (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
+-            "hole refuse_move_up: save a Workout for person in repos and give it with the input for which move_up refuses, one pair per error it can give of NoSuchEntry NoSuchSet BadReps CannotMove (guide: .sorcerer/spellbook/generators/service/guidance/refusals.md)"
 -        )
 +        let workout = repos.workouts.keep_a_sample(person);
 +        vec![(workout, MoveUpWorkoutInput { entry: 0 })]
      };
  
      assert!(!cases.is_empty(), "no refusal was tried");
-diff --git a/src/features/workouts/usecases/swap_entries_workout_test.rs b/src/features/workouts/usecases/swap_entries_workout_test.rs
---- a/src/features/workouts/usecases/swap_entries_workout_test.rs
-+++ b/src/features/workouts/usecases/swap_entries_workout_test.rs
+diff --git a/src/features/workouts/service/swap_entries_workout_test.rs b/src/features/workouts/service/swap_entries_workout_test.rs
+--- a/src/features/workouts/service/swap_entries_workout_test.rs
++++ b/src/features/workouts/service/swap_entries_workout_test.rs
 @@ -114,9 +114,15 @@
      let person = UserId::new();
  
      let cases: Vec<(Workout, SwapEntriesWorkoutInput)> = {
 -        todo!(
--            "hole refuse_swap_entries: save a Workout for person in repos and give it with the input for which swap_entries refuses, one pair per error it can give of NoSuchEntry NoSuchSet BadReps CannotMove (guide: .sorcerer/spellbook/generators/usecases/guidance/refusals.md)"
+-            "hole refuse_swap_entries: save a Workout for person in repos and give it with the input for which swap_entries refuses, one pair per error it can give of NoSuchEntry NoSuchSet BadReps CannotMove (guide: .sorcerer/spellbook/generators/service/guidance/refusals.md)"
 -        )
 +        let workout = repos.workouts.keep_a_sample(person);
 +        let past_the_end = workout.entries.len();

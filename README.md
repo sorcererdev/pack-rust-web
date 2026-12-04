@@ -17,7 +17,7 @@ You copy it into a project once; from then on the project owns it and edits it.
 | argon2 | 0.6.0 | Argon2id password hashes |
 | time, uuid, thiserror, tracing | | dates, UUIDv7 ids stored as text, error enums, logs |
 
-Each feature is a vertical slice, `src/features/<feature>/{domain,ports,usecases,adapters}`; tests
+Each feature is a vertical slice, `src/features/<feature>/{domain,ports,service,adapters}`; tests
 sit beside the file they test. `.sorcerer/notes/conventions.md` is the whole story.
 
 ## Copy it in
@@ -34,6 +34,14 @@ a rev. It needs spellbook 0.9.0 or later (the first whose generators carry `labe
 ```sh
 curl --proto '=https' --tlsv1.2 -LsSf https://github.com/sorcererdev/sorcerer/releases/latest/download/sorcerer-spellbook-installer.sh | sh
 ```
+
+### From an app made with `usecases/` (pack 0.1.0 and earlier)
+
+The layer `usecases/` is now `service/` (each file in it is still a use case). After
+`spellbook init --update` and a commit, run `scripts/migrate-usecases-to-service.sh path/to/app` from a
+checkout of this pack: it moves the folders, rewrites the `mod` and `use` paths, renames the rules
+(`usecases-take-user` is `service-takes-user`, among them) in your config, allow comments and
+records, and refuses a tree with uncommitted changes. The CHANGELOG's 0.2.0 entry has the steps.
 
 ## Walkthrough
 
@@ -336,7 +344,7 @@ the code says what you meant. The pack tells spellbook where to look in
   `pub`, the generated code reads them directly and builds a type with a struct literal. A private
   field is a problem on the `spellbook model` screen (write it `pub`). Needs spellbook 0.14.
 - **The constructor and the edit method.** `constructor = "new"` names the public associated
-  function that makes a new root (`TodoList::new(owner, title, due_on, tag)`); the use cases step
+  function that makes a new root (`TodoList::new(owner, title, due_on, tag)`); the service step
   writes `create` from it, and a root without one gets no create. `edit = "edit"` names the
   `&mut self` method that changes the values a person may edit (`edit(&mut self, title, due_on)`);
   a root with one gets an update use case and an edit page, one without has no Edit link, and it
@@ -349,9 +357,9 @@ spellbook model TodoList       # what spellbook read: fields, owner, references,
 spellbook model src/features/todos/domain/todo_list.rs   # the same, by file; says why when a file is not an aggregate
 ```
 
-**Use cases.** Once an aggregate is stored, `spellbook new usecases --set root=Note` writes its
+**Service.** Once an aggregate is stored, `spellbook new service --set root=Note` writes its
 service layer: the functions the routes call, never a repository. One file each under
-`src/features/<feature>/usecases/`, each doc beginning `A command:` or `A query:`:
+`src/features/<feature>/service/`, each doc beginning `A command:` or `A query:`:
 
 - `create_<root>` from the constructor (none when the root has no `new`), `find_<root>`,
   `list_<roots>`, `delete_<root>` (`InUse` while other rows point at it), `update_<root>` through
@@ -436,7 +444,7 @@ checks them with `spellbook tables todos::TodoList`, and each aggregate's record
 
 **The sequence.** `.sorcerer/spellbook/sequences/aggregate.toml` lists the steps from a domain
 model to its pages, for one root: 1. Domain model (done by hand: your Rust, optionally started by `aggregate-root`),
-2. Persistence (`persistence`), 3. Use cases (`usecases`) and 4. Routes and pages
+2. Persistence (`persistence`), 3. Service (`service`) and 4. Routes and pages
 (`aggregate-routes`). `spellbook steps aggregate --set
 root=TodoList` draws where the root stands:
 
@@ -445,15 +453,15 @@ Aggregate   todos · TodoList
 
   ✔ 1  Domain model      todo_list.rs
   ✔ 2  Persistence       todo_list_repo.rs · todo_list_rows.rs
-  ✔ 3  Use cases         find_todo_list.rs · list_todo_lists.rs
+  ✔ 3  Service           find_todo_list.rs · list_todo_lists.rs
   ✔ 4  Routes and pages  todo_list_routes.rs
 ```
 
 A step is done when its files are there, its holes are filled (each `refuse_…` of the use cases;
 persistence and the pages have none) and its check has passed on those files; step 3 also needs every
 method written or left out: a method added to the domain later shows as `tick new` until the
-use cases step runs again (it offers only that one). The checks are `cargo test --lib
-features::<feature>::domain`, `::adapters`, `::usecases` and `::adapters::<root>_routes`. `spellbook steps aggregate --set
+service step runs again (it offers only that one). The checks are `cargo test --lib
+features::<feature>::domain`, `::adapters`, `::service` and `::adapters::<root>_routes`. `spellbook steps aggregate --set
 root=TodoList --check` runs them and keeps the result in the aggregate's record; a later edit to a
 file a step covers shows `files changed since the check`. The editor's "run check" only runs after
 `spellbook trust`, which lists the commands it would run (they come from this pack's sequence
@@ -470,7 +478,7 @@ step's form from Enter and rechecks with `r`; the same steps from the command li
 # Exercise: shared (no owner field), so every person reads the same ones.
 spellbook new aggregate-root --set root=exercise --set feature=exercises --set fields="name:text:unique"   # 1. Domain model
 spellbook new persistence --set root=Exercise                                  # 2. Persistence
-spellbook new usecases --set root=Exercise --set writes=any-signed-in          # 3. Use cases
+spellbook new service --set root=Exercise --set writes=any-signed-in          # 3. Service
 spellbook new aggregate-routes --set root=Exercise --set plural=exercises                             # 4. Routes and pages
 spellbook steps aggregate --set root=Exercise --check                          # ✔ 1–4
 ```
@@ -485,7 +493,7 @@ would give find and list only, and the list and detail pages only.
 # `add_entry(exercise)`, `log_set(entry, reps, weight)` and `enum WorkoutError`.
 spellbook steps aggregate --set root=Workout          # ◐ 1: check not run
 spellbook new persistence --set root=Workout          # 2: nothing to fill: workout_rows.rs is written
-spellbook new usecases --set root=Workout             # 3: tick add_entry and log_set
+spellbook new service --set root=Workout             # 3: tick add_entry and log_set
                                                       #    then fill refuse_add_entry and refuse_log_set
 spellbook new aggregate-routes --set root=Workout --set plural=workouts     # 4: nothing to fill: each form sits by what it acts on
 spellbook steps aggregate --set root=Workout --check  # ✔ 1–4
@@ -494,11 +502,11 @@ spellbook steps aggregate --set root=Workout --check  # ✔ 1–4
 Workout is one person's: every use case and page reaches only the signed-in person's workouts,
 and `add_entry`'s exercise is checked only by its foreign key, as Exercise is shared (a reference
 to another person's root would be checked to be theirs). Add a method to `Workout` later and
-step 3 shows `<method> new`, step 4 waits; run the use cases step again (it offers only the new
+step 3 shows `<method> new`, step 4 waits; run the service step again (it offers only the new
 method), fill its `refuse_…` hole, and the checklist is done again. Its page gets no form for
 the new method yet: the routes step does not add one to files it already wrote.
 
-**Known limits** of the use cases and pages:
+**Known limits** of the service and pages:
 - A method that takes a part's id (`tick(item)`) has its refusals tested, but its accepted path
   only loosely: the generated tests give a fresh id, which the method refuses, and the route test
   accepts the page again or its refusal. Write a test by hand for the accepted path.
@@ -577,7 +585,7 @@ label, its control, its default and its help.
 | `add-unique` | one field of a crud's model made unique: the index's migration, the field in `UNIQUE`, two tests |
 | `embed-form` | a model's add form on another page: the form in a card of the page, filled in, coming back to the page |
 | `aggregate-root` | the optional start of a domain model (the sequence offers it for a new root): a root type with its id, public fields, `new` and a `sample()`, to finish in Rust; `spellbook model` reads it back |
-| `usecases` | an aggregate's service layer: create, find, list, delete, update (with an edit method) and one command per ticked method, each scoped to the person and checking owned references, with tests on the in-memory repository; one hole per method, its refusals |
+| `service` | an aggregate's service layer: create, find, list, delete, update (with an edit method) and one command per ticked method, each scoped to the person and checking owned references, with tests on the in-memory repository; one hole per method, its refusals |
 | `aggregate-routes` | an aggregate's plain pages: list, new, detail (its parts written whole, each method's form beside what it acts on) and edit, a form per method, the routes that call its use cases, and their tests |
 | `persistence` | how an aggregate is stored, from its approved tables: the migration, the repository port, the rows file (written whole and kept by `spellbook sync`), the SQLite and in-memory repositories, their tests; the repository in `AppState`; the aggregate's record |
 | `chart` | a line chart as inline SVG (`shared/chart.rs`) and the component that draws one |
@@ -609,6 +617,10 @@ which regenerate.sh runs: a template cannot know how long a line will be.
 The vendored htmx, `al.css` and the alder-ui fonts are copied byte for byte from the app
 generator's `files/`, with their SHA-256 in its `generator.toml`; `scripts/refresh-vendor.sh`
 re-fetches them at the pinned versions. Migrations are named with `{= timestamp =}`.
+`scripts/check-migration.sh` (run after `regenerate.sh`) tests `scripts/migrate-usecases-to-service.sh`
+on `scripts/fixtures/example-before-service.tar.gz`, `example/` as it was with `usecases/`, and compares the
+result with `example/`.
+
 `regenerate.sh` builds the app in a temporary folder (inside the pack it would find the pack's
 own `.sorcerer/`) and installs the pack with `init --pack` from this checkout, so commit changes
 under `.sorcerer/` before running it.

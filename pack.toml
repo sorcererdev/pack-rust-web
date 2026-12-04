@@ -1,7 +1,7 @@
 # pack-rust-web: data about the pack. sorcerer reads `name` when it copies the pack in
 # (`spellbook init --pack`); the rest is for people.
 name     = "rust-web"
-version  = "0.1.0"
+version  = "0.2.0"
 sorcerer = ">=0.14"
 repo     = "https://github.com/sorcererdev/pack-rust-web"
 

@@ -73,59 +73,59 @@ dir      = "src/features/{= feature|snake =}"
 routes   = "src/features/{= feature|snake =}/adapters/routes.rs"
 tests    = "src/features/{= feature|snake =}/adapters/routes_test.rs"
 domain   = "crate::features::{= feature|snake =}::domain::{= model|snake =}"
-usecases = "crate::features::{= feature|snake =}::usecases"
+service = "crate::features::{= feature|snake =}::service"
 adapters = "crate::features::{= feature|snake =}::adapters"
 
 # The use cases.
 [[edits]]
-create   = "{= dir =}/usecases/list_{= plural_ =}.rs"
+create   = "{= dir =}/service/list_{= plural_ =}.rs"
 template = "list.rs.dt"
 
 [[edits]]
-create   = "{= dir =}/usecases/list_{= plural_ =}_test.rs"
+create   = "{= dir =}/service/list_{= plural_ =}_test.rs"
 template = "list_test.rs.dt"
 
 [[edits]]
-create   = "{= dir =}/usecases/create_{= model_ =}.rs"
+create   = "{= dir =}/service/create_{= model_ =}.rs"
 template = "create.rs.dt"
 
 [[edits]]
-create   = "{= dir =}/usecases/create_{= model_ =}_test.rs"
+create   = "{= dir =}/service/create_{= model_ =}_test.rs"
 template = "create_test.rs.dt"
 
 [[edits]]
-create   = "{= dir =}/usecases/update_{= model_ =}.rs"
+create   = "{= dir =}/service/update_{= model_ =}.rs"
 template = "update.rs.dt"
 
 [[edits]]
-create   = "{= dir =}/usecases/update_{= model_ =}_test.rs"
+create   = "{= dir =}/service/update_{= model_ =}_test.rs"
 template = "update_test.rs.dt"
 
 [[edits]]
-create   = "{= dir =}/usecases/find_{= model_ =}.rs"
+create   = "{= dir =}/service/find_{= model_ =}.rs"
 template = "find.rs.dt"
 
 [[edits]]
-create   = "{= dir =}/usecases/find_{= model_ =}_test.rs"
+create   = "{= dir =}/service/find_{= model_ =}_test.rs"
 template = "find_test.rs.dt"
 
 # gap: a template cannot test whether any field is a reference (a condition sees one item), so
 # MODEL_form_choices is written for every model, and a model without references does not read
 # its `user`: the function carries #[allow(unused_variables)] instead of being left out.
 [[edits]]
-create   = "{= dir =}/usecases/{= model_ =}_form_choices.rs"
+create   = "{= dir =}/service/{= model_ =}_form_choices.rs"
 template = "form_choices.rs.dt"
 
 [[edits]]
-create   = "{= dir =}/usecases/{= model_ =}_form_choices_test.rs"
+create   = "{= dir =}/service/{= model_ =}_form_choices_test.rs"
 template = "form_choices_test.rs.dt"
 
 [[edits]]
-create   = "{= dir =}/usecases/delete_{= model_ =}.rs"
+create   = "{= dir =}/service/delete_{= model_ =}.rs"
 template = "delete.rs.dt"
 
 [[edits]]
-create   = "{= dir =}/usecases/delete_{= model_ =}_test.rs"
+create   = "{= dir =}/service/delete_{= model_ =}_test.rs"
 template = "delete_test.rs.dt"
 
 # The pages: the list, the new page, the detail page and the edit page.
@@ -322,67 +322,67 @@ unless = { matches = "^use .*::{= Model =}Input;" }
 [[edits]]
 insert = "{= routes =}"
 at     = "end of imports"
-text   = "use {= usecases =}::create_{= model_ =}::Create{= Model =}Error;"
+text   = "use {= service =}::create_{= model_ =}::Create{= Model =}Error;"
 unless = { matches = "^use .*::Create{= Model =}Error;" }
 
 [[edits]]
 insert = "{= routes =}"
 at     = "end of imports"
-text   = "use {= usecases =}::create_{= model_ =}::create_{= model_ =};"
+text   = "use {= service =}::create_{= model_ =}::create_{= model_ =};"
 unless = { matches = "^use .*::create_{= model_ =};" }
 
 [[edits]]
 insert = "{= routes =}"
 at     = "end of imports"
-text   = "use {= usecases =}::delete_{= model_ =}::Delete{= Model =}Error;"
+text   = "use {= service =}::delete_{= model_ =}::Delete{= Model =}Error;"
 unless = { matches = "^use .*::Delete{= Model =}Error;" }
 
 [[edits]]
 insert = "{= routes =}"
 at     = "end of imports"
-text   = "use {= usecases =}::delete_{= model_ =}::delete_{= model_ =};"
+text   = "use {= service =}::delete_{= model_ =}::delete_{= model_ =};"
 unless = { matches = "^use .*::delete_{= model_ =};" }
 
 [[edits]]
 insert = "{= routes =}"
 at     = "end of imports"
-text   = "use {= usecases =}::find_{= model_ =}::find_{= model_ =};"
+text   = "use {= service =}::find_{= model_ =}::find_{= model_ =};"
 unless = { matches = "^use .*::find_{= model_ =};" }
 
 [[edits]]
 insert = "{= routes =}"
 at     = "end of imports"
-text   = "use {= usecases =}::{= model_ =}_form_choices::{= Model =}FormChoices;"
+text   = "use {= service =}::{= model_ =}_form_choices::{= Model =}FormChoices;"
 unless = { matches = "^use .*::{= Model =}FormChoices;" }
 
 [[edits]]
 insert = "{= routes =}"
 at     = "end of imports"
-text   = "use {= usecases =}::{= model_ =}_form_choices::{= model_ =}_form_choices;"
+text   = "use {= service =}::{= model_ =}_form_choices::{= model_ =}_form_choices;"
 unless = { matches = "^use .*::{= model_ =}_form_choices;" }
 
 [[edits]]
 insert = "{= routes =}"
 at     = "end of imports"
-text   = "use {= usecases =}::list_{= plural_ =}::List{= Plural =}Error;"
+text   = "use {= service =}::list_{= plural_ =}::List{= Plural =}Error;"
 unless = { matches = "^use .*::List{= Plural =}Error;" }
 
 [[edits]]
 insert = "{= routes =}"
 at     = "end of imports"
-text   = "use {= usecases =}::list_{= plural_ =}::list_{= plural_ =};"
+text   = "use {= service =}::list_{= plural_ =}::list_{= plural_ =};"
 unless = { matches = "^use .*::list_{= plural_ =};" }
 
 [[edits]]
 insert = "{= routes =}"
 at     = "end of imports"
-text   = "use {= usecases =}::update_{= model_ =}::Update{= Model =}Error;"
+text   = "use {= service =}::update_{= model_ =}::Update{= Model =}Error;"
 unless = { matches = "^use .*::Update{= Model =}Error;" }
 
 [[edits]]
 insert = "{= routes =}"
 at     = "end of imports"
-text   = "use {= usecases =}::update_{= model_ =}::update_{= model_ =};"
+text   = "use {= service =}::update_{= model_ =}::update_{= model_ =};"
 unless = { matches = "^use .*::update_{= model_ =};" }
 
 [[edits]]
@@ -437,7 +437,7 @@ unless = { matches = "^use .*::{= Model =}Repo;" }
 [[edits]]
 insert = "{= tests =}"
 at     = "end of imports"
-text   = "use {= usecases =}::list_{= plural_ =};"
+text   = "use {= service =}::list_{= plural_ =};"
 unless = { matches = "^use .*::list_{= plural_ =};" }
 
 # The model (domain type, port, SQLite adapter, migration, AppState), then its form.

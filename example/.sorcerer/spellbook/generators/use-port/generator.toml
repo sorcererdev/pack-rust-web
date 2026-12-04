@@ -1,6 +1,6 @@
 name        = "Use a port"
 summary     = "A use case takes one more of the feature's ports; its test and its handlers pass it"
-description = "The use case imports the port's trait and takes `port: &dyn Port` as its last parameter; its test passes the port's SQLite adapter on the test's pool, and each call in routes.rs passes `state.port`. The fix the usecases-use-ports rule offers first."
+description = "The use case imports the port's trait and takes `port: &dyn Port` as its last parameter; its test passes the port's SQLite adapter on the test's pool, and each call in routes.rs passes `state.port`. The fix the service-uses-ports rule offers first."
 language    = "rust"
 examples    = ["spellbook new use-port --set feature=projects --set usecase=create_project --set port=project_repo"]
 
@@ -40,8 +40,8 @@ value   = "stem"
 Port     = "{= port|pascal =}"
 param    = "{= port|snake =}"
 usecase_ = "{= usecase|snake =}"
-module   = "src/features/{= feature|snake =}/usecases/{= usecase|snake =}.rs"
-test     = "src/features/{= feature|snake =}/usecases/{= usecase|snake =}_test.rs"
+module   = "src/features/{= feature|snake =}/service/{= usecase|snake =}.rs"
+test     = "src/features/{= feature|snake =}/service/{= usecase|snake =}_test.rs"
 routes   = "src/features/{= feature|snake =}/adapters/routes.rs"
 trait    = "crate::features::{= feature|snake =}::ports::{= port|snake =}::{= port|pascal =}"
 adapter  = "crate::features::{= feature|snake =}::adapters::sqlite_{= port|snake =}::Sqlite{= port|pascal =}"

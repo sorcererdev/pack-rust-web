@@ -1,6 +1,6 @@
 name        = "Add a port and use it"
 summary     = "A new port for the feature, its SQLite adapter wired into AppState, taken by a use case"
-description = "The port generator's trait, the adapter generator's SQLite implementation and AppState wiring, then use-port on the use case, in one plan. The fix the usecases-use-ports rule offers second."
+description = "The port generator's trait, the adapter generator's SQLite implementation and AppState wiring, then use-port on the use case, in one plan. The fix the service-uses-ports rule offers second."
 language    = "rust"
 examples    = ["spellbook new add-port --set feature=projects --set usecase=create_project --set port=project_repo"]
 

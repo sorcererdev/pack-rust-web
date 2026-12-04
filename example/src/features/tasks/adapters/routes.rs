@@ -15,20 +15,20 @@ use crate::features::tasks::adapters::pages::tasks_trend::TasksTrendPage;
 use crate::features::tasks::domain::task::Task;
 use crate::features::tasks::domain::task::TaskId;
 use crate::features::tasks::domain::task::TaskInput;
-use crate::features::tasks::usecases::create_task::CreateTaskError;
-use crate::features::tasks::usecases::create_task::create_task;
-use crate::features::tasks::usecases::delete_task::DeleteTaskError;
-use crate::features::tasks::usecases::delete_task::delete_task;
-use crate::features::tasks::usecases::find_task::find_task;
-use crate::features::tasks::usecases::hours_series::{
+use crate::features::tasks::service::create_task::CreateTaskError;
+use crate::features::tasks::service::create_task::create_task;
+use crate::features::tasks::service::delete_task::DeleteTaskError;
+use crate::features::tasks::service::delete_task::delete_task;
+use crate::features::tasks::service::find_task::find_task;
+use crate::features::tasks::service::hours_series::{
     HoursSeriesError, HoursSeriesInput, hours_series,
 };
-use crate::features::tasks::usecases::list_tasks::ListTasksError;
-use crate::features::tasks::usecases::list_tasks::list_tasks;
-use crate::features::tasks::usecases::task_form_choices::TaskFormChoices;
-use crate::features::tasks::usecases::task_form_choices::task_form_choices;
-use crate::features::tasks::usecases::update_task::UpdateTaskError;
-use crate::features::tasks::usecases::update_task::update_task;
+use crate::features::tasks::service::list_tasks::ListTasksError;
+use crate::features::tasks::service::list_tasks::list_tasks;
+use crate::features::tasks::service::task_form_choices::TaskFormChoices;
+use crate::features::tasks::service::task_form_choices::task_form_choices;
+use crate::features::tasks::service::update_task::UpdateTaskError;
+use crate::features::tasks::service::update_task::update_task;
 use crate::shared::error::AppError;
 use crate::shared::htmx;
 use crate::shared::layout::Layout;

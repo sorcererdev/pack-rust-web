@@ -1,5 +1,5 @@
 name    = "Aggregate"
-summary = "From a domain model to pages: storage, use cases, routes"
+summary = "From a domain model to pages: storage, service, routes"
 over    = "roots"
 input   = "root"
 start   = "aggregate-root"
@@ -30,19 +30,19 @@ done      = { exists = ["src/features/{= root_feature =}/ports/{= root|snake =}_
 check     = ["cargo", "test", "--lib", "--", "features::{= root_feature =}::adapters::{= root|snake =}_rows::", "features::{= root_feature =}::adapters::sqlite_{= root|snake =}_repo::", "features::{= root_feature =}::adapters::memory_{= root|snake =}_repo::"]
 timeout   = 900
 
-# Step 3: `usecases` writes the service layer: find, list (and create, delete and update when the
+# Step 3: `service` writes the service layer: find, list (and create, delete and update when the
 # root allows them) and one command per ticked method. It is done when find and list are there,
 # every method is either written or left out (a method added to the domain later shows as
 # `<method> new`), and each `refuse_…` hole in the tests is filled. The check runs the use case
-# tests, `features::<feature>::usecases::…`.
+# tests, `features::<feature>::service::…`.
 [[steps]]
-name      = "Use cases"
-generator = "usecases"
-done      = { exists = ["src/features/{= root_feature =}/usecases/find_{= root|snake =}.rs", "src/features/{= root_feature =}/usecases/list_{= root|plural|snake =}.rs"], holes = "none", picks = "methods" }
-check     = ["cargo", "test", "--lib", "features::{= root_feature =}::usecases"]
+name      = "Service"
+generator = "service"
+done      = { exists = ["src/features/{= root_feature =}/service/find_{= root|snake =}.rs", "src/features/{= root_feature =}/service/list_{= root|plural|snake =}.rs"], holes = "none", picks = "methods" }
+check     = ["cargo", "test", "--lib", "features::{= root_feature =}::service"]
 timeout   = 900
 
-# Step 4: `aggregate-routes` writes the plain pages and the routes that call the use cases. It is
+# Step 4: `aggregate-routes` writes the plain pages and the routes that call the service. It is
 # done when the aggregate's routes file is there and no hole is open: the detail page is written
 # whole, its parts and each method's form beside what the method acts on. The check runs its route
 # tests, `features::<feature>::adapters::<root>_routes::…`.

@@ -13,8 +13,8 @@ use crate::features::accounts::adapters::current_user::CurrentUser;
 use crate::features::tags::adapters::pages::tag_show::{TagOptions, TagShowPage};
 use crate::features::tags::adapters::pages::tags_index::TagsIndexPage;
 use crate::features::tags::domain::tag::*;
-use crate::features::tags::usecases::find_tag::{FindTagError, find_tag};
-use crate::features::tags::usecases::list_tags::list_tags;
+use crate::features::tags::service::find_tag::{FindTagError, find_tag};
+use crate::features::tags::service::list_tags::list_tags;
 use crate::shared::error::AppError;
 use crate::shared::layout::Layout;
 

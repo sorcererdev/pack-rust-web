@@ -41,7 +41,7 @@ model_    = "{= model|snake =}"
 plural_   = "{= plural|snake =}"
 field_    = "{= field|snake =}"
 domain    = "src/features/{= feature|snake =}/domain/{= model|snake =}.rs"
-create_test = "src/features/{= feature|snake =}/usecases/create_{= model|snake =}_test.rs"
+create_test = "src/features/{= feature|snake =}/service/create_{= model|snake =}_test.rs"
 
 [[edits]]
 create   = "migrations/{= timestamp =}_{= plural_ =}_{= field_ =}_unique.sql"

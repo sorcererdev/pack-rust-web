@@ -1,4 +1,4 @@
-//! The time, as a port: the domain and the use cases ask a `Clock`, so tests can fix it.
+//! The time, as a port: the domain and the service ask a `Clock`, so tests can fix it.
 
 use time::OffsetDateTime;
 

@@ -81,29 +81,29 @@ files = [
   "src/features/workouts/adapters/memory_workout_repo_test.rs",
 ]
 
-[steps.usecases]
+[steps.service]
 at    = "2026-11-27T00:00:00+00:00"
 files = [
-  "src/features/workouts/usecases/create_workout.rs",
-  "src/features/workouts/usecases/create_workout_test.rs",
-  "src/features/workouts/usecases/find_workout.rs",
-  "src/features/workouts/usecases/find_workout_test.rs",
-  "src/features/workouts/usecases/list_workouts.rs",
-  "src/features/workouts/usecases/list_workouts_test.rs",
-  "src/features/workouts/usecases/delete_workout.rs",
-  "src/features/workouts/usecases/delete_workout_test.rs",
-  "src/features/workouts/usecases/update_workout.rs",
-  "src/features/workouts/usecases/update_workout_test.rs",
-  "src/features/workouts/usecases/add_entry_workout.rs",
-  "src/features/workouts/usecases/log_set_workout.rs",
-  "src/features/workouts/usecases/remove_set_workout.rs",
-  "src/features/workouts/usecases/move_up_workout.rs",
-  "src/features/workouts/usecases/swap_entries_workout.rs",
-  "src/features/workouts/usecases/add_entry_workout_test.rs",
-  "src/features/workouts/usecases/log_set_workout_test.rs",
-  "src/features/workouts/usecases/remove_set_workout_test.rs",
-  "src/features/workouts/usecases/move_up_workout_test.rs",
-  "src/features/workouts/usecases/swap_entries_workout_test.rs",
+  "src/features/workouts/service/create_workout.rs",
+  "src/features/workouts/service/create_workout_test.rs",
+  "src/features/workouts/service/find_workout.rs",
+  "src/features/workouts/service/find_workout_test.rs",
+  "src/features/workouts/service/list_workouts.rs",
+  "src/features/workouts/service/list_workouts_test.rs",
+  "src/features/workouts/service/delete_workout.rs",
+  "src/features/workouts/service/delete_workout_test.rs",
+  "src/features/workouts/service/update_workout.rs",
+  "src/features/workouts/service/update_workout_test.rs",
+  "src/features/workouts/service/add_entry_workout.rs",
+  "src/features/workouts/service/log_set_workout.rs",
+  "src/features/workouts/service/remove_set_workout.rs",
+  "src/features/workouts/service/move_up_workout.rs",
+  "src/features/workouts/service/swap_entries_workout.rs",
+  "src/features/workouts/service/add_entry_workout_test.rs",
+  "src/features/workouts/service/log_set_workout_test.rs",
+  "src/features/workouts/service/remove_set_workout_test.rs",
+  "src/features/workouts/service/move_up_workout_test.rs",
+  "src/features/workouts/service/swap_entries_workout_test.rs",
 ]
 
 [choices.methods]

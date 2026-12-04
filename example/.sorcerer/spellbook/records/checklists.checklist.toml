@@ -108,13 +108,13 @@ files = [
   "src/features/checklists/adapters/memory_checklist_repo_test.rs",
 ]
 
-[steps.usecases]
+[steps.service]
 at    = "2026-11-27T00:00:00+00:00"
 files = [
-  "src/features/checklists/usecases/find_checklist.rs",
-  "src/features/checklists/usecases/find_checklist_test.rs",
-  "src/features/checklists/usecases/list_checklists.rs",
-  "src/features/checklists/usecases/list_checklists_test.rs",
+  "src/features/checklists/service/find_checklist.rs",
+  "src/features/checklists/service/find_checklist_test.rs",
+  "src/features/checklists/service/list_checklists.rs",
+  "src/features/checklists/service/list_checklists_test.rs",
 ]
 
 [choices.methods]

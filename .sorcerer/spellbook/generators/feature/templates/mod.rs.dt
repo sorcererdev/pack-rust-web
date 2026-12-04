@@ -1,4 +1,4 @@
-//! {= feature|sentence =}: its domain, ports, use cases and adapters.
+//! {= feature|sentence =}: its domain, ports, service and adapters.
 
 // spellbook:region folders
 // spellbook:end folders

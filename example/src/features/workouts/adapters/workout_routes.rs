@@ -21,28 +21,28 @@ use crate::features::workouts::adapters::pages::workout_show::WorkoutProblem;
 use crate::features::workouts::adapters::pages::workout_show::{WorkoutOptions, WorkoutShowPage};
 use crate::features::workouts::adapters::pages::workouts_index::WorkoutsIndexPage;
 use crate::features::workouts::domain::workout::*;
-use crate::features::workouts::usecases::add_entry_workout::{
+use crate::features::workouts::service::add_entry_workout::{
     AddEntryWorkoutError, AddEntryWorkoutInput, add_entry_workout,
 };
-use crate::features::workouts::usecases::create_workout::{
+use crate::features::workouts::service::create_workout::{
     CreateWorkoutError, CreateWorkoutInput, create_workout,
 };
-use crate::features::workouts::usecases::delete_workout::{DeleteWorkoutError, delete_workout};
-use crate::features::workouts::usecases::find_workout::{FindWorkoutError, find_workout};
-use crate::features::workouts::usecases::list_workouts::list_workouts;
-use crate::features::workouts::usecases::log_set_workout::{
+use crate::features::workouts::service::delete_workout::{DeleteWorkoutError, delete_workout};
+use crate::features::workouts::service::find_workout::{FindWorkoutError, find_workout};
+use crate::features::workouts::service::list_workouts::list_workouts;
+use crate::features::workouts::service::log_set_workout::{
     LogSetWorkoutError, LogSetWorkoutInput, log_set_workout,
 };
-use crate::features::workouts::usecases::move_up_workout::{
+use crate::features::workouts::service::move_up_workout::{
     MoveUpWorkoutError, MoveUpWorkoutInput, move_up_workout,
 };
-use crate::features::workouts::usecases::remove_set_workout::{
+use crate::features::workouts::service::remove_set_workout::{
     RemoveSetWorkoutError, RemoveSetWorkoutInput, remove_set_workout,
 };
-use crate::features::workouts::usecases::swap_entries_workout::{
+use crate::features::workouts::service::swap_entries_workout::{
     SwapEntriesWorkoutError, SwapEntriesWorkoutInput, swap_entries_workout,
 };
-use crate::features::workouts::usecases::update_workout::{
+use crate::features::workouts::service::update_workout::{
     UpdateWorkoutError, UpdateWorkoutInput, update_workout,
 };
 use crate::shared::aggregate_pages;
@@ -120,13 +120,13 @@ async fn workout_page(
 async fn workout_options(state: &AppState, user: &CurrentUser) -> Result<WorkoutOptions, AppError> {
     Ok(WorkoutOptions {
         add_entry_exercise: choices(
-            crate::features::exercises::usecases::list_exercises::list_exercises(
+            crate::features::exercises::service::list_exercises::list_exercises(
                 &*state.exercise_repo,
                 &user.id,
             )
             .await?,
             |row| row.id,
-            crate::features::exercises::usecases::list_exercises::label,
+            crate::features::exercises::service::list_exercises::label,
         ),
     })
 }

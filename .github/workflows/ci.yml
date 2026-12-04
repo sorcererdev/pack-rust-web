@@ -25,5 +25,7 @@ jobs:
         run: scripts/regenerate.sh
       - name: The committed example/ is up to date
         run: git diff --exit-code -- example
+      - name: The usecases-to-service migration turns an old app into example/
+        run: scripts/check-migration.sh
       - name: No htmx 2 patterns in the templates
         run: npx --yes htmx.org@4.0.2 upgrade-check example/src

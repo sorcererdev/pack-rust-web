@@ -27,8 +27,8 @@ value = "parent folder"
 
 [derive]
 usecase_ = "{= usecase|snake =}"
-module   = "src/features/{= feature|snake =}/usecases/{= usecase|snake =}.rs"
-test     = "src/features/{= feature|snake =}/usecases/{= usecase|snake =}_test.rs"
+module   = "src/features/{= feature|snake =}/service/{= usecase|snake =}.rs"
+test     = "src/features/{= feature|snake =}/service/{= usecase|snake =}_test.rs"
 routes   = "src/features/{= feature|snake =}/adapters/routes.rs"
 
 [[edits]]
