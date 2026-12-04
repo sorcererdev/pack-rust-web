@@ -14,7 +14,8 @@
 #   3. the rules' ids change in the same files, `// spellbook:allow` comments included:
 #      usecases-take-user -> service-takes-user, usecases-use-ports -> service-uses-ports,
 #      routes-call-usecases -> routes-call-service;
-#   4. a record's `[steps.usecases]` becomes `[steps.service]`;
+#   4. a record's `[steps.usecases]` becomes `[steps.service]`; the three doc-comment sentences the
+#      pack wrote into generated files ("domain, ports, use cases and adapters", ...) say service;
 #   5. pack files that `init --update` left behind for the old layer (the `usecases` generator and
 #      its two old templates) are removed when their `service` replacements are there.
 # Names of one use case (the `usecase` generator, `--set usecase=…`, function names) are not touched.
@@ -62,10 +63,11 @@ files_that_may_name_the_layer() {
 
 # 2-4. Paths, module names, rule ids and record step names.
 rewrite_names() {
-  local file
+  local file before
   while IFS= read -r file; do
     [ -f "$file" ] || continue
-    grep -qI 'usecases' "$file" || continue
+    grep -qEI 'usecases|use cases' "$file" || continue
+    before="$(cksum <"$file")"
     perl -pi -e '
       s/usecases-take-user/service-takes-user/g;
       s/usecases-use-ports/service-uses-ports/g;
@@ -74,8 +76,11 @@ rewrite_names() {
       s{(?<=[/:])usecases(?=/|::|\b)}{service}g;
       s/\bmod usecases\b/mod service/g;
       s{\busecases/}{service/}g;
+      s/domain, ports, use cases( and|,) adapters/domain, ports, service$1 adapters/;
+      s/the domain and the use cases ask a/the domain and the service ask a/;
+      s/reach data only through the use cases \(rule 4\)/reach data only through the service (rule 4)/;
     ' "$file"
-    echo "rewrote $file"
+    [ "$(cksum <"$file")" = "$before" ] || echo "rewrote $file"
   done < <(files_that_may_name_the_layer)
 }
 

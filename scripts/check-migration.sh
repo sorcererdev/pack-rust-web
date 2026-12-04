@@ -79,7 +79,7 @@ check_app_is_the_example() {
     exit 1
   fi
   # -b: the config's keys keep the spacing the old names had; the example's is aligned.
-  diff -r -b -x .git -x target -x data -x pack.toml "$app" "$pack/example"
+  diff -r -b -x .git -x target -x data -x state -x pack.toml "$app" "$pack/example"
 }
 
 git init -q
