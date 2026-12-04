@@ -20,7 +20,7 @@ jobs:
         with:
           workspaces: ". -> target"
       - name: Install spellbook
-        run: cargo install --locked sorcerer-spellbook --version 0.14.0
+        run: cargo install --locked sorcerer-spellbook --version 0.15.0
       - name: Regenerate and check example/
         run: scripts/regenerate.sh
       - name: The committed example/ is up to date

@@ -31,15 +31,14 @@
 - **Rust tests are found beside their file.** The pack ships `.sorcerer/languages/rust/language.toml`
   (`[test] tests_for = "{= dir =}/{= stem =}_test.rs"`), so conjure finds `x_test.rs` for `x.rs`, which is
   where this pack's apps put them (`x.rs` ends with `#[cfg(test)] #[path = "x_test.rs"] mod tests;`).
-  sorcerer no longer ships a `[test]` for Rust (unreleased on main, after 0.14.1), so the pack names it. With
+  sorcerer 0.15.0 no longer ships a `[test]` for Rust, so the pack names it and its `[test]` is the one in use. With
   0.14 it already takes effect: the project's `[test]` replaces the shipped one (tests in the file itself,
   `x.rs`), which this pack's apps never use. `spellbook init` and `init --update` install the file with the rest of `.sorcerer/`; an app
   that edited its own is kept and the new copy goes under `.sorcerer/pack-new/`.
 
 ## Unreleased (in main, no version yet)
 
-- **Needs sorcerer 0.14.** CI installs `sorcerer-spellbook` 0.14.0 from crates.io (it was pinned to sorcerer
-  commit 8b98a3a), and `pack.toml` says `sorcerer = ">=0.14"`: `[[refuse]]`, values inside an enum's variant and
+- **CI uses sorcerer 0.15.0.** CI installs `sorcerer-spellbook` 0.15.0 from crates.io (it was 0.14.0), and `pack.toml` still says `sorcerer = ">=0.14"`: `[[refuse]]`, values inside an enum's variant and
   where each method acts are in 0.14.
 
 - **Method forms are placed by the model, and the detail page has no hole.** `aggregate-routes`
