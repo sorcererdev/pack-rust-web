@@ -1,0 +1,4 @@
+# Where a Rust file's tests are, for conjure: x.rs declares `#[cfg(test)] #[path = "x_test.rs"] mod tests;`,
+# so its tests are in x_test.rs beside it.
+[test]
+tests_for = "{= dir =}/{= stem =}_test.rs"
