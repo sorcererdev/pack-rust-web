@@ -293,6 +293,32 @@ check_spellbook_test() {
   one="$(in_time 900 spellbook test src/app_test.rs:4 --json)"
   grep -F '"app::tests::the_home_page_names_the_app"' <<<"$one"
   [ "$(grep -c '"status": "passed"' <<<"$one")" = 1 ]
+  check_spellbook_test_failures
+}
+
+# Two failing tests, one of them #[should_panic], are read as two failures from real cargo
+# output, each placed on its test; the file is put back.
+check_spellbook_test_failures() {
+  local file=src/app_test.rs
+  cp "$file" "$file.saved"
+  cat >>"$file" <<'RUST'
+
+#[test]
+fn always_fails() {
+    assert_eq!(1, 2);
+}
+
+#[test]
+#[should_panic]
+fn does_not_panic() {}
+RUST
+  local failed status=0
+  failed="$(in_time 900 spellbook test "$file" --json)" || status=$?
+  mv "$file.saved" "$file"
+  [ "$status" = 1 ] || { echo "regenerate: spellbook test exited $status, not 1" >&2; exit 1; }
+  [ "$(grep -c '"status": "failed"' <<<"$failed")" = 2 ]
+  grep -qF '"label": "does_not_panic"' <<<"$failed"
+  ! grep -q '"label": "app::tests::' <<<"$failed"
 }
 
 # The app is built outside the pack's checkout: inside it, spellbook would find the pack's own

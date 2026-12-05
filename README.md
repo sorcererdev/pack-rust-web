@@ -32,28 +32,11 @@ ones in use. They need sorcerer 0.16.1 or later.
 function on line 40 (`spellbook test FILE` runs the file's, `--failed` the last run's failures), and Neovim's
 `<leader>mt` / VS Code's `ctrl+m t` do the same from the cursor, drawing the results in a buffer of their own;
 `<leader>mj` / `ctrl+m j` goes to the tests and back. The editor runs them only after `spellbook trust` in the
-app. The runner is plain `cargo test --lib`, which needs nothing installed. To use
-[nextest](https://nexte.st) instead, replace the commands and the line patterns in your app's
-`.sorcerer/languages/rust/language.toml`:
-
-```toml
-[test]
-tests_for = "{= dir =}/{= stem =}_test.rs"
-test_id = "{= code_module =}::tests::{= name =}"
-file_id = "{= code_module =}::tests::"
-run_tests = ["cargo", "nextest", "run", "--lib", "--no-fail-fast", "--", "--exact", "{= ids =}"]
-run_file  = ["cargo", "nextest", "run", "--lib", "--no-fail-fast", "--", "{= file_id =}"]
-run_all   = ["cargo", "nextest", "run", "--lib", "--no-fail-fast"]
-format = "lines"
-
-[test.lines]
-passed   = '^\s+PASS \[.*\] +\S+ (.+)$'
-failed   = '^\s+FAIL \[.*\] +\S+ (.+)$'
-skipped  = '^\s+SKIP \[.*\] +\S+ (.+)$'
-opens    = '^\s+(?:STDOUT|STDERR): +\S+ (.+)$'
-location = 'panicked at ([^ :]+):([0-9]+):[0-9]+:$'
-broken   = '^error(\[E[0-9]+\])?: '
-```
+app. The runner is plain `cargo test --lib`, which needs nothing installed. Another runner (nextest, say) is
+the same table with its own commands and `[test.lines]` patterns; the pack does not ship one, because it has
+not been checked against that runner's output. A file's tests are selected by the prefix
+`<module>::tests::`, which cargo matches as a substring, so a module of the same name deeper in the crate
+(`x::a::b::tests::` for `a::b::tests::`) runs too.
 
 ## Copy it in
 

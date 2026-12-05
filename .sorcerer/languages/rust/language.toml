@@ -17,12 +17,15 @@ run_all   = ["cargo", "test", "--lib"]
 format = "lines"
 
 [test.lines]
-passed   = '^test (.+) \.\.\. ok$'
-failed   = '^test (.+) \.\.\. FAILED$'
-skipped  = '^test (.+) \.\.\. ignored'
+# A #[should_panic] test is printed `test a::b - should panic ... ok`: the suffix is no part of its name.
+passed   = '^test (\S+)(?: - should panic)? \.\.\. ok$'
+failed   = '^test (\S+)(?: - should panic)? \.\.\. FAILED$'
+skipped  = '^test (\S+)(?: - should panic)? \.\.\. ignored'
 # A failure's own lines: from `opens` (group 1 the test) to the next `opens` or `closes`.
 opens    = '^---- (.+) stdout ----$'
 closes   = '^failures:$'
 location = 'panicked at ([^ :]+):([0-9]+):[0-9]+:$'
 # The run could not start: nothing was tested.
 broken   = '^error(\[E[0-9]+\])?: '
+# libtest's advice under a panic, left out of the failure's message.
+not_message = '^note: '

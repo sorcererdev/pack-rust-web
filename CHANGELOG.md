@@ -4,8 +4,8 @@
 
 - **Tests run from the editor.** The Rust language file carries the `[test]` keys `spellbook test` reads
   (`test_id`, `file_id`, `run_tests`, `run_file`, `run_all` with `cargo test --lib`, and `[test.lines]`), and
-  `queries/tests.scm` says a test is a function under `#[test]` or `#[tokio::test]`. The README shows the
-  nextest table to paste instead. `pack.toml` needs sorcerer 0.16.1 (an older conjure refuses the new keys).
+  `queries/tests.scm` says a test is a function under `#[test]` or `#[tokio::test]`. A `#[should_panic]` test's
+  result is read by its own name, and libtest's `note:` advice is left out of a failure's message. `pack.toml` needs sorcerer 0.16.1 (an older conjure refuses the new keys).
 
 - **The `usecases` layer is now `service`.** Only the layer's name changes; what lives in it does not: each
   file is still one use case, a command or a query, `pub async fn` with its `Input` and `Error`.
@@ -42,7 +42,7 @@
 ## Unreleased (in main, no version yet)
 
 - **Needs sorcerer 0.15.** `pack.toml` says `sorcerer = ">=0.15"` (it was `>=0.14`), and CI installs
-  `sorcerer-spellbook` 0.15.0 from crates.io (it was 0.14.0). 0.15 ships no `[test]` for Rust, so the pack's
+  `sorcerer-spellbook` 0.16.0 from crates.io (it was 0.14.0; 0.15.0 before the 0.16 repin). 0.15 ships no `[test]` for Rust, so the pack's
   own is the one in use.
 
 - **Method forms are placed by the model, and the detail page has no hole.** `aggregate-routes`
