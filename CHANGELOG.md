@@ -2,6 +2,11 @@
 
 ## 0.2.0 (unreleased)
 
+- **Tests run from the editor.** The Rust language file carries the `[test]` keys `spellbook test` reads
+  (`test_id`, `file_id`, `run_tests`, `run_file`, `run_all` with `cargo test --lib`, and `[test.lines]`), and
+  `queries/tests.scm` says a test is a function under `#[test]` or `#[tokio::test]`. A `#[should_panic]` test's
+  result is read by its own name, and libtest's `note:` advice is left out of a failure's message. `pack.toml` needs sorcerer 0.16.2 (an older conjure refuses the new keys).
+
 - **The `usecases` layer is now `service`.** Only the layer's name changes; what lives in it does not: each
   file is still one use case, a command or a query, `pub async fn` with its `Input` and `Error`.
   `src/features/<feature>/usecases/` is `src/features/<feature>/service/`, the generator `usecases` is
