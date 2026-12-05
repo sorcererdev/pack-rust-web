@@ -24,7 +24,7 @@ conjure and `spellbook test` find them too: the pack carries `.sorcerer/language
 (`tests_for = "{= dir =}/{= stem =}_test.rs"`, so `x_test.rs` is the tests of `x.rs`, and the `[test]` keys
 that run them with `cargo test`) and `.sorcerer/languages/rust/queries/tests.scm` (a test is a function under
 `#[test]` or `#[tokio::test]`), because sorcerer ships no test convention for Rust, so these files are the
-ones in use. They need sorcerer 0.16.1 or later.
+ones in use. They need sorcerer 0.16.2 or later.
 
 ### Tests in the editor
 
