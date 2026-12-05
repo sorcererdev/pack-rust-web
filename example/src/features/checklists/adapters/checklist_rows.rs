@@ -9,6 +9,10 @@
 //! again (Persistence, for Checklist) does not mend it yet: it stops on `ports/checklist_repo.rs`,
 //! which is already there. Until it does, add the column by hand here, to the migration and to
 //! the SQL of `sqlite_checklist_repo.rs` (the pack's README, "Known limits of the rows file").
+//!
+//! The functions here carry `#[rustfmt::skip]`: spellbook writes this file whole, and its lines
+//! depend on the names in the model, so `cargo fmt` leaves them as written and the two never
+//! trade edits.
 
 use crate::features::checklists::domain::checklist::*;
 use crate::shared::repo::RepoError;
@@ -77,6 +81,7 @@ pub struct ChecklistRows {
 /// The rows of one checklist: its root's row, then every part's row, parents first and each
 /// list in its order. A part's row carries its parent's key and, in a list, its place from 0
 /// (`position_of`).
+#[rustfmt::skip]
 pub fn to_rows(checklist: &Checklist) -> ChecklistRows {
     let key = checklist.id;
     let mut rows = ChecklistRows {
@@ -91,7 +96,12 @@ pub fn to_rows(checklist: &Checklist) -> ChecklistRows {
 
 /// Adds the rows of everything one Checklist holds, under its key: each list item at its
 /// place.
-fn add_checklists_parts(rows: &mut ChecklistRows, value: &Checklist, key: ChecklistId) {
+#[rustfmt::skip]
+fn add_checklists_parts(
+    rows: &mut ChecklistRows,
+    value: &Checklist,
+    key: ChecklistId,
+) {
     for (index, item) in value.sections.iter().enumerate() {
         add_sections(rows, item, key, position_of(index));
     }
@@ -99,7 +109,11 @@ fn add_checklists_parts(rows: &mut ChecklistRows, value: &Checklist, key: Checkl
 
 /// The row of `checklists` that holds one Checklist: each column from its field, and
 /// a value kept inside the row from its parts.
-fn checklists_row(value: &Checklist, key: ChecklistId) -> ChecklistRow {
+#[rustfmt::skip]
+fn checklists_row(
+    value: &Checklist,
+    key: ChecklistId,
+) -> ChecklistRow {
     ChecklistRow {
         id: key,
         title: value.title.to_owned(),
@@ -109,16 +123,26 @@ fn checklists_row(value: &Checklist, key: ChecklistId) -> ChecklistRow {
 
 /// Adds the row of one Section to `sections`, under its parent's key,
 /// at its place in the list. Then the rows of what it holds.
-fn add_sections(rows: &mut ChecklistRows, value: &Section, parent: ChecklistId, position: i64) {
+#[rustfmt::skip]
+fn add_sections(
+    rows: &mut ChecklistRows,
+    value: &Section,
+    parent: ChecklistId,
+    position: i64,
+) {
     let key = value.id;
-    rows.sections
-        .push(sections_row(value, key, parent, position));
+    rows.sections.push(sections_row(value, key, parent, position));
     add_sections_parts(rows, value, key);
 }
 
 /// Adds the rows of everything one Section holds, under its key: each list item at its
 /// place.
-fn add_sections_parts(rows: &mut ChecklistRows, value: &Section, key: SectionId) {
+#[rustfmt::skip]
+fn add_sections_parts(
+    rows: &mut ChecklistRows,
+    value: &Section,
+    key: SectionId,
+) {
     for (index, item) in value.keywords.iter().enumerate() {
         add_section_keywords(rows, item, key, position_of(index));
     }
@@ -129,7 +153,13 @@ fn add_sections_parts(rows: &mut ChecklistRows, value: &Section, key: SectionId)
 
 /// The row of `sections` that holds one Section: each column from its field, and
 /// a value kept inside the row from its parts.
-fn sections_row(value: &Section, key: SectionId, parent: ChecklistId, position: i64) -> SectionRow {
+#[rustfmt::skip]
+fn sections_row(
+    value: &Section,
+    key: SectionId,
+    parent: ChecklistId,
+    position: i64,
+) -> SectionRow {
     let its_time_box = value.time_box.as_ref();
     SectionRow {
         id: key,
@@ -145,6 +175,7 @@ fn sections_row(value: &Section, key: SectionId, parent: ChecklistId, position: 
 
 /// Adds the row of one value to `section_keywords`, under its parent's key,
 /// at its place in the list.
+#[rustfmt::skip]
 fn add_section_keywords(
     rows: &mut ChecklistRows,
     value: &String,
@@ -152,12 +183,12 @@ fn add_section_keywords(
     position: i64,
 ) {
     let key = RowId::new();
-    rows.section_keywords
-        .push(section_keywords_row(value, key, parent, position));
+    rows.section_keywords.push(section_keywords_row(value, key, parent, position));
 }
 
 /// The row of `section_keywords` that holds one value of the list: each column from its field, and
 /// a value kept inside the row from its parts.
+#[rustfmt::skip]
 fn section_keywords_row(
     value: &String,
     key: RowId,
@@ -174,47 +205,38 @@ fn section_keywords_row(
 
 /// Adds the row of one Action to `actions`, under its parent's key,
 /// at its place in the list.
-fn add_actions(rows: &mut ChecklistRows, value: &Action, parent: SectionId, position: i64) {
+#[rustfmt::skip]
+fn add_actions(
+    rows: &mut ChecklistRows,
+    value: &Action,
+    parent: SectionId,
+    position: i64,
+) {
     let key = RowId::new();
     rows.actions.push(actions_row(value, key, parent, position));
 }
 
 /// The row of `actions` that holds one Action: each column from its field, and
 /// a value kept inside the row from its parts.
-fn actions_row(value: &Action, key: RowId, parent: SectionId, position: i64) -> ActionRow {
+#[rustfmt::skip]
+fn actions_row(
+    value: &Action,
+    key: RowId,
+    parent: SectionId,
+    position: i64,
+) -> ActionRow {
     let its_needs = &value.needs;
-    let its_needs_amount = match its_needs {
-        Needs::Supplies { amount: it, .. } => Some(it),
-        _ => None,
-    };
+    let its_needs_amount = match its_needs { Needs::Supplies { amount: it, .. } => Some(it), _ => None };
     ActionRow {
         id: key,
         section_id: parent,
         position,
         text: value.text.to_owned(),
-        check: match value.check {
-            Check::ByEye => "ByEye",
-            Check::Measured => "Measured",
-        }
-        .to_owned(),
-        needs_kind: match its_needs {
-            Needs::Ready => "Ready",
-            Needs::WorkOf { .. } => "WorkOf",
-            Needs::Supplies { .. } => "Supplies",
-        }
-        .to_owned(),
-        needs_work_of_tag_id: match its_needs {
-            Needs::WorkOf { tag: it, .. } => Some(it.to_owned()),
-            _ => None,
-        },
+        check: match value.check { Check::ByEye => "ByEye", Check::Measured => "Measured",  }.to_owned(),
+        needs_kind: match its_needs { Needs::Ready => "Ready", Needs::WorkOf { .. } => "WorkOf", Needs::Supplies { .. } => "Supplies", }.to_owned(),
+        needs_work_of_tag_id: match its_needs { Needs::WorkOf { tag: it, .. } => Some(it.to_owned()), _ => None },
         needs_supplies_amount_count: its_needs_amount.map(|it| i64::from(it.count)),
-        needs_supplies_amount_unit: its_needs_amount.map(|it| {
-            match it.unit {
-                Unit::Pieces => "Pieces",
-                Unit::Boxes => "Boxes",
-            }
-            .to_owned()
-        }),
+        needs_supplies_amount_unit: its_needs_amount.map(|it| { match it.unit { Unit::Pieces => "Pieces", Unit::Boxes => "Boxes",  }.to_owned() }),
     }
 }
 
@@ -225,6 +247,7 @@ fn actions_row(value: &Action, key: RowId, parent: SectionId, position: i64) -> 
 ///
 /// If this does not build after the root changed, a field added to `Checklist` waits for its
 /// column: a struct literal names every field (the head of this file says what to do).
+#[rustfmt::skip]
 pub fn from_rows(rows: ChecklistRows) -> Result<Checklist, RepoError> {
     parents_are_there(&rows)?;
     checklists_value(&rows.checklists, &rows)
@@ -234,6 +257,7 @@ pub fn from_rows(rows: ChecklistRows) -> Result<Checklist, RepoError> {
 /// `RepoError::Corrupt`, naming the row, its parent column and the parent's table.
 ///
 /// Example: `sets 0192f0c1-…: entry_id 0192f0c2-… is no row of entries`.
+#[rustfmt::skip]
 fn parents_are_there(rows: &ChecklistRows) -> Result<(), RepoError> {
     for row in &rows.sections {
         if row.checklist_id != rows.checklists.id {
@@ -274,6 +298,7 @@ fn parents_are_there(rows: &ChecklistRows) -> Result<(), RepoError> {
 /// `RepoError::Corrupt`, naming the table and the parent.
 ///
 /// Example: `sets of 0192…: position 1 is missing or repeated`.
+#[rustfmt::skip]
 fn in_order<'a, R>(
     table: &str,
     parent: impl std::fmt::Display,
@@ -292,7 +317,11 @@ fn in_order<'a, R>(
 
 /// The Checklist one row of `checklists` holds. What it holds comes
 /// from the rows of its parts.
-fn checklists_value(row: &ChecklistRow, rows: &ChecklistRows) -> Result<Checklist, RepoError> {
+#[rustfmt::skip]
+fn checklists_value(
+    row: &ChecklistRow,
+    rows: &ChecklistRows,
+) -> Result<Checklist, RepoError> {
     Ok(Checklist {
         id: row.id.to_owned(),
         title: row.title.to_owned(),
@@ -303,7 +332,11 @@ fn checklists_value(row: &ChecklistRow, rows: &ChecklistRows) -> Result<Checklis
 
 /// The sections of one Checklist, from its rows in `sections`,
 /// in their order.
-fn sections_of(parent: ChecklistId, rows: &ChecklistRows) -> Result<Vec<Section>, RepoError> {
+#[rustfmt::skip]
+fn sections_of(
+    parent: ChecklistId,
+    rows: &ChecklistRows,
+) -> Result<Vec<Section>, RepoError> {
     let own = rows
         .sections
         .iter()
@@ -317,7 +350,11 @@ fn sections_of(parent: ChecklistId, rows: &ChecklistRows) -> Result<Vec<Section>
 
 /// The Section one row of `sections` holds. What it holds comes
 /// from the rows of its parts.
-fn sections_value(row: &SectionRow, rows: &ChecklistRows) -> Result<Section, RepoError> {
+#[rustfmt::skip]
+fn sections_value(
+    row: &SectionRow,
+    rows: &ChecklistRows,
+) -> Result<Section, RepoError> {
     Ok(Section {
         id: row.id.to_owned(),
         heading: row.heading.to_owned(),
@@ -330,44 +367,26 @@ fn sections_value(row: &SectionRow, rows: &ChecklistRows) -> Result<Section, Rep
 
 /// The time_box kept inside a row of `sections`, from its columns: none when
 /// its presence column says it is not there.
-fn time_box_in_sections(row: &SectionRow) -> Result<Option<TimeBox>, RepoError> {
+#[rustfmt::skip]
+fn time_box_in_sections(
+    row: &SectionRow,
+) -> Result<Option<TimeBox>, RepoError> {
     if !row.time_box_present {
         return Ok(None);
     }
     Ok(Some(TimeBox {
-        minutes: match row
-            .time_box_minutes
-            .map(|value| (value, u32::try_from(value)))
-        {
-            Some((_, Ok(value))) => value,
-            Some((value, Err(_))) => {
-                return Err(RepoError::Corrupt(format!(
-                    "sections {}: time_box_minutes {} is not a u32",
-                    row.id, value
-                )));
-            }
-            None => {
-                return Err(RepoError::Corrupt(format!(
-                    "sections {}: time_box_minutes is empty",
-                    row.id
-                )));
-            }
-        },
-        strict: match row.time_box_strict.to_owned() {
-            Some(value) => value,
-            None => {
-                return Err(RepoError::Corrupt(format!(
-                    "sections {}: time_box_strict is empty",
-                    row.id
-                )));
-            }
-        },
+        minutes: match row.time_box_minutes.map(|value| (value, u32::try_from(value))) { Some((_, Ok(value))) => value, Some((value, Err(_))) => { return Err(RepoError::Corrupt(format!("sections {}: time_box_minutes {} is not a u32", row.id, value))); } None => { return Err(RepoError::Corrupt(format!("sections {}: time_box_minutes is empty", row.id))); } },
+        strict: match row.time_box_strict.to_owned() { Some(value) => value, None => { return Err(RepoError::Corrupt(format!("sections {}: time_box_strict is empty", row.id))); } },
     }))
 }
 
 /// The keywords of one Section, from its rows in `section_keywords`,
 /// in their order.
-fn section_keywords_of(parent: SectionId, rows: &ChecklistRows) -> Result<Vec<String>, RepoError> {
+#[rustfmt::skip]
+fn section_keywords_of(
+    parent: SectionId,
+    rows: &ChecklistRows,
+) -> Result<Vec<String>, RepoError> {
     let own = rows
         .section_keywords
         .iter()
@@ -380,14 +399,21 @@ fn section_keywords_of(parent: SectionId, rows: &ChecklistRows) -> Result<Vec<St
 }
 
 /// The value one row of `section_keywords` holds.
-fn section_keywords_value(row: &SectionKeywordsRow) -> Result<String, RepoError> {
+#[rustfmt::skip]
+fn section_keywords_value(
+    row: &SectionKeywordsRow,
+) -> Result<String, RepoError> {
     let value = row.value.to_owned();
     Ok(value)
 }
 
 /// The actions of one Section, from its rows in `actions`,
 /// in their order.
-fn actions_of(parent: SectionId, rows: &ChecklistRows) -> Result<Vec<Action>, RepoError> {
+#[rustfmt::skip]
+fn actions_of(
+    parent: SectionId,
+    rows: &ChecklistRows,
+) -> Result<Vec<Action>, RepoError> {
     let own = rows
         .actions
         .iter()
@@ -400,38 +426,27 @@ fn actions_of(parent: SectionId, rows: &ChecklistRows) -> Result<Vec<Action>, Re
 }
 
 /// The Action one row of `actions` holds.
-fn actions_value(row: &ActionRow) -> Result<Action, RepoError> {
+#[rustfmt::skip]
+fn actions_value(
+    row: &ActionRow,
+) -> Result<Action, RepoError> {
     Ok(Action {
         text: row.text.to_owned(),
-        check: match row.check.as_str() {
-            "ByEye" => Check::ByEye,
-            "Measured" => Check::Measured,
-            other => {
-                return Err(RepoError::Corrupt(format!(
-                    "actions {}: check {other} is not a Check",
-                    row.id
-                )));
-            }
-        },
+        check: match row.check.as_str() { "ByEye" => Check::ByEye, "Measured" => Check::Measured, other => { return Err(RepoError::Corrupt(format!("actions {}: check {other} is not a Check", row.id))); } },
         needs: needs_in_actions(row)?,
     })
 }
 
 /// The needs kept inside a row of `actions`: the variant its kind column names,
 /// from that variant's columns.
-fn needs_in_actions(row: &ActionRow) -> Result<Needs, RepoError> {
+#[rustfmt::skip]
+fn needs_in_actions(
+    row: &ActionRow,
+) -> Result<Needs, RepoError> {
     match row.needs_kind.as_str() {
         "Ready" => Ok(Needs::Ready),
         "WorkOf" => Ok(Needs::WorkOf {
-            tag: match row.needs_work_of_tag_id.to_owned() {
-                Some(value) => value,
-                None => {
-                    return Err(RepoError::Corrupt(format!(
-                        "actions {}: needs_work_of_tag_id is empty",
-                        row.id
-                    )));
-                }
-            },
+            tag: match row.needs_work_of_tag_id.to_owned() { Some(value) => value, None => { return Err(RepoError::Corrupt(format!("actions {}: needs_work_of_tag_id is empty", row.id))); } },
         }),
         "Supplies" => Ok(Needs::Supplies {
             amount: needs_amount_in_actions(row)?,
@@ -444,42 +459,13 @@ fn needs_in_actions(row: &ActionRow) -> Result<Needs, RepoError> {
 }
 
 /// The needs.Supplies.amount kept inside a row of `actions`, from its columns.
-fn needs_amount_in_actions(row: &ActionRow) -> Result<Amount, RepoError> {
+#[rustfmt::skip]
+fn needs_amount_in_actions(
+    row: &ActionRow,
+) -> Result<Amount, RepoError> {
     Ok(Amount {
-        count: match row
-            .needs_supplies_amount_count
-            .map(|value| (value, u32::try_from(value)))
-        {
-            Some((_, Ok(value))) => value,
-            Some((value, Err(_))) => {
-                return Err(RepoError::Corrupt(format!(
-                    "actions {}: needs_supplies_amount_count {} is not a u32",
-                    row.id, value
-                )));
-            }
-            None => {
-                return Err(RepoError::Corrupt(format!(
-                    "actions {}: needs_supplies_amount_count is empty",
-                    row.id
-                )));
-            }
-        },
-        unit: match row.needs_supplies_amount_unit.as_deref() {
-            Some("Pieces") => Unit::Pieces,
-            Some("Boxes") => Unit::Boxes,
-            Some(other) => {
-                return Err(RepoError::Corrupt(format!(
-                    "actions {}: needs_supplies_amount_unit {other} is not a Unit",
-                    row.id
-                )));
-            }
-            None => {
-                return Err(RepoError::Corrupt(format!(
-                    "actions {}: needs_supplies_amount_unit is empty",
-                    row.id
-                )));
-            }
-        },
+        count: match row.needs_supplies_amount_count.map(|value| (value, u32::try_from(value))) { Some((_, Ok(value))) => value, Some((value, Err(_))) => { return Err(RepoError::Corrupt(format!("actions {}: needs_supplies_amount_count {} is not a u32", row.id, value))); } None => { return Err(RepoError::Corrupt(format!("actions {}: needs_supplies_amount_count is empty", row.id))); } },
+        unit: match row.needs_supplies_amount_unit.as_deref() { Some("Pieces") => Unit::Pieces, Some("Boxes") => Unit::Boxes, Some(other) => { return Err(RepoError::Corrupt(format!("actions {}: needs_supplies_amount_unit {other} is not a Unit", row.id))); } None => { return Err(RepoError::Corrupt(format!("actions {}: needs_supplies_amount_unit is empty", row.id))); } },
     })
 }
 
@@ -497,7 +483,11 @@ pub fn position_of(index: usize) -> i64 {
 /// optional parts empty. An enum takes its variants in turn down a list.
 /// Checklist is shared, so it has no owner; each reference is an id the caller has stored.
 #[cfg(test)]
-pub fn full_sample(checklist_tag: TagId, needs_work_of_tag: TagId) -> Checklist {
+#[rustfmt::skip]
+pub fn full_sample(
+    checklist_tag: TagId,
+    needs_work_of_tag: TagId,
+) -> Checklist {
     Sample {
         checklist_tag,
         needs_work_of_tag,
@@ -510,6 +500,7 @@ pub fn full_sample(checklist_tag: TagId, needs_work_of_tag: TagId) -> Checklist 
 /// item being built in its list (0 for the first).
 #[cfg(test)]
 #[derive(Clone, Copy)]
+#[rustfmt::skip]
 struct Sample {
     checklist_tag: TagId,
     needs_work_of_tag: TagId,
@@ -517,6 +508,7 @@ struct Sample {
 }
 
 #[cfg(test)]
+#[rustfmt::skip]
 impl Sample {
     /// The sample of the next item of a list: the second leaves optional fields empty, the third
     /// optional parts too, and each item takes the next variant of an enum.
@@ -533,11 +525,7 @@ impl Sample {
             id: ChecklistId::new(),
             title: crate::shared::test::sample_text(),
             tag: self.checklist_tag,
-            sections: vec![
-                self.sections(),
-                self.later().sections(),
-                self.later().later().sections(),
-            ],
+            sections: vec![self.sections(), self.later().sections(), self.later().later().sections()],
         }
     }
 
@@ -546,26 +534,10 @@ impl Sample {
         Section {
             id: SectionId::new(),
             heading: crate::shared::test::sample_text(),
-            note: if self.place == 0 {
-                Some(crate::shared::test::sample_text())
-            } else {
-                None
-            },
-            keywords: vec![
-                self.section_keywords(),
-                self.later().section_keywords(),
-                self.later().later().section_keywords(),
-            ],
-            time_box: if self.place == 2 {
-                None
-            } else {
-                Some(self.time_box_in_sections())
-            },
-            actions: vec![
-                self.actions(),
-                self.later().actions(),
-                self.later().later().actions(),
-            ],
+            note: if self.place == 0 { Some(crate::shared::test::sample_text()) } else { None },
+            keywords: vec![self.section_keywords(), self.later().section_keywords(), self.later().later().section_keywords()],
+            time_box: if self.place == 2 { None } else { Some(self.time_box_in_sections()) },
+            actions: vec![self.actions(), self.later().actions(), self.later().later().actions()],
         }
     }
 
@@ -621,6 +593,7 @@ impl Sample {
 /// Example: a list of items `a`, `b` and `c` comes back as `a` and `b`, and the parts of `c` are
 /// gone with it.
 #[cfg(test)]
+#[rustfmt::skip]
 pub fn with_last_items_removed(checklist: &Checklist) -> Result<Checklist, RepoError> {
     let rows = to_rows(checklist);
     let sections = rows.sections[..rows.sections.len().saturating_sub(1)].to_vec();
@@ -645,6 +618,7 @@ pub fn with_last_items_removed(checklist: &Checklist) -> Result<Checklist, RepoE
 /// The same checklist under a fresh id: its parts' rows move with it, and a part with an id
 /// of its own keeps that id. For the tests that one part cannot be in two checklists.
 #[cfg(test)]
+#[rustfmt::skip]
 pub fn copy_with_a_new_id(checklist: &Checklist) -> Result<Checklist, RepoError> {
     let mut rows = to_rows(checklist);
     let id = ChecklistId::new();

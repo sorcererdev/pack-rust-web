@@ -9,6 +9,10 @@
 //! again (Persistence, for Tag) does not mend it yet: it stops on `ports/tag_repo.rs`,
 //! which is already there. Until it does, add the column by hand here, to the migration and to
 //! the SQL of `sqlite_tag_repo.rs` (the pack's README, "Known limits of the rows file").
+//!
+//! The functions here carry `#[rustfmt::skip]`: spellbook writes this file whole, and its lines
+//! depend on the names in the model, so `cargo fmt` leaves them as written and the two never
+//! trade edits.
 
 use crate::features::tags::domain::tag::*;
 use crate::shared::repo::RepoError;
@@ -35,6 +39,7 @@ pub struct TagRows {
 /// The rows of one tag: its root's row, then every part's row, parents first and each
 /// list in its order. A part's row carries its parent's key and, in a list, its place from 0
 /// (`position_of`).
+#[rustfmt::skip]
 pub fn to_rows(tag: &Tag) -> TagRows {
     let key = tag.id;
     TagRows {
@@ -44,7 +49,11 @@ pub fn to_rows(tag: &Tag) -> TagRows {
 
 /// The row of `tags` that holds one Tag: each column from its field, and
 /// a value kept inside the row from its parts.
-fn tags_row(value: &Tag, key: TagId) -> TagRow {
+#[rustfmt::skip]
+fn tags_row(
+    value: &Tag,
+    key: TagId,
+) -> TagRow {
     TagRow {
         tag_key: key,
         name: value.name.to_owned(),
@@ -58,12 +67,16 @@ fn tags_row(value: &Tag, key: TagId) -> TagRow {
 ///
 /// If this does not build after the root changed, a field added to `Tag` waits for its
 /// column: a struct literal names every field (the head of this file says what to do).
+#[rustfmt::skip]
 pub fn from_rows(rows: TagRows) -> Result<Tag, RepoError> {
     tags_value(&rows.tags)
 }
 
 /// The Tag one row of `tags` holds.
-fn tags_value(row: &TagRow) -> Result<Tag, RepoError> {
+#[rustfmt::skip]
+fn tags_value(
+    row: &TagRow,
+) -> Result<Tag, RepoError> {
     Ok(Tag {
         id: row.tag_key.to_owned(),
         name: row.name.to_owned(),
@@ -84,17 +97,25 @@ pub fn position_of(index: usize) -> i64 {
 /// optional parts empty. An enum takes its variants in turn down a list.
 /// Tag is shared, so it has no owner; each reference is an id the caller has stored.
 #[cfg(test)]
-pub fn full_sample() -> Tag {
-    Sample {}.tags()
+#[rustfmt::skip]
+pub fn full_sample(
+) -> Tag {
+    Sample {
+    }
+    .tags()
 }
 
 /// What `full_sample` builds from: the ids it was given.
 #[cfg(test)]
 #[derive(Clone, Copy)]
-struct Sample {}
+#[rustfmt::skip]
+struct Sample {
+}
 
 #[cfg(test)]
+#[rustfmt::skip]
 impl Sample {
+
     /// A sample Tag for `tags`.
     fn tags(self) -> Tag {
         Tag {
@@ -111,14 +132,18 @@ impl Sample {
 /// Example: a list of items `a`, `b` and `c` comes back as `a` and `b`, and the parts of `c` are
 /// gone with it.
 #[cfg(test)]
+#[rustfmt::skip]
 pub fn with_last_items_removed(tag: &Tag) -> Result<Tag, RepoError> {
     let rows = to_rows(tag);
-    from_rows(TagRows { tags: rows.tags })
+    from_rows(TagRows {
+        tags: rows.tags,
+    })
 }
 
 /// The same tag under a fresh id: its parts' rows move with it, and a part with an id
 /// of its own keeps that id. For the tests that one part cannot be in two tags.
 #[cfg(test)]
+#[rustfmt::skip]
 pub fn copy_with_a_new_id(tag: &Tag) -> Result<Tag, RepoError> {
     let mut rows = to_rows(tag);
     let id = TagId::new();

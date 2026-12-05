@@ -11,7 +11,8 @@ async fn a_saved_tag_reads_back_whole() {
     repo.save(&tag).await.unwrap();
 
     assert_eq!(repo.find(&tag.id).await.unwrap(), Some(tag.clone()));
-    assert_eq!(repo.list().await.unwrap(), vec![tag]);
+    // A migration may seed the table, so the list holds other rows too: this one is in it.
+    assert!(repo.list().await.unwrap().contains(&tag));
 }
 
 #[tokio::test]
@@ -54,12 +55,13 @@ async fn deleting_a_tag_deletes_its_parts() {
     let pool = db::in_memory().await;
     let user = test::a_user(&pool).await;
     let repo = SqliteTagRepo::new(pool.clone());
+    let before_tags = rows_in(&pool, "tags").await;
     let tag = stored_sample(&pool, &user.id).await.unwrap();
 
     assert!(repo.delete(&tag.id).await.unwrap());
 
     assert_eq!(repo.find(&tag.id).await.unwrap(), None);
-    assert_eq!(rows_in(&pool, "tags").await, 0, "tags");
+    assert_eq!(rows_in(&pool, "tags").await, before_tags, "tags");
 }
 
 #[tokio::test]
@@ -70,7 +72,15 @@ async fn the_list_is_newest_first() {
     let first = stored_sample(&pool, &user.id).await.unwrap();
     let second = stored_sample(&pool, &user.id).await.unwrap();
 
-    assert_eq!(repo.list().await.unwrap(), vec![second, first]);
+    let made_here: Vec<_> = repo
+        .list()
+        .await
+        .unwrap()
+        .into_iter()
+        .filter(|stored| stored.id == first.id || stored.id == second.id)
+        .collect();
+
+    assert_eq!(made_here, vec![second, first]);
 }
 
 /// How many rows the table holds, every person's.

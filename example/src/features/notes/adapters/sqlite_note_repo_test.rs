@@ -14,7 +14,8 @@ async fn a_saved_note_reads_back_whole() {
         repo.find(&user.id, &note.id).await.unwrap(),
         Some(note.clone())
     );
-    assert_eq!(repo.list(&user.id).await.unwrap(), vec![note]);
+    // A migration may seed the table, so the list holds other rows too: this one is in it.
+    assert!(repo.list(&user.id).await.unwrap().contains(&note));
 }
 
 #[tokio::test]
@@ -78,12 +79,13 @@ async fn deleting_a_note_deletes_its_parts() {
     let pool = db::in_memory().await;
     let user = test::a_user(&pool).await;
     let repo = SqliteNoteRepo::new(pool.clone());
+    let before_notes = rows_in(&pool, "notes").await;
     let note = stored_sample(&pool, &user.id).await.unwrap();
 
     assert!(repo.delete(&user.id, &note.id).await.unwrap());
 
     assert_eq!(repo.find(&user.id, &note.id).await.unwrap(), None);
-    assert_eq!(rows_in(&pool, "notes").await, 0, "notes");
+    assert_eq!(rows_in(&pool, "notes").await, before_notes, "notes");
 }
 
 #[tokio::test]
@@ -94,7 +96,15 @@ async fn the_list_is_newest_first() {
     let first = stored_sample(&pool, &user.id).await.unwrap();
     let second = stored_sample(&pool, &user.id).await.unwrap();
 
-    assert_eq!(repo.list(&user.id).await.unwrap(), vec![second, first]);
+    let made_here: Vec<_> = repo
+        .list(&user.id)
+        .await
+        .unwrap()
+        .into_iter()
+        .filter(|stored| stored.id == first.id || stored.id == second.id)
+        .collect();
+
+    assert_eq!(made_here, vec![second, first]);
 }
 
 /// How many rows the table holds, every person's.

@@ -85,13 +85,14 @@ async fn write_exercises_row(
     row: &ExerciseRow,
 ) -> Result<(), RepoError> {
     let statement = r#"
-        INSERT INTO "exercises" ("id", "name")
-        VALUES (?, ?)
+        INSERT INTO "exercises" ("id", "name", "added_on")
+        VALUES (?, ?, ?)
         ON CONFLICT ("id") DO UPDATE SET
-            "id" = excluded."id", "name" = excluded."name""#;
+            "id" = excluded."id", "name" = excluded."name", "added_on" = excluded."added_on""#;
     sqlx::query(statement)
         .bind(row.id)
         .bind(&row.name)
+        .bind(row.added_on)
         .execute(connection)
         .await?;
     Ok(())
@@ -115,7 +116,7 @@ async fn read_exercises_row(
 ) -> Result<Option<ExerciseRow>, RepoError> {
     // spellbook:allow user-scoped-sql — Exercise is shared: every person reads it
     let statement = r#"
-        SELECT "id", "name"
+        SELECT "id", "name", "added_on"
         FROM "exercises"
         WHERE "id" = ?"#;
     Ok(sqlx::query_as::<_, ExerciseRow>(statement)

@@ -12,6 +12,7 @@
       <thead>
         <tr>
           <th>Name</th>
+          <th>Added on</th>
           <!-- headers end -->
           <th></th>
         </tr>
@@ -20,6 +21,7 @@
         {% for row in rows %}
         <tr id="exercise-{{ row.id }}">
           <td>{{ row.name }}</td>
+          <td>{{ row.added_on }}</td>
           <!-- cells end -->
           <td><a href="/exercises/{{ row.id }}">View</a></td>
         </tr>

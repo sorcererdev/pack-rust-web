@@ -9,8 +9,13 @@
 //! again (Persistence, for Workout) does not mend it yet: it stops on `ports/workout_repo.rs`,
 //! which is already there. Until it does, add the column by hand here, to the migration and to
 //! the SQL of `sqlite_workout_repo.rs` (the pack's README, "Known limits of the rows file").
+//!
+//! The functions here carry `#[rustfmt::skip]`: spellbook writes this file whole, and its lines
+//! depend on the names in the model, so `cargo fmt` leaves them as written and the two never
+//! trade edits.
 
 use crate::features::accounts::domain::user::UserId;
+
 use time::Date;
 
 use crate::features::workouts::domain::workout::*;
@@ -62,6 +67,7 @@ pub struct WorkoutRows {
 /// The rows of one workout: its root's row, then every part's row, parents first and each
 /// list in its order. A part's row carries its parent's key and, in a list, its place from 0
 /// (`position_of`).
+#[rustfmt::skip]
 pub fn to_rows(workout: &Workout) -> WorkoutRows {
     let key = workout.id;
     let mut rows = WorkoutRows {
@@ -75,7 +81,12 @@ pub fn to_rows(workout: &Workout) -> WorkoutRows {
 
 /// Adds the rows of everything one Workout holds, under its key: each list item at its
 /// place.
-fn add_workouts_parts(rows: &mut WorkoutRows, value: &Workout, key: WorkoutId) {
+#[rustfmt::skip]
+fn add_workouts_parts(
+    rows: &mut WorkoutRows,
+    value: &Workout,
+    key: WorkoutId,
+) {
     for (index, item) in value.entries.iter().enumerate() {
         add_entries(rows, item, key, position_of(index));
     }
@@ -83,7 +94,11 @@ fn add_workouts_parts(rows: &mut WorkoutRows, value: &Workout, key: WorkoutId) {
 
 /// The row of `workouts` that holds one Workout: each column from its field, and
 /// a value kept inside the row from its parts.
-fn workouts_row(value: &Workout, key: WorkoutId) -> WorkoutRow {
+#[rustfmt::skip]
+fn workouts_row(
+    value: &Workout,
+    key: WorkoutId,
+) -> WorkoutRow {
     WorkoutRow {
         id: key,
         owner_id: value.owner.to_owned(),
@@ -93,7 +108,13 @@ fn workouts_row(value: &Workout, key: WorkoutId) -> WorkoutRow {
 
 /// Adds the row of one Entry to `entries`, under its parent's key,
 /// at its place in the list. Then the rows of what it holds.
-fn add_entries(rows: &mut WorkoutRows, value: &Entry, parent: WorkoutId, position: i64) {
+#[rustfmt::skip]
+fn add_entries(
+    rows: &mut WorkoutRows,
+    value: &Entry,
+    parent: WorkoutId,
+    position: i64,
+) {
     let key = value.id;
     rows.entries.push(entries_row(value, key, parent, position));
     add_entries_parts(rows, value, key);
@@ -101,7 +122,12 @@ fn add_entries(rows: &mut WorkoutRows, value: &Entry, parent: WorkoutId, positio
 
 /// Adds the rows of everything one Entry holds, under its key: each list item at its
 /// place.
-fn add_entries_parts(rows: &mut WorkoutRows, value: &Entry, key: EntryId) {
+#[rustfmt::skip]
+fn add_entries_parts(
+    rows: &mut WorkoutRows,
+    value: &Entry,
+    key: EntryId,
+) {
     for (index, item) in value.sets.iter().enumerate() {
         add_sets(rows, item, key, position_of(index));
     }
@@ -109,7 +135,13 @@ fn add_entries_parts(rows: &mut WorkoutRows, value: &Entry, key: EntryId) {
 
 /// The row of `entries` that holds one Entry: each column from its field, and
 /// a value kept inside the row from its parts.
-fn entries_row(value: &Entry, key: EntryId, parent: WorkoutId, position: i64) -> EntryRow {
+#[rustfmt::skip]
+fn entries_row(
+    value: &Entry,
+    key: EntryId,
+    parent: WorkoutId,
+    position: i64,
+) -> EntryRow {
     EntryRow {
         id: key,
         workout_id: parent,
@@ -120,14 +152,26 @@ fn entries_row(value: &Entry, key: EntryId, parent: WorkoutId, position: i64) ->
 
 /// Adds the row of one Set to `sets`, under its parent's key,
 /// at its place in the list.
-fn add_sets(rows: &mut WorkoutRows, value: &Set, parent: EntryId, position: i64) {
+#[rustfmt::skip]
+fn add_sets(
+    rows: &mut WorkoutRows,
+    value: &Set,
+    parent: EntryId,
+    position: i64,
+) {
     let key = value.id;
     rows.sets.push(sets_row(value, key, parent, position));
 }
 
 /// The row of `sets` that holds one Set: each column from its field, and
 /// a value kept inside the row from its parts.
-fn sets_row(value: &Set, key: SetId, parent: EntryId, position: i64) -> SetRow {
+#[rustfmt::skip]
+fn sets_row(
+    value: &Set,
+    key: SetId,
+    parent: EntryId,
+    position: i64,
+) -> SetRow {
     SetRow {
         id: key,
         entry_id: parent,
@@ -144,6 +188,7 @@ fn sets_row(value: &Set, key: SetId, parent: EntryId, position: i64) -> SetRow {
 ///
 /// If this does not build after the root changed, a field added to `Workout` waits for its
 /// column: a struct literal names every field (the head of this file says what to do).
+#[rustfmt::skip]
 pub fn from_rows(rows: WorkoutRows) -> Result<Workout, RepoError> {
     parents_are_there(&rows)?;
     workouts_value(&rows.workouts, &rows)
@@ -153,6 +198,7 @@ pub fn from_rows(rows: WorkoutRows) -> Result<Workout, RepoError> {
 /// `RepoError::Corrupt`, naming the row, its parent column and the parent's table.
 ///
 /// Example: `sets 0192f0c1-…: entry_id 0192f0c2-… is no row of entries`.
+#[rustfmt::skip]
 fn parents_are_there(rows: &WorkoutRows) -> Result<(), RepoError> {
     for row in &rows.entries {
         if row.workout_id != rows.workouts.id {
@@ -163,7 +209,11 @@ fn parents_are_there(rows: &WorkoutRows) -> Result<(), RepoError> {
         }
     }
     for row in &rows.sets {
-        if !rows.entries.iter().any(|parent| parent.id == row.entry_id) {
+        if !rows
+            .entries
+            .iter()
+            .any(|parent| parent.id == row.entry_id)
+        {
             return Err(RepoError::Corrupt(format!(
                 "sets {}: entry_id {} is no row of entries",
                 row.id, row.entry_id
@@ -177,6 +227,7 @@ fn parents_are_there(rows: &WorkoutRows) -> Result<(), RepoError> {
 /// `RepoError::Corrupt`, naming the table and the parent.
 ///
 /// Example: `sets of 0192…: position 1 is missing or repeated`.
+#[rustfmt::skip]
 fn in_order<'a, R>(
     table: &str,
     parent: impl std::fmt::Display,
@@ -195,7 +246,11 @@ fn in_order<'a, R>(
 
 /// The Workout one row of `workouts` holds. What it holds comes
 /// from the rows of its parts.
-fn workouts_value(row: &WorkoutRow, rows: &WorkoutRows) -> Result<Workout, RepoError> {
+#[rustfmt::skip]
+fn workouts_value(
+    row: &WorkoutRow,
+    rows: &WorkoutRows,
+) -> Result<Workout, RepoError> {
     Ok(Workout {
         id: row.id.to_owned(),
         owner: row.owner_id.to_owned(),
@@ -206,7 +261,11 @@ fn workouts_value(row: &WorkoutRow, rows: &WorkoutRows) -> Result<Workout, RepoE
 
 /// The entries of one Workout, from its rows in `entries`,
 /// in their order.
-fn entries_of(parent: WorkoutId, rows: &WorkoutRows) -> Result<Vec<Entry>, RepoError> {
+#[rustfmt::skip]
+fn entries_of(
+    parent: WorkoutId,
+    rows: &WorkoutRows,
+) -> Result<Vec<Entry>, RepoError> {
     let own = rows
         .entries
         .iter()
@@ -220,7 +279,11 @@ fn entries_of(parent: WorkoutId, rows: &WorkoutRows) -> Result<Vec<Entry>, RepoE
 
 /// The Entry one row of `entries` holds. What it holds comes
 /// from the rows of its parts.
-fn entries_value(row: &EntryRow, rows: &WorkoutRows) -> Result<Entry, RepoError> {
+#[rustfmt::skip]
+fn entries_value(
+    row: &EntryRow,
+    rows: &WorkoutRows,
+) -> Result<Entry, RepoError> {
     Ok(Entry {
         id: row.id.to_owned(),
         exercise: row.exercise_id.to_owned(),
@@ -230,7 +293,11 @@ fn entries_value(row: &EntryRow, rows: &WorkoutRows) -> Result<Entry, RepoError>
 
 /// The sets of one Entry, from its rows in `sets`,
 /// in their order.
-fn sets_of(parent: EntryId, rows: &WorkoutRows) -> Result<Vec<Set>, RepoError> {
+#[rustfmt::skip]
+fn sets_of(
+    parent: EntryId,
+    rows: &WorkoutRows,
+) -> Result<Vec<Set>, RepoError> {
     let own = rows
         .sets
         .iter()
@@ -243,7 +310,10 @@ fn sets_of(parent: EntryId, rows: &WorkoutRows) -> Result<Vec<Set>, RepoError> {
 }
 
 /// The Set one row of `sets` holds.
-fn sets_value(row: &SetRow) -> Result<Set, RepoError> {
+#[rustfmt::skip]
+fn sets_value(
+    row: &SetRow,
+) -> Result<Set, RepoError> {
     Ok(Set {
         id: row.id.to_owned(),
         reps: row.reps.to_owned(),
@@ -265,7 +335,11 @@ pub fn position_of(index: usize) -> i64 {
 /// optional parts empty. An enum takes its variants in turn down a list.
 /// It belongs to `owner`; each reference is an id the caller has stored.
 #[cfg(test)]
-pub fn full_sample(owner: UserId, entry_exercise: ExerciseId) -> Workout {
+#[rustfmt::skip]
+pub fn full_sample(
+    owner: UserId,
+    entry_exercise: ExerciseId,
+) -> Workout {
     Sample {
         owner,
         entry_exercise,
@@ -278,6 +352,7 @@ pub fn full_sample(owner: UserId, entry_exercise: ExerciseId) -> Workout {
 /// item being built in its list (0 for the first).
 #[cfg(test)]
 #[derive(Clone, Copy)]
+#[rustfmt::skip]
 struct Sample {
     owner: UserId,
     entry_exercise: ExerciseId,
@@ -285,6 +360,7 @@ struct Sample {
 }
 
 #[cfg(test)]
+#[rustfmt::skip]
 impl Sample {
     /// The sample of the next item of a list: the second leaves optional fields empty, the third
     /// optional parts too, and each item takes the next variant of an enum.
@@ -301,11 +377,7 @@ impl Sample {
             id: WorkoutId::new(),
             owner: self.owner,
             performed_on: time::macros::date!(2026 - 11 - 27),
-            entries: vec![
-                self.entries(),
-                self.later().entries(),
-                self.later().later().entries(),
-            ],
+            entries: vec![self.entries(), self.later().entries(), self.later().later().entries()],
         }
     }
 
@@ -314,11 +386,7 @@ impl Sample {
         Entry {
             id: EntryId::new(),
             exercise: self.entry_exercise,
-            sets: vec![
-                self.sets(),
-                self.later().sets(),
-                self.later().later().sets(),
-            ],
+            sets: vec![self.sets(), self.later().sets(), self.later().later().sets()],
         }
     }
 
@@ -339,6 +407,7 @@ impl Sample {
 /// Example: a list of items `a`, `b` and `c` comes back as `a` and `b`, and the parts of `c` are
 /// gone with it.
 #[cfg(test)]
+#[rustfmt::skip]
 pub fn with_last_items_removed(workout: &Workout) -> Result<Workout, RepoError> {
     let rows = to_rows(workout);
     let entries = rows.entries[..rows.entries.len().saturating_sub(1)].to_vec();
@@ -357,6 +426,7 @@ pub fn with_last_items_removed(workout: &Workout) -> Result<Workout, RepoError> 
 /// The same workout under a fresh id: its parts' rows move with it, and a part with an id
 /// of its own keeps that id. For the tests that one part cannot be in two workouts.
 #[cfg(test)]
+#[rustfmt::skip]
 pub fn copy_with_a_new_id(workout: &Workout) -> Result<Workout, RepoError> {
     let mut rows = to_rows(workout);
     let id = WorkoutId::new();

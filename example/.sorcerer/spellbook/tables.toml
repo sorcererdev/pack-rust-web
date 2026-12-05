@@ -11,6 +11,10 @@
 # rust      the Rust type, short: `Date`, not `time::Date` (a `ref` field's type is `<Name>Id`, from
 #           its name, so its cell is empty). A hand-written `time::Date` reads as a date too: the
 #           model reader matches a type by its last name
+# qualified the type as the aggregate-root starter writes it into the root's signatures (`new`, `edit`
+#           and the fields): `time::Date`, with no `use`, because the service generator copies a
+#           parameter's type as written into new files that import nothing. It equals `rust` for
+#           every kind but date and datetime; `UserId` still comes with its import
 # import    the `use` line that makes `rust` a name in a file ("" when it needs none). A template
 #           writes each used kind's import once: `{= for k in root.used_kinds =}` over a root, or
 #           `{= for f in fields distinct kind =}` over a list input. `model.toml` names this column
@@ -41,6 +45,7 @@
 [kinds.text]
 label   = "text: words"
 rust    = "String"
+qualified = "String"
 import  = ""
 sqlite  = "TEXT"
 input   = "text"
@@ -58,6 +63,7 @@ accepts = "&str"
 [kinds.int]
 label   = "int: a whole number"
 rust    = "i64"
+qualified = "i64"
 import  = ""
 sqlite  = "INTEGER"
 input   = "number"
@@ -75,6 +81,7 @@ accepts = "i32 u32 i16 u16 u8"
 [kinds.float]
 label   = "float: a number with a fraction"
 rust    = "f64"
+qualified = "f64"
 import  = ""
 sqlite  = "REAL"
 input   = "decimal"
@@ -92,6 +99,7 @@ accepts = ""
 [kinds.bool]
 label   = "bool: yes or no"
 rust    = "bool"
+qualified = "bool"
 import  = ""
 sqlite  = "INTEGER"
 input   = "checkbox"
@@ -109,6 +117,7 @@ accepts = ""
 [kinds.date]
 label   = "date: a day"
 rust    = "Date"
+qualified = "time::Date"
 import  = "use time::Date;"
 sqlite  = "TEXT"
 input   = "date"
@@ -126,6 +135,7 @@ accepts = ""
 [kinds.datetime]
 label   = "datetime: a day and a time"
 rust    = "OffsetDateTime"
+qualified = "time::OffsetDateTime"
 import  = "use time::OffsetDateTime;"
 sqlite  = "TEXT"
 input   = "datetime-local"
@@ -143,6 +153,7 @@ accepts = ""
 [kinds.ref]
 label   = "reference: points to a row in another table"
 rust    = ""
+qualified = ""
 import  = ""
 sqlite  = "TEXT"
 input   = "select"
@@ -160,6 +171,7 @@ accepts = ""
 [kinds.user]
 label   = "user: the person it belongs to"
 rust    = "UserId"
+qualified = "UserId"
 import  = "use crate::features::accounts::domain::user::UserId;"
 sqlite  = "TEXT"
 input   = "select"

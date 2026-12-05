@@ -9,6 +9,7 @@ use crate::shared::repo::RepoError;
 #[derive(Debug, Clone, PartialEq)]
 pub struct CreateExerciseInput {
     pub name: String,
+    pub added_on: time::Date,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -29,8 +30,8 @@ pub async fn create_exercise(
     _user: &UserId,
     input: CreateExerciseInput,
 ) -> Result<ExerciseId, CreateExerciseError> {
-    let CreateExerciseInput { name } = input;
-    let exercise = Exercise::new(name);
+    let CreateExerciseInput { name, added_on } = input;
+    let exercise = Exercise::new(name, added_on);
     exercise_repo.save(&exercise).await?;
     Ok(exercise.id)
 }

@@ -24,6 +24,7 @@ async fn create_exercise_saves_it() {
     let person = UserId::new();
     let input = CreateExerciseInput {
         name: crate::shared::sample::Sample::sample(),
+        added_on: crate::shared::sample::Sample::sample(),
     };
 
     let id = repos.create(person, input).await.unwrap();

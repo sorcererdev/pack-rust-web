@@ -6,5 +6,6 @@
 -- may be named like an SQL word; a table name must still be new to the database.
 CREATE TABLE "exercises" (
     "id" TEXT PRIMARY KEY NOT NULL,
-    "name" TEXT NOT NULL
+    "name" TEXT NOT NULL,
+    "added_on" TEXT NOT NULL
 );
