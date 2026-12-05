@@ -48,7 +48,7 @@
         "target_feature": "",
         "target_part": false,
         "target_shared": false,
-        "type": "Option<Date>"
+        "type": "Option<time::Date>"
       }
     ],
     "returns": "TodoList"
@@ -117,7 +117,7 @@
       "target_feature": "",
       "target_part": false,
       "target_shared": false,
-      "type": "Option<Date>",
+      "type": "Option<time::Date>",
       "written": false
     }
   ],
@@ -161,7 +161,7 @@
           "target_feature": "",
           "target_part": false,
           "target_shared": false,
-          "type": "Option<Date>"
+          "type": "Option<time::Date>"
         }
       ],
       "receiver": "changes",
@@ -239,7 +239,7 @@
           "target_feature": "",
           "target_part": false,
           "target_shared": false,
-          "type": "Option<Date>",
+          "type": "Option<time::Date>",
           "written": false
         }
       ],
@@ -282,7 +282,7 @@
           "target_feature": "",
           "target_part": false,
           "target_shared": false,
-          "type": "Option<Date>",
+          "type": "Option<time::Date>",
           "written": false
         }
       ],
@@ -327,7 +327,7 @@
       "target_feature": "",
       "target_part": false,
       "target_shared": false,
-      "type": "Option<Date>",
+      "type": "Option<time::Date>",
       "written": false
     }
   ]
