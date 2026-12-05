@@ -20,9 +20,23 @@ You copy it into a project once; from then on the project owns it and edits it.
 Each feature is a vertical slice, `src/features/<feature>/{domain,ports,service,adapters}`; tests
 sit beside the file they test. `.sorcerer/notes/conventions.md` is the whole story.
 
-conjure finds them too: the pack carries `.sorcerer/languages/rust/language.toml`
-(`tests_for = "{= dir =}/{= stem =}_test.rs"`, so `x_test.rs` is the tests of `x.rs`), because sorcerer
-(0.15 on) ships no test convention for Rust, so this file is the one in use.
+conjure and `spellbook test` find them too: the pack carries `.sorcerer/languages/rust/language.toml`
+(`tests_for = "{= dir =}/{= stem =}_test.rs"`, so `x_test.rs` is the tests of `x.rs`, and the `[test]` keys
+that run them with `cargo test`) and `.sorcerer/languages/rust/queries/tests.scm` (a test is a function under
+`#[test]` or `#[tokio::test]`), because sorcerer ships no test convention for Rust, so these files are the
+ones in use. They need sorcerer 0.16.1 or later.
+
+### Tests in the editor
+
+`spellbook test src/features/workouts/domain/workout.rs:40` runs the tests in `workout_test.rs` that call the
+function on line 40 (`spellbook test FILE` runs the file's, `--failed` the last run's failures), and Neovim's
+`<leader>mt` / VS Code's `ctrl+m t` do the same from the cursor, drawing the results in a buffer of their own;
+`<leader>mj` / `ctrl+m j` goes to the tests and back. The editor runs them only after `spellbook trust` in the
+app. The runner is plain `cargo test --lib`, which needs nothing installed. Another runner (nextest, say) is
+the same table with its own commands and `[test.lines]` patterns; the pack does not ship one, because it has
+not been checked against that runner's output. A file's tests are selected by the prefix
+`<module>::tests::`, which cargo matches as a substring, so a module of the same name deeper in the crate
+(`x::a::b::tests::` for `a::b::tests::`) runs too.
 
 ## Copy it in
 
