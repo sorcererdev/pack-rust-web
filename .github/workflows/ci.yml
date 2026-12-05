@@ -26,7 +26,7 @@ jobs:
       # Until sorcerer 0.16.1 is released, spellbook comes from the test-support branch at a fixed
       # commit (the pack's [test] keys and tests.scm need it); then this is --version 0.16.1.
       - name: Install spellbook
-        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev fca4f51847ce260318619c27c40911bbb14847ab sorcerer-spellbook
+        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 9a820043dd2ecdcd613266416a75ca7d865f6f37 sorcerer-spellbook
       - name: Regenerate and check example/
         run: scripts/regenerate.sh
       - name: The committed example/ is up to date
