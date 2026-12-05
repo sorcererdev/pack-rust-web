@@ -3,11 +3,16 @@ use super::*;
 
 /// `full_sample` over fresh ids: the rows are checked here without a database, so nothing it
 /// points at needs to be stored.
+#[rustfmt::skip]
 fn a_full_sample() -> Workout {
-    full_sample(UserId::new(), ExerciseId::new())
+    full_sample(
+        UserId::new(),
+        ExerciseId::new(),
+    )
 }
 
 #[test]
+#[rustfmt::skip]
 fn a_full_sample_comes_back_from_its_rows() {
     let workout = a_full_sample();
 
@@ -17,6 +22,7 @@ fn a_full_sample_comes_back_from_its_rows() {
 /// The workout itself as the second and third items of a list are sampled: its optional
 /// fields empty, then its optional parts too, and its enums at their next variants.
 #[test]
+#[rustfmt::skip]
 fn the_sample_at_each_place_in_a_list_comes_back_from_its_rows() {
     for place in 0..3 {
         let workout = Sample {
@@ -26,17 +32,14 @@ fn the_sample_at_each_place_in_a_list_comes_back_from_its_rows() {
         }
         .workouts();
 
-        assert_eq!(
-            from_rows(to_rows(&workout)).unwrap(),
-            workout,
-            "place {place}"
-        );
+        assert_eq!(from_rows(to_rows(&workout)).unwrap(), workout, "place {place}");
     }
 }
 
 /// The sample has three items in each list and parts at every level, so the round trip proves
 /// every table.
 #[test]
+#[rustfmt::skip]
 fn a_full_sample_fills_every_table() {
     let rows = to_rows(&a_full_sample());
 
@@ -45,6 +48,7 @@ fn a_full_sample_fills_every_table() {
 }
 
 #[test]
+#[rustfmt::skip]
 fn a_entries_row_whose_parent_row_is_missing_does_not_read() {
     let mut rows = to_rows(&a_full_sample());
     rows.entries.last_mut().unwrap().workout_id = WorkoutId::new();
@@ -53,6 +57,7 @@ fn a_entries_row_whose_parent_row_is_missing_does_not_read() {
 }
 
 #[test]
+#[rustfmt::skip]
 fn a_gap_in_the_positions_of_entries_does_not_read() {
     let mut rows = to_rows(&a_full_sample());
     rows.entries.last_mut().unwrap().position += 1;
@@ -61,6 +66,7 @@ fn a_gap_in_the_positions_of_entries_does_not_read() {
 }
 
 #[test]
+#[rustfmt::skip]
 fn a_sets_row_whose_parent_row_is_missing_does_not_read() {
     let mut rows = to_rows(&a_full_sample());
     rows.sets.last_mut().unwrap().entry_id = EntryId::new();
@@ -69,6 +75,7 @@ fn a_sets_row_whose_parent_row_is_missing_does_not_read() {
 }
 
 #[test]
+#[rustfmt::skip]
 fn a_gap_in_the_positions_of_sets_does_not_read() {
     let mut rows = to_rows(&a_full_sample());
     rows.sets.last_mut().unwrap().position += 1;

@@ -3,11 +3,16 @@ use super::*;
 
 /// `full_sample` over fresh ids: the rows are checked here without a database, so nothing it
 /// points at needs to be stored.
+#[rustfmt::skip]
 fn a_full_sample() -> Note {
-    full_sample(UserId::new(), TodoListId::new())
+    full_sample(
+        UserId::new(),
+        TodoListId::new(),
+    )
 }
 
 #[test]
+#[rustfmt::skip]
 fn a_full_sample_comes_back_from_its_rows() {
     let note = a_full_sample();
 

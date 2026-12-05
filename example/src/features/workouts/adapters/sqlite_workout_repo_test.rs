@@ -14,7 +14,8 @@ async fn a_saved_workout_reads_back_whole() {
         repo.find(&user.id, &workout.id).await.unwrap(),
         Some(workout.clone())
     );
-    assert_eq!(repo.list(&user.id).await.unwrap(), vec![workout]);
+    // A migration may seed the table, so the list holds other rows too: this one is in it.
+    assert!(repo.list(&user.id).await.unwrap().contains(&workout));
 }
 
 #[tokio::test]
@@ -105,14 +106,21 @@ async fn deleting_a_workout_deletes_its_parts() {
     let pool = db::in_memory().await;
     let user = test::a_user(&pool).await;
     let repo = SqliteWorkoutRepo::new(pool.clone());
+    let before_workouts = rows_in(&pool, "workouts").await;
+    let before_entries = rows_in(&pool, "entries").await;
+    let before_sets = rows_in(&pool, "sets").await;
     let workout = stored_sample(&pool, &user.id).await.unwrap();
 
     assert!(repo.delete(&user.id, &workout.id).await.unwrap());
 
     assert_eq!(repo.find(&user.id, &workout.id).await.unwrap(), None);
-    assert_eq!(rows_in(&pool, "workouts").await, 0, "workouts");
-    assert_eq!(rows_in(&pool, "entries").await, 0, "entries");
-    assert_eq!(rows_in(&pool, "sets").await, 0, "sets");
+    assert_eq!(
+        rows_in(&pool, "workouts").await,
+        before_workouts,
+        "workouts"
+    );
+    assert_eq!(rows_in(&pool, "entries").await, before_entries, "entries");
+    assert_eq!(rows_in(&pool, "sets").await, before_sets, "sets");
 }
 
 #[tokio::test]
@@ -123,7 +131,15 @@ async fn the_list_is_newest_first() {
     let first = stored_sample(&pool, &user.id).await.unwrap();
     let second = stored_sample(&pool, &user.id).await.unwrap();
 
-    assert_eq!(repo.list(&user.id).await.unwrap(), vec![second, first]);
+    let made_here: Vec<_> = repo
+        .list(&user.id)
+        .await
+        .unwrap()
+        .into_iter()
+        .filter(|stored| stored.id == first.id || stored.id == second.id)
+        .collect();
+
+    assert_eq!(made_here, vec![second, first]);
 }
 
 /// How many rows the table holds, every person's.

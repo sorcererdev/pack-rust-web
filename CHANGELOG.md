@@ -2,6 +2,14 @@
 
 ## 0.2.0 (unreleased)
 
+- **Dry-run fixes.** The generated sqlite repository tests pass when a migration seeds the table (the
+  delete test compares counts, "reads back whole" checks the list contains the root, "newest first" looks
+  at the two rows the test made). The aggregate-root starter writes a date as `time::Date` and a
+  datetime as `time::OffsetDateTime` (the new `qualified` column of `tables.toml`), so a use case that
+  copies a parameter's type builds without an import. The rows files and their tests carry
+  `#[rustfmt::skip]`, so `cargo fmt --check` passes right after `spellbook sync` rewrites them. The
+  aggregate-root description says what the file holds: public fields, no getters.
+
 - **Tests run from the editor.** The Rust language file carries the `[test]` keys `spellbook test` reads
   (`test_id`, `file_id`, `run_tests`, `run_file`, `run_all` with `cargo test --lib`, and `[test.lines]`), and
   `queries/tests.scm` says a test is a function under `#[test]` or `#[tokio::test]`. A `#[should_panic]` test's

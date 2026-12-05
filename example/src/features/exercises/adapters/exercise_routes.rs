@@ -170,12 +170,16 @@ async fn add_exercise(
 #[serde(default)]
 pub struct CreateExerciseForm {
     pub name: String,
+    pub added_on: String,
 }
 
 impl CreateExerciseForm {
     /// The use case's input, or a message for each field that does not read.
     fn input(&self) -> Result<CreateExerciseInput, FieldErrors> {
-        let problems = FieldErrors::from_problems([("name", form::text(&self.name).err())]);
+        let problems = FieldErrors::from_problems([
+            ("name", form::text(&self.name).err()),
+            ("added_on", form::date(&self.added_on).err()),
+        ]);
         match self.parsed() {
             Some(input) if problems.is_empty() => Ok(input),
             _ => Err(problems),
@@ -186,6 +190,7 @@ impl CreateExerciseForm {
     fn parsed(&self) -> Option<CreateExerciseInput> {
         Some(CreateExerciseInput {
             name: form::text(&self.name).ok()?,
+            added_on: form::date(&self.added_on).ok()?,
         })
     }
 }
@@ -250,12 +255,16 @@ async fn save_exercise(
 #[serde(default)]
 pub struct UpdateExerciseForm {
     pub name: String,
+    pub added_on: String,
 }
 
 impl UpdateExerciseForm {
     /// The use case's input, or a message for each field that does not read.
     fn input(&self) -> Result<UpdateExerciseInput, FieldErrors> {
-        let problems = FieldErrors::from_problems([("name", form::text(&self.name).err())]);
+        let problems = FieldErrors::from_problems([
+            ("name", form::text(&self.name).err()),
+            ("added_on", form::date(&self.added_on).err()),
+        ]);
         match self.parsed() {
             Some(input) if problems.is_empty() => Ok(input),
             _ => Err(problems),
@@ -266,6 +275,7 @@ impl UpdateExerciseForm {
     fn parsed(&self) -> Option<UpdateExerciseInput> {
         Some(UpdateExerciseInput {
             name: form::text(&self.name).ok()?,
+            added_on: form::date(&self.added_on).ok()?,
         })
     }
 }
@@ -275,6 +285,7 @@ impl From<&Exercise> for UpdateExerciseForm {
     fn from(exercise: &Exercise) -> UpdateExerciseForm {
         UpdateExerciseForm {
             name: form::shown(&exercise.name),
+            added_on: form::shown(&exercise.added_on),
         }
     }
 }

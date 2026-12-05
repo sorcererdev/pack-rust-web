@@ -37,10 +37,11 @@ async fn update_exercise_does_what_the_exercise_does_and_saves_it() {
     let stored = repos.exercises.keep_a_sample();
     let input = UpdateExerciseInput {
         name: crate::shared::sample::Sample::sample(),
+        added_on: crate::shared::sample::Sample::sample(),
     };
     let copy = input.clone();
     let mut expected = stored.clone();
-    expected.edit(copy.name);
+    expected.edit(copy.name, copy.added_on);
 
     let answer = repos.edit(person, &stored.id, input).await;
 
@@ -58,6 +59,7 @@ async fn update_exercise_of_a_missing_id_is_not_found() {
     let id = ExerciseId::new();
     let input = UpdateExerciseInput {
         name: crate::shared::sample::Sample::sample(),
+        added_on: crate::shared::sample::Sample::sample(),
     };
 
     let answer = repos.edit(person, &id, input).await;

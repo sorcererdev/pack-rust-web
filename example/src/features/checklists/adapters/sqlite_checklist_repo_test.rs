@@ -14,7 +14,8 @@ async fn a_saved_checklist_reads_back_whole() {
         repo.find(&checklist.id).await.unwrap(),
         Some(checklist.clone())
     );
-    assert_eq!(repo.list().await.unwrap(), vec![checklist]);
+    // A migration may seed the table, so the list holds other rows too: this one is in it.
+    assert!(repo.list().await.unwrap().contains(&checklist));
 }
 
 #[tokio::test]
@@ -77,19 +78,31 @@ async fn deleting_a_checklist_deletes_its_parts() {
     let pool = db::in_memory().await;
     let user = test::a_user(&pool).await;
     let repo = SqliteChecklistRepo::new(pool.clone());
+    let before_checklists = rows_in(&pool, "checklists").await;
+    let before_sections = rows_in(&pool, "sections").await;
+    let before_section_keywords = rows_in(&pool, "section_keywords").await;
+    let before_actions = rows_in(&pool, "actions").await;
     let checklist = stored_sample(&pool, &user.id).await.unwrap();
 
     assert!(repo.delete(&checklist.id).await.unwrap());
 
     assert_eq!(repo.find(&checklist.id).await.unwrap(), None);
-    assert_eq!(rows_in(&pool, "checklists").await, 0, "checklists");
-    assert_eq!(rows_in(&pool, "sections").await, 0, "sections");
+    assert_eq!(
+        rows_in(&pool, "checklists").await,
+        before_checklists,
+        "checklists"
+    );
+    assert_eq!(
+        rows_in(&pool, "sections").await,
+        before_sections,
+        "sections"
+    );
     assert_eq!(
         rows_in(&pool, "section_keywords").await,
-        0,
+        before_section_keywords,
         "section_keywords"
     );
-    assert_eq!(rows_in(&pool, "actions").await, 0, "actions");
+    assert_eq!(rows_in(&pool, "actions").await, before_actions, "actions");
 }
 
 #[tokio::test]
@@ -100,7 +113,15 @@ async fn the_list_is_newest_first() {
     let first = stored_sample(&pool, &user.id).await.unwrap();
     let second = stored_sample(&pool, &user.id).await.unwrap();
 
-    assert_eq!(repo.list().await.unwrap(), vec![second, first]);
+    let made_here: Vec<_> = repo
+        .list()
+        .await
+        .unwrap()
+        .into_iter()
+        .filter(|stored| stored.id == first.id || stored.id == second.id)
+        .collect();
+
+    assert_eq!(made_here, vec![second, first]);
 }
 
 /// How many rows the table holds, every person's.

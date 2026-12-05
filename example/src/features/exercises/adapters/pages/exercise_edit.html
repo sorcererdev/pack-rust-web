@@ -11,6 +11,7 @@
   <form hx-put="/exercises/{{ id }}" hx-target="main" hx-select="main" hx-swap="outerHTML">
     <al-stack gap="md">
   {% call field::control("name", "Name", "text", form.name, errors) %}{% endcall %}
+  {% call field::control("added_on", "Added on", "date", form.added_on, errors) %}{% endcall %}
       <al-stack direction="row" gap="sm">
         <al-button variant="primary"><button type="submit">Save</button></al-button>
         <al-button variant="ghost"><a href="/exercises/{{ id }}">Cancel</a></al-button>

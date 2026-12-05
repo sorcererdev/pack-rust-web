@@ -9,6 +9,10 @@
 //! again (Persistence, for Note) does not mend it yet: it stops on `ports/note_repo.rs`,
 //! which is already there. Until it does, add the column by hand here, to the migration and to
 //! the SQL of `sqlite_note_repo.rs` (the pack's README, "Known limits of the rows file").
+//!
+//! The functions here carry `#[rustfmt::skip]`: spellbook writes this file whole, and its lines
+//! depend on the names in the model, so `cargo fmt` leaves them as written and the two never
+//! trade edits.
 
 use crate::features::accounts::domain::user::UserId;
 
@@ -41,6 +45,7 @@ pub struct NoteRows {
 /// The rows of one note: its root's row, then every part's row, parents first and each
 /// list in its order. A part's row carries its parent's key and, in a list, its place from 0
 /// (`position_of`).
+#[rustfmt::skip]
 pub fn to_rows(note: &Note) -> NoteRows {
     let key = note.id;
     NoteRows {
@@ -50,7 +55,11 @@ pub fn to_rows(note: &Note) -> NoteRows {
 
 /// The row of `notes` that holds one Note: each column from its field, and
 /// a value kept inside the row from its parts.
-fn notes_row(value: &Note, key: NoteId) -> NoteRow {
+#[rustfmt::skip]
+fn notes_row(
+    value: &Note,
+    key: NoteId,
+) -> NoteRow {
     NoteRow {
         id: key,
         owner_id: value.owner.to_owned(),
@@ -66,12 +75,16 @@ fn notes_row(value: &Note, key: NoteId) -> NoteRow {
 ///
 /// If this does not build after the root changed, a field added to `Note` waits for its
 /// column: a struct literal names every field (the head of this file says what to do).
+#[rustfmt::skip]
 pub fn from_rows(rows: NoteRows) -> Result<Note, RepoError> {
     notes_value(&rows.notes)
 }
 
 /// The Note one row of `notes` holds.
-fn notes_value(row: &NoteRow) -> Result<Note, RepoError> {
+#[rustfmt::skip]
+fn notes_value(
+    row: &NoteRow,
+) -> Result<Note, RepoError> {
     Ok(Note {
         id: row.id.to_owned(),
         owner: row.owner_id.to_owned(),
@@ -94,20 +107,31 @@ pub fn position_of(index: usize) -> i64 {
 /// optional parts empty. An enum takes its variants in turn down a list.
 /// It belongs to `owner`; each reference is an id the caller has stored.
 #[cfg(test)]
-pub fn full_sample(owner: UserId, note_list: TodoListId) -> Note {
-    Sample { owner, note_list }.notes()
+#[rustfmt::skip]
+pub fn full_sample(
+    owner: UserId,
+    note_list: TodoListId,
+) -> Note {
+    Sample {
+        owner,
+        note_list,
+    }
+    .notes()
 }
 
 /// What `full_sample` builds from: the ids it was given.
 #[cfg(test)]
 #[derive(Clone, Copy)]
+#[rustfmt::skip]
 struct Sample {
     owner: UserId,
     note_list: TodoListId,
 }
 
 #[cfg(test)]
+#[rustfmt::skip]
 impl Sample {
+
     /// A sample Note for `notes`.
     fn notes(self) -> Note {
         Note {
@@ -126,14 +150,18 @@ impl Sample {
 /// Example: a list of items `a`, `b` and `c` comes back as `a` and `b`, and the parts of `c` are
 /// gone with it.
 #[cfg(test)]
+#[rustfmt::skip]
 pub fn with_last_items_removed(note: &Note) -> Result<Note, RepoError> {
     let rows = to_rows(note);
-    from_rows(NoteRows { notes: rows.notes })
+    from_rows(NoteRows {
+        notes: rows.notes,
+    })
 }
 
 /// The same note under a fresh id: its parts' rows move with it, and a part with an id
 /// of its own keeps that id. For the tests that one part cannot be in two notes.
 #[cfg(test)]
+#[rustfmt::skip]
 pub fn copy_with_a_new_id(note: &Note) -> Result<Note, RepoError> {
     let mut rows = to_rows(note);
     let id = NoteId::new();

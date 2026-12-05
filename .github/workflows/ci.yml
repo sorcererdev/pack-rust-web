@@ -29,6 +29,8 @@ jobs:
         run: scripts/regenerate.sh
       - name: The committed example/ is up to date
         run: git diff --exit-code -- example
+      - name: The owned files are rustfmt-clean after a forced sync
+        run: scripts/check-owned-formatted.sh
       - name: The usecases-to-service migration turns an old app into example/
         run: scripts/check-migration.sh
       - name: No htmx 2 patterns in the templates

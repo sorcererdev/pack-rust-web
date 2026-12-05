@@ -146,13 +146,28 @@ async fn create_with_a_bad_name_is_422() {
     assert_eq!(response.status, 422, "{}", response.body);
 }
 
+/// A create form whose `added_on` does not read comes back with its message, `422`.
+#[tokio::test]
+async fn create_with_a_bad_added_on_is_422() {
+    let (app, person) = signed_in().await;
+    let bad = "27/11/2026";
+    let form = testing::with_field(a_create_form(&app, &person).await, "added_on", bad);
+
+    let response = app.post_form("/exercises", &form).await;
+
+    assert_eq!(response.status, 422, "{}", response.body);
+}
+
 /// A new page form every rule accepts: each reference a row of the person's.
 #[allow(
     unused_variables,
     reason = "a form that names no other root stores nothing"
 )]
 async fn a_create_form(app: &TestApp, person: &UserId) -> Vec<(&'static str, String)> {
-    vec![("name", "Sample".to_string())]
+    vec![
+        ("name", "Sample".to_string()),
+        ("added_on", "2026-11-27".to_string()),
+    ]
 }
 
 #[tokio::test]
@@ -193,6 +208,11 @@ async fn saving_answers_hx_redirect_to_its_page() {
         .unwrap();
     let shown = UpdateExerciseForm::from(&saved);
     assert_eq!(shown.name, sent(&form, "name"), "name was not saved");
+    assert_eq!(
+        shown.added_on,
+        sent(&form, "added_on"),
+        "added_on was not saved"
+    );
 }
 
 /// The value `form` sends for the field `name`.
@@ -218,13 +238,31 @@ async fn update_with_a_bad_name_is_422() {
     assert_eq!(response.status, 422, "{}", response.body);
 }
 
+/// A update form whose `added_on` does not read comes back with its message, `422`.
+#[tokio::test]
+async fn update_with_a_bad_added_on_is_422() {
+    let (app, person) = signed_in().await;
+    let bad = "27/11/2026";
+    let stored = stored_sample(&app.pool, &person).await.unwrap();
+    let form = testing::with_field(an_update_form(&app, &person).await, "added_on", bad);
+
+    let response = app
+        .htmx_form("PUT", &format!("/exercises/{}", stored.id), &form)
+        .await;
+
+    assert_eq!(response.status, 422, "{}", response.body);
+}
+
 /// An edit page form every rule accepts: each reference a row of the person's.
 #[allow(
     unused_variables,
     reason = "a form that names no other root stores nothing"
 )]
 async fn an_update_form(app: &TestApp, person: &UserId) -> Vec<(&'static str, String)> {
-    vec![("name", "Sample".to_string())]
+    vec![
+        ("name", "Sample".to_string()),
+        ("added_on", "2026-11-27".to_string()),
+    ]
 }
 
 #[tokio::test]

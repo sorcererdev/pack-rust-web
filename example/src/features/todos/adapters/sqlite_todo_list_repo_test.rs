@@ -14,7 +14,8 @@ async fn a_saved_todo_list_reads_back_whole() {
         repo.find(&user.id, &todo_list.id).await.unwrap(),
         Some(todo_list.clone())
     );
-    assert_eq!(repo.list(&user.id).await.unwrap(), vec![todo_list]);
+    // A migration may seed the table, so the list holds other rows too: this one is in it.
+    assert!(repo.list(&user.id).await.unwrap().contains(&todo_list));
 }
 
 #[tokio::test]
@@ -106,16 +107,33 @@ async fn deleting_a_todo_list_deletes_its_parts() {
     let pool = db::in_memory().await;
     let user = test::a_user(&pool).await;
     let repo = SqliteTodoListRepo::new(pool.clone());
+    let before_todo_lists = rows_in(&pool, "todo_lists").await;
+    let before_items = rows_in(&pool, "items").await;
+    let before_estimates = rows_in(&pool, "estimates").await;
+    let before_item_labels = rows_in(&pool, "item_labels").await;
+    let before_steps = rows_in(&pool, "steps").await;
     let todo_list = stored_sample(&pool, &user.id).await.unwrap();
 
     assert!(repo.delete(&user.id, &todo_list.id).await.unwrap());
 
     assert_eq!(repo.find(&user.id, &todo_list.id).await.unwrap(), None);
-    assert_eq!(rows_in(&pool, "todo_lists").await, 0, "todo_lists");
-    assert_eq!(rows_in(&pool, "items").await, 0, "items");
-    assert_eq!(rows_in(&pool, "estimates").await, 0, "estimates");
-    assert_eq!(rows_in(&pool, "item_labels").await, 0, "item_labels");
-    assert_eq!(rows_in(&pool, "steps").await, 0, "steps");
+    assert_eq!(
+        rows_in(&pool, "todo_lists").await,
+        before_todo_lists,
+        "todo_lists"
+    );
+    assert_eq!(rows_in(&pool, "items").await, before_items, "items");
+    assert_eq!(
+        rows_in(&pool, "estimates").await,
+        before_estimates,
+        "estimates"
+    );
+    assert_eq!(
+        rows_in(&pool, "item_labels").await,
+        before_item_labels,
+        "item_labels"
+    );
+    assert_eq!(rows_in(&pool, "steps").await, before_steps, "steps");
 }
 
 #[tokio::test]
@@ -126,7 +144,15 @@ async fn the_list_is_newest_first() {
     let first = stored_sample(&pool, &user.id).await.unwrap();
     let second = stored_sample(&pool, &user.id).await.unwrap();
 
-    assert_eq!(repo.list(&user.id).await.unwrap(), vec![second, first]);
+    let made_here: Vec<_> = repo
+        .list(&user.id)
+        .await
+        .unwrap()
+        .into_iter()
+        .filter(|stored| stored.id == first.id || stored.id == second.id)
+        .collect();
+
+    assert_eq!(made_here, vec![second, first]);
 }
 
 /// How many rows the table holds, every person's.

@@ -4,7 +4,7 @@
 //! (a `tag: TagId` field) are written here by hand. Run `spellbook model {= Root =}` to see what
 //! spellbook reads from this file.
 {= for f in fields distinct kind =}
-{= if kinds[f.kind].import =}
+{= if f.kind == "user" =}
 {= kinds[f.kind].import =}
 {= end =}
 {= end =}
@@ -30,7 +30,7 @@ pub const UNIQUE: &[&str] = &[
 pub struct {= Root =} {
     pub id: {= Root =}Id,
     {= for f in fields =}
-    pub {= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].rust =}{= if f.optional =}>{= end =},
+    pub {= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].qualified =}{= if f.optional =}>{= end =},
     {= end =}
 }
 
@@ -53,7 +53,7 @@ impl {= Root =} {
     {= end =}
     pub fn new(
         {= for f in fields =}
-        {= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].rust =}{= if f.optional =}>{= end =},
+        {= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].qualified =}{= if f.optional =}>{= end =},
         {= end =}
     ) -> {= Root =} {
         {= Root =} {
@@ -87,7 +87,7 @@ impl {= Root =} {
         &mut self,
         {= for f in fields =}
         {= if f.kind != "user" =}
-        {= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].rust =}{= if f.optional =}>{= end =},
+        {= f.name =}: {= if f.optional =}Option<{= end =}{= kinds[f.kind].qualified =}{= if f.optional =}>{= end =},
         {= end =}
         {= end =}
     ) {

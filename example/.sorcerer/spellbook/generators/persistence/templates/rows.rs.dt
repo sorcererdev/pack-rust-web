@@ -8,13 +8,17 @@
 //! again (Persistence, for {= Root =}) does not mend it yet: it stops on `ports/{= root_ =}_repo.rs`,
 //! which is already there. Until it does, add the column by hand here, to the migration and to
 //! the SQL of `sqlite_{= root_ =}_repo.rs` (the pack's README, "Known limits of the rows file").
+//!
+//! The functions here carry `#[rustfmt::skip]`: spellbook writes this file whole, and its lines
+//! depend on the names in the model, so `cargo fmt` leaves them as written and the two never
+//! trade edits.
 
 {= for k in tables.used_kinds =}
 {= if kinds[k.kind].import =}
 {= kinds[k.kind].import =}
-{= end =}
-{= end =}
 
+{= end =}
+{= end =}
 use crate::features::{= root.feature =}::domain::{= root_ =}::*;
 use crate::shared::repo::RepoError;
 {= for f in root.all_references distinct target =}
@@ -49,6 +53,7 @@ pub struct {= Root =}Rows {
 /// The rows of one {= root_words =}: its root's row, then every part's row, parents first and each
 /// list in its order. A part's row carries its parent's key and, in a list, its place from 0
 /// (`position_of`).
+#[rustfmt::skip]
 pub fn to_rows({= root_ =}: &{= Root =}) -> {= Root =}Rows {
     let key = {= root_ =}.{= tables.tables[tables.root_table].key.part =};
 {= if tables.has_parts =}
@@ -76,6 +81,7 @@ pub fn to_rows({= root_ =}: &{= Root =}) -> {= Root =}Rows {
 
 /// Adds the row of one {= if t.type =}{= t.type =}{= else =}value{= end =} to `{= t.name =}`, under its parent's key{= if t.position =},
 /// at its place in the list{= end =}.{= for h in tables.tables distinct parent =}{= if h.parent == t.name =} Then the rows of what it holds.{= end =}{= end =}
+#[rustfmt::skip]
 fn add_{= t.name =}(
     rows: &mut {= Root =}Rows,
     value: &{= if t.type =}{= t.type =}{= else =}{= for c in t.columns =}{= if c.role == "value" or c.role == "variant" =}{= c.core =}{= end =}{= end =}{= end =},
@@ -98,6 +104,7 @@ fn add_{= t.name =}(
 
 /// Adds the rows of everything one {= t.type =} holds, under its key: each list item at its
 /// place.
+#[rustfmt::skip]
 fn add_{= t.name =}_parts(
     rows: &mut {= Root =}Rows,
     value: &{= t.type =},
@@ -128,6 +135,7 @@ fn add_{= t.name =}_parts(
 
 /// The row of `{= t.name =}` that holds one {= if t.type =}{= t.type =}{= else =}value of the list{= end =}: each column from its field, and
 /// a value kept inside the row from its parts.
+#[rustfmt::skip]
 fn {= t.name =}_row(
     value: &{= if t.type =}{= t.type =}{= else =}{= for c in t.columns =}{= if c.role == "value" or c.role == "variant" =}{= c.core =}{= end =}{= end =}{= end =},
     key: {= if t.key.role == "id" =}{= t.type =}Id{= else =}RowId{= end =},
@@ -222,6 +230,7 @@ fn {= t.name =}_row(
 ///
 /// If this does not build after the root changed, a field added to `{= Root =}` waits for its
 /// column: a struct literal names every field (the head of this file says what to do).
+#[rustfmt::skip]
 pub fn from_rows(rows: {= Root =}Rows) -> Result<{= Root =}, RepoError> {
 {= if tables.has_parts =}
     parents_are_there(&rows)?;
@@ -236,6 +245,7 @@ pub fn from_rows(rows: {= Root =}Rows) -> Result<{= Root =}, RepoError> {
 /// `RepoError::Corrupt`, naming the row, its parent column and the parent's table.
 ///
 /// Example: `sets 0192f0c1-…: entry_id 0192f0c2-… is no row of entries`.
+#[rustfmt::skip]
 fn parents_are_there(rows: &{= Root =}Rows) -> Result<(), RepoError> {
 {= for t in tables.tables =}
 {= if t.parent == tables.root_table =}
@@ -271,6 +281,7 @@ fn parents_are_there(rows: &{= Root =}Rows) -> Result<(), RepoError> {
 /// `RepoError::Corrupt`, naming the table and the parent.
 ///
 /// Example: `sets of 0192…: position 1 is missing or repeated`.
+#[rustfmt::skip]
 fn in_order<'a, R>(
     table: &str,
     parent: impl std::fmt::Display,
@@ -292,6 +303,7 @@ fn in_order<'a, R>(
 
 /// The {= t.field =} of one {= tables.tables[t.parent].type =}, from its rows in `{= t.name =}`{= if t.position =},
 /// in their order{= end =}.
+#[rustfmt::skip]
 fn {= t.name =}_of(
     parent: {= if tables.tables[t.parent].key.role == "id" =}{= tables.tables[t.parent].type =}Id{= else =}RowId{= end =},
     rows: &{= Root =}Rows,
@@ -335,6 +347,7 @@ fn {= t.name =}_of(
 
 /// The {= if t.type =}{= t.type =}{= else =}value{= end =} one row of `{= t.name =}` holds.{= for h in tables.tables distinct parent =}{= if h.parent == t.name =} What it holds comes
 /// from the rows of its parts.{= end =}{= end =}
+#[rustfmt::skip]
 fn {= t.name =}_value(
     row: &{= if t.type =}{= t.type =}{= for x in tables.tables distinct type =}{= if x.type == t.type and x.name != t.name =}{= t.name|pascal =}{= end =}{= end =}Row{= else =}{= t.name|pascal =}Row{= end =},
 {= for h in tables.tables distinct parent =}
@@ -406,6 +419,7 @@ fn {= t.name =}_value(
 
 /// The {= p.field =} kept inside a row of `{= t.name =}`: the variant its kind column names,
 /// from that variant's columns.
+#[rustfmt::skip]
 fn {= if p.within =}{= p.within =}_{= end =}{= p.part =}_in_{= t.name =}(
     row: &{= if t.type =}{= t.type =}{= for x in tables.tables distinct type =}{= if x.type == t.type and x.name != t.name =}{= t.name|pascal =}{= end =}{= end =}Row{= else =}{= t.name|pascal =}Row{= end =},
 ) -> Result<{= if p.optional =}Option<{= end =}{= p.type =}{= if p.optional =}>{= end =}, RepoError> {
@@ -450,6 +464,7 @@ fn {= if p.within =}{= p.within =}_{= end =}{= p.part =}_in_{= t.name =}(
 
 /// The {= p.field =} kept inside a row of `{= t.name =}`, from its columns{= if p.optional =}: none when
 /// its presence column says it is not there{= end =}.
+#[rustfmt::skip]
 fn {= if p.within =}{= p.within =}_{= end =}{= p.part =}_in_{= t.name =}(
     row: &{= if t.type =}{= t.type =}{= for x in tables.tables distinct type =}{= if x.type == t.type and x.name != t.name =}{= t.name|pascal =}{= end =}{= end =}Row{= else =}{= t.name|pascal =}Row{= end =},
 ) -> Result<{= if p.optional =}Option<{= end =}{= p.type =}{= if p.optional =}>{= end =}, RepoError> {
@@ -501,6 +516,7 @@ pub fn position_of(index: usize) -> i64 {
 /// It belongs to `owner`; each reference is an id the caller has stored.
 {= end =}
 #[cfg(test)]
+#[rustfmt::skip]
 pub fn full_sample(
 {= if not root.shared =}
     owner: UserId,
@@ -527,6 +543,7 @@ pub fn full_sample(
 /// item being built in its list (0 for the first){= end =}.
 #[cfg(test)]
 #[derive(Clone, Copy)]
+#[rustfmt::skip]
 struct Sample {
 {= if not root.shared =}
     owner: UserId,
@@ -540,6 +557,7 @@ struct Sample {
 }
 
 #[cfg(test)]
+#[rustfmt::skip]
 impl Sample {
 {= if tables.has_lists =}
     /// The sample of the next item of a list: the second leaves optional fields empty, the third
@@ -741,6 +759,7 @@ impl Sample {
 /// Example: a list of items `a`, `b` and `c` comes back as `a` and `b`, and the parts of `c` are
 /// gone with it.
 #[cfg(test)]
+#[rustfmt::skip]
 pub fn with_last_items_removed({= root_ =}: &{= Root =}) -> Result<{= Root =}, RepoError> {
     let rows = to_rows({= root_ =});
 {= for t in tables.tables =}
@@ -770,6 +789,7 @@ pub fn with_last_items_removed({= root_ =}: &{= Root =}) -> Result<{= Root =}, R
 /// The same {= root_words =} under a fresh id: its parts' rows move with it, and a part with an id
 /// of its own keeps that id. For the tests that one part cannot be in two {= roots_words =}.
 #[cfg(test)]
+#[rustfmt::skip]
 pub fn copy_with_a_new_id({= root_ =}: &{= Root =}) -> Result<{= Root =}, RepoError> {
     let mut rows = to_rows({= root_ =});
     let id = {= Root =}Id::new();

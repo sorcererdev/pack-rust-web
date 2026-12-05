@@ -9,8 +9,13 @@
 //! again (Persistence, for TodoList) does not mend it yet: it stops on `ports/todo_list_repo.rs`,
 //! which is already there. Until it does, add the column by hand here, to the migration and to
 //! the SQL of `sqlite_todo_list_repo.rs` (the pack's README, "Known limits of the rows file").
+//!
+//! The functions here carry `#[rustfmt::skip]`: spellbook writes this file whole, and its lines
+//! depend on the names in the model, so `cargo fmt` leaves them as written and the two never
+//! trade edits.
 
 use crate::features::accounts::domain::user::UserId;
+
 use time::Date;
 
 use crate::features::todos::domain::todo_list::*;
@@ -101,6 +106,7 @@ pub struct TodoListRows {
 /// The rows of one todo list: its root's row, then every part's row, parents first and each
 /// list in its order. A part's row carries its parent's key and, in a list, its place from 0
 /// (`position_of`).
+#[rustfmt::skip]
 pub fn to_rows(todo_list: &TodoList) -> TodoListRows {
     let key = todo_list.id;
     let mut rows = TodoListRows {
@@ -116,7 +122,12 @@ pub fn to_rows(todo_list: &TodoList) -> TodoListRows {
 
 /// Adds the rows of everything one TodoList holds, under its key: each list item at its
 /// place.
-fn add_todo_lists_parts(rows: &mut TodoListRows, value: &TodoList, key: TodoListId) {
+#[rustfmt::skip]
+fn add_todo_lists_parts(
+    rows: &mut TodoListRows,
+    value: &TodoList,
+    key: TodoListId,
+) {
     for (index, item) in value.items.iter().enumerate() {
         add_items(rows, item, key, position_of(index));
     }
@@ -124,7 +135,11 @@ fn add_todo_lists_parts(rows: &mut TodoListRows, value: &TodoList, key: TodoList
 
 /// The row of `todo_lists` that holds one TodoList: each column from its field, and
 /// a value kept inside the row from its parts.
-fn todo_lists_row(value: &TodoList, key: TodoListId) -> TodoListRow {
+#[rustfmt::skip]
+fn todo_lists_row(
+    value: &TodoList,
+    key: TodoListId,
+) -> TodoListRow {
     TodoListRow {
         id: key,
         owner_id: value.owner.to_owned(),
@@ -136,7 +151,13 @@ fn todo_lists_row(value: &TodoList, key: TodoListId) -> TodoListRow {
 
 /// Adds the row of one Item to `items`, under its parent's key,
 /// at its place in the list. Then the rows of what it holds.
-fn add_items(rows: &mut TodoListRows, value: &Item, parent: TodoListId, position: i64) {
+#[rustfmt::skip]
+fn add_items(
+    rows: &mut TodoListRows,
+    value: &Item,
+    parent: TodoListId,
+    position: i64,
+) {
     let key = value.id;
     rows.items.push(items_row(value, key, parent, position));
     add_items_parts(rows, value, key);
@@ -144,7 +165,12 @@ fn add_items(rows: &mut TodoListRows, value: &Item, parent: TodoListId, position
 
 /// Adds the rows of everything one Item holds, under its key: each list item at its
 /// place.
-fn add_items_parts(rows: &mut TodoListRows, value: &Item, key: ItemId) {
+#[rustfmt::skip]
+fn add_items_parts(
+    rows: &mut TodoListRows,
+    value: &Item,
+    key: ItemId,
+) {
     if let Some(item) = &value.estimate {
         add_estimates(rows, item, key);
     }
@@ -158,7 +184,13 @@ fn add_items_parts(rows: &mut TodoListRows, value: &Item, key: ItemId) {
 
 /// The row of `items` that holds one Item: each column from its field, and
 /// a value kept inside the row from its parts.
-fn items_row(value: &Item, key: ItemId, parent: TodoListId, position: i64) -> ItemRow {
+#[rustfmt::skip]
+fn items_row(
+    value: &Item,
+    key: ItemId,
+    parent: TodoListId,
+    position: i64,
+) -> ItemRow {
     let its_blocker = value.blocker.as_ref();
     let its_window = value.window.as_ref();
     let its_window_span = its_window.map(|it| &it.span);
@@ -168,21 +200,9 @@ fn items_row(value: &Item, key: ItemId, parent: TodoListId, position: i64) -> It
         position,
         text: value.text.to_owned(),
         done: value.done.to_owned(),
-        blocker_kind: its_blocker.map(|it| {
-            match it {
-                Blocker::Until { .. } => "Until",
-                Blocker::WaitingOn { .. } => "WaitingOn",
-            }
-            .to_owned()
-        }),
-        blocker_until_day: match its_blocker {
-            Some(Blocker::Until { day: it, .. }) => Some(it.to_owned()),
-            _ => None,
-        },
-        blocker_waiting_on_tag_id: match its_blocker {
-            Some(Blocker::WaitingOn { tag: it, .. }) => Some(it.to_owned()),
-            _ => None,
-        },
+        blocker_kind: its_blocker.map(|it| { match it { Blocker::Until { .. } => "Until", Blocker::WaitingOn { .. } => "WaitingOn", }.to_owned() }),
+        blocker_until_day: match its_blocker { Some(Blocker::Until { day: it, .. }) => Some(it.to_owned()), _ => None },
+        blocker_waiting_on_tag_id: match its_blocker { Some(Blocker::WaitingOn { tag: it, .. }) => Some(it.to_owned()), _ => None },
         window_present: its_window.is_some(),
         window_note: its_window.and_then(|it| it.note.to_owned()),
         window_span_from: its_window_span.map(|it| it.from.to_owned()),
@@ -191,38 +211,55 @@ fn items_row(value: &Item, key: ItemId, parent: TodoListId, position: i64) -> It
 }
 
 /// Adds the row of one Estimate to `estimates`, under its parent's key.
-fn add_estimates(rows: &mut TodoListRows, value: &Estimate, parent: ItemId) {
+#[rustfmt::skip]
+fn add_estimates(
+    rows: &mut TodoListRows,
+    value: &Estimate,
+    parent: ItemId,
+) {
     let key = RowId::new();
     rows.estimates.push(estimates_row(value, key, parent));
 }
 
 /// The row of `estimates` that holds one Estimate: each column from its field, and
 /// a value kept inside the row from its parts.
-fn estimates_row(value: &Estimate, key: RowId, parent: ItemId) -> EstimateRow {
+#[rustfmt::skip]
+fn estimates_row(
+    value: &Estimate,
+    key: RowId,
+    parent: ItemId,
+) -> EstimateRow {
     EstimateRow {
         id: key,
         item_id: parent,
         amount: i64::from(value.amount),
-        unit: match value.unit {
-            TimeUnit::Minutes => "Minutes",
-            TimeUnit::Hours => "Hours",
-        }
-        .to_owned(),
+        unit: match value.unit { TimeUnit::Minutes => "Minutes", TimeUnit::Hours => "Hours",  }.to_owned(),
         category_id: value.category.to_owned(),
     }
 }
 
 /// Adds the row of one value to `item_labels`, under its parent's key,
 /// at its place in the list.
-fn add_item_labels(rows: &mut TodoListRows, value: &String, parent: ItemId, position: i64) {
+#[rustfmt::skip]
+fn add_item_labels(
+    rows: &mut TodoListRows,
+    value: &String,
+    parent: ItemId,
+    position: i64,
+) {
     let key = RowId::new();
-    rows.item_labels
-        .push(item_labels_row(value, key, parent, position));
+    rows.item_labels.push(item_labels_row(value, key, parent, position));
 }
 
 /// The row of `item_labels` that holds one value of the list: each column from its field, and
 /// a value kept inside the row from its parts.
-fn item_labels_row(value: &String, key: RowId, parent: ItemId, position: i64) -> ItemLabelsRow {
+#[rustfmt::skip]
+fn item_labels_row(
+    value: &String,
+    key: RowId,
+    parent: ItemId,
+    position: i64,
+) -> ItemLabelsRow {
     ItemLabelsRow {
         id: key,
         item_id: parent,
@@ -233,14 +270,26 @@ fn item_labels_row(value: &String, key: RowId, parent: ItemId, position: i64) ->
 
 /// Adds the row of one Step to `steps`, under its parent's key,
 /// at its place in the list.
-fn add_steps(rows: &mut TodoListRows, value: &Step, parent: ItemId, position: i64) {
+#[rustfmt::skip]
+fn add_steps(
+    rows: &mut TodoListRows,
+    value: &Step,
+    parent: ItemId,
+    position: i64,
+) {
     let key = RowId::new();
     rows.steps.push(steps_row(value, key, parent, position));
 }
 
 /// The row of `steps` that holds one Step: each column from its field, and
 /// a value kept inside the row from its parts.
-fn steps_row(value: &Step, key: RowId, parent: ItemId, position: i64) -> StepRow {
+#[rustfmt::skip]
+fn steps_row(
+    value: &Step,
+    key: RowId,
+    parent: ItemId,
+    position: i64,
+) -> StepRow {
     let its_effort = &value.effort;
     let its_hold = value.hold.as_ref();
     let its_hold_reason = its_hold.map(|it| &it.reason);
@@ -251,27 +300,11 @@ fn steps_row(value: &Step, key: RowId, parent: ItemId, position: i64) -> StepRow
         position,
         text: value.text.to_owned(),
         effort_amount: i64::from(its_effort.amount),
-        effort_unit: match its_effort.unit {
-            TimeUnit::Minutes => "Minutes",
-            TimeUnit::Hours => "Hours",
-        }
-        .to_owned(),
+        effort_unit: match its_effort.unit { TimeUnit::Minutes => "Minutes", TimeUnit::Hours => "Hours",  }.to_owned(),
         hold_present: its_hold.is_some(),
-        hold_reason_kind: its_hold_reason.map(|it| {
-            match it {
-                Blocker::Until { .. } => "Until",
-                Blocker::WaitingOn { .. } => "WaitingOn",
-            }
-            .to_owned()
-        }),
-        hold_reason_until_day: match its_hold_reason {
-            Some(Blocker::Until { day: it, .. }) => Some(it.to_owned()),
-            _ => None,
-        },
-        hold_reason_waiting_on_tag_id: match its_hold_reason {
-            Some(Blocker::WaitingOn { tag: it, .. }) => Some(it.to_owned()),
-            _ => None,
-        },
+        hold_reason_kind: its_hold_reason.map(|it| { match it { Blocker::Until { .. } => "Until", Blocker::WaitingOn { .. } => "WaitingOn", }.to_owned() }),
+        hold_reason_until_day: match its_hold_reason { Some(Blocker::Until { day: it, .. }) => Some(it.to_owned()), _ => None },
+        hold_reason_waiting_on_tag_id: match its_hold_reason { Some(Blocker::WaitingOn { tag: it, .. }) => Some(it.to_owned()), _ => None },
         remark_present: its_remark.is_some(),
         remark_text: its_remark.and_then(|it| it.text.to_owned()),
         remark_on: its_remark.and_then(|it| it.on.to_owned()),
@@ -285,6 +318,7 @@ fn steps_row(value: &Step, key: RowId, parent: ItemId, position: i64) -> StepRow
 ///
 /// If this does not build after the root changed, a field added to `TodoList` waits for its
 /// column: a struct literal names every field (the head of this file says what to do).
+#[rustfmt::skip]
 pub fn from_rows(rows: TodoListRows) -> Result<TodoList, RepoError> {
     parents_are_there(&rows)?;
     todo_lists_value(&rows.todo_lists, &rows)
@@ -294,6 +328,7 @@ pub fn from_rows(rows: TodoListRows) -> Result<TodoList, RepoError> {
 /// `RepoError::Corrupt`, naming the row, its parent column and the parent's table.
 ///
 /// Example: `sets 0192f0c1-…: entry_id 0192f0c2-… is no row of entries`.
+#[rustfmt::skip]
 fn parents_are_there(rows: &TodoListRows) -> Result<(), RepoError> {
     for row in &rows.items {
         if row.list_id != rows.todo_lists.id {
@@ -304,7 +339,11 @@ fn parents_are_there(rows: &TodoListRows) -> Result<(), RepoError> {
         }
     }
     for row in &rows.estimates {
-        if !rows.items.iter().any(|parent| parent.id == row.item_id) {
+        if !rows
+            .items
+            .iter()
+            .any(|parent| parent.id == row.item_id)
+        {
             return Err(RepoError::Corrupt(format!(
                 "estimates {}: item_id {} is no row of items",
                 row.id, row.item_id
@@ -312,7 +351,11 @@ fn parents_are_there(rows: &TodoListRows) -> Result<(), RepoError> {
         }
     }
     for row in &rows.item_labels {
-        if !rows.items.iter().any(|parent| parent.id == row.item_id) {
+        if !rows
+            .items
+            .iter()
+            .any(|parent| parent.id == row.item_id)
+        {
             return Err(RepoError::Corrupt(format!(
                 "item_labels {}: item_id {} is no row of items",
                 row.id, row.item_id
@@ -320,7 +363,11 @@ fn parents_are_there(rows: &TodoListRows) -> Result<(), RepoError> {
         }
     }
     for row in &rows.steps {
-        if !rows.items.iter().any(|parent| parent.id == row.item_id) {
+        if !rows
+            .items
+            .iter()
+            .any(|parent| parent.id == row.item_id)
+        {
             return Err(RepoError::Corrupt(format!(
                 "steps {}: item_id {} is no row of items",
                 row.id, row.item_id
@@ -334,6 +381,7 @@ fn parents_are_there(rows: &TodoListRows) -> Result<(), RepoError> {
 /// `RepoError::Corrupt`, naming the table and the parent.
 ///
 /// Example: `sets of 0192…: position 1 is missing or repeated`.
+#[rustfmt::skip]
 fn in_order<'a, R>(
     table: &str,
     parent: impl std::fmt::Display,
@@ -352,7 +400,11 @@ fn in_order<'a, R>(
 
 /// The TodoList one row of `todo_lists` holds. What it holds comes
 /// from the rows of its parts.
-fn todo_lists_value(row: &TodoListRow, rows: &TodoListRows) -> Result<TodoList, RepoError> {
+#[rustfmt::skip]
+fn todo_lists_value(
+    row: &TodoListRow,
+    rows: &TodoListRows,
+) -> Result<TodoList, RepoError> {
     Ok(TodoList {
         id: row.id.to_owned(),
         owner: row.owner_id.to_owned(),
@@ -365,7 +417,11 @@ fn todo_lists_value(row: &TodoListRow, rows: &TodoListRows) -> Result<TodoList, 
 
 /// The items of one TodoList, from its rows in `items`,
 /// in their order.
-fn items_of(parent: TodoListId, rows: &TodoListRows) -> Result<Vec<Item>, RepoError> {
+#[rustfmt::skip]
+fn items_of(
+    parent: TodoListId,
+    rows: &TodoListRows,
+) -> Result<Vec<Item>, RepoError> {
     let own = rows
         .items
         .iter()
@@ -379,7 +435,11 @@ fn items_of(parent: TodoListId, rows: &TodoListRows) -> Result<Vec<Item>, RepoEr
 
 /// The Item one row of `items` holds. What it holds comes
 /// from the rows of its parts.
-fn items_value(row: &ItemRow, rows: &TodoListRows) -> Result<Item, RepoError> {
+#[rustfmt::skip]
+fn items_value(
+    row: &ItemRow,
+    rows: &TodoListRows,
+) -> Result<Item, RepoError> {
     Ok(Item {
         id: row.id.to_owned(),
         text: row.text.to_owned(),
@@ -394,30 +454,17 @@ fn items_value(row: &ItemRow, rows: &TodoListRows) -> Result<Item, RepoError> {
 
 /// The blocker kept inside a row of `items`: the variant its kind column names,
 /// from that variant's columns.
-fn blocker_in_items(row: &ItemRow) -> Result<Option<Blocker>, RepoError> {
+#[rustfmt::skip]
+fn blocker_in_items(
+    row: &ItemRow,
+) -> Result<Option<Blocker>, RepoError> {
     match row.blocker_kind.as_deref() {
         None => Ok(None),
         Some("Until") => Ok(Some(Blocker::Until {
-            day: match row.blocker_until_day.to_owned() {
-                Some(value) => value,
-                None => {
-                    return Err(RepoError::Corrupt(format!(
-                        "items {}: blocker_until_day is empty",
-                        row.id
-                    )));
-                }
-            },
+            day: match row.blocker_until_day.to_owned() { Some(value) => value, None => { return Err(RepoError::Corrupt(format!("items {}: blocker_until_day is empty", row.id))); } },
         })),
         Some("WaitingOn") => Ok(Some(Blocker::WaitingOn {
-            tag: match row.blocker_waiting_on_tag_id.to_owned() {
-                Some(value) => value,
-                None => {
-                    return Err(RepoError::Corrupt(format!(
-                        "items {}: blocker_waiting_on_tag_id is empty",
-                        row.id
-                    )));
-                }
-            },
+            tag: match row.blocker_waiting_on_tag_id.to_owned() { Some(value) => value, None => { return Err(RepoError::Corrupt(format!("items {}: blocker_waiting_on_tag_id is empty", row.id))); } },
         })),
         Some(other) => Err(RepoError::Corrupt(format!(
             "items {}: blocker_kind {other} is not a Blocker",
@@ -428,7 +475,10 @@ fn blocker_in_items(row: &ItemRow) -> Result<Option<Blocker>, RepoError> {
 
 /// The window kept inside a row of `items`, from its columns: none when
 /// its presence column says it is not there.
-fn window_in_items(row: &ItemRow) -> Result<Option<Window>, RepoError> {
+#[rustfmt::skip]
+fn window_in_items(
+    row: &ItemRow,
+) -> Result<Option<Window>, RepoError> {
     if !row.window_present {
         return Ok(None);
     }
@@ -439,24 +489,26 @@ fn window_in_items(row: &ItemRow) -> Result<Option<Window>, RepoError> {
 }
 
 /// The window.span kept inside a row of `items`, from its columns.
-fn window_span_in_items(row: &ItemRow) -> Result<Span, RepoError> {
+#[rustfmt::skip]
+fn window_span_in_items(
+    row: &ItemRow,
+) -> Result<Span, RepoError> {
     Ok(Span {
-        from: match row.window_span_from.to_owned() {
-            Some(value) => value,
-            None => {
-                return Err(RepoError::Corrupt(format!(
-                    "items {}: window_span_from is empty",
-                    row.id
-                )));
-            }
-        },
+        from: match row.window_span_from.to_owned() { Some(value) => value, None => { return Err(RepoError::Corrupt(format!("items {}: window_span_from is empty", row.id))); } },
         until: row.window_span_until.to_owned(),
     })
 }
 
 /// The estimate of one Item, from its rows in `estimates`.
-fn estimates_of(parent: ItemId, rows: &TodoListRows) -> Result<Option<Estimate>, RepoError> {
-    let mut own = rows.estimates.iter().filter(|row| row.item_id == parent);
+#[rustfmt::skip]
+fn estimates_of(
+    parent: ItemId,
+    rows: &TodoListRows,
+) -> Result<Option<Estimate>, RepoError> {
+    let mut own = rows
+        .estimates
+        .iter()
+        .filter(|row| row.item_id == parent);
     match (own.next(), own.next()) {
         (None, _) => Ok(None),
         (Some(row), None) => estimates_value(row).map(Some),
@@ -467,34 +519,24 @@ fn estimates_of(parent: ItemId, rows: &TodoListRows) -> Result<Option<Estimate>,
 }
 
 /// The Estimate one row of `estimates` holds.
-fn estimates_value(row: &EstimateRow) -> Result<Estimate, RepoError> {
+#[rustfmt::skip]
+fn estimates_value(
+    row: &EstimateRow,
+) -> Result<Estimate, RepoError> {
     Ok(Estimate {
-        amount: match u32::try_from(row.amount) {
-            Ok(value) => value,
-            Err(_) => {
-                return Err(RepoError::Corrupt(format!(
-                    "estimates {}: amount {} is not a u32",
-                    row.id, row.amount
-                )));
-            }
-        },
-        unit: match row.unit.as_str() {
-            "Minutes" => TimeUnit::Minutes,
-            "Hours" => TimeUnit::Hours,
-            other => {
-                return Err(RepoError::Corrupt(format!(
-                    "estimates {}: unit {other} is not a TimeUnit",
-                    row.id
-                )));
-            }
-        },
+        amount: match u32::try_from(row.amount) { Ok(value) => value, Err(_) => { return Err(RepoError::Corrupt(format!("estimates {}: amount {} is not a u32", row.id, row.amount))); } },
+        unit: match row.unit.as_str() { "Minutes" => TimeUnit::Minutes, "Hours" => TimeUnit::Hours, other => { return Err(RepoError::Corrupt(format!("estimates {}: unit {other} is not a TimeUnit", row.id))); } },
         category: row.category_id.to_owned(),
     })
 }
 
 /// The labels of one Item, from its rows in `item_labels`,
 /// in their order.
-fn item_labels_of(parent: ItemId, rows: &TodoListRows) -> Result<Vec<String>, RepoError> {
+#[rustfmt::skip]
+fn item_labels_of(
+    parent: ItemId,
+    rows: &TodoListRows,
+) -> Result<Vec<String>, RepoError> {
     let own = rows
         .item_labels
         .iter()
@@ -507,14 +549,21 @@ fn item_labels_of(parent: ItemId, rows: &TodoListRows) -> Result<Vec<String>, Re
 }
 
 /// The value one row of `item_labels` holds.
-fn item_labels_value(row: &ItemLabelsRow) -> Result<String, RepoError> {
+#[rustfmt::skip]
+fn item_labels_value(
+    row: &ItemLabelsRow,
+) -> Result<String, RepoError> {
     let value = row.value.to_owned();
     Ok(value)
 }
 
 /// The steps of one Item, from its rows in `steps`,
 /// in their order.
-fn steps_of(parent: ItemId, rows: &TodoListRows) -> Result<Vec<Step>, RepoError> {
+#[rustfmt::skip]
+fn steps_of(
+    parent: ItemId,
+    rows: &TodoListRows,
+) -> Result<Vec<Step>, RepoError> {
     let own = rows
         .steps
         .iter()
@@ -527,7 +576,10 @@ fn steps_of(parent: ItemId, rows: &TodoListRows) -> Result<Vec<Step>, RepoError>
 }
 
 /// The Step one row of `steps` holds.
-fn steps_value(row: &StepRow) -> Result<Step, RepoError> {
+#[rustfmt::skip]
+fn steps_value(
+    row: &StepRow,
+) -> Result<Step, RepoError> {
     Ok(Step {
         text: row.text.to_owned(),
         effort: effort_in_steps(row)?,
@@ -537,33 +589,22 @@ fn steps_value(row: &StepRow) -> Result<Step, RepoError> {
 }
 
 /// The effort kept inside a row of `steps`, from its columns.
-fn effort_in_steps(row: &StepRow) -> Result<Effort, RepoError> {
+#[rustfmt::skip]
+fn effort_in_steps(
+    row: &StepRow,
+) -> Result<Effort, RepoError> {
     Ok(Effort {
-        amount: match u32::try_from(row.effort_amount) {
-            Ok(value) => value,
-            Err(_) => {
-                return Err(RepoError::Corrupt(format!(
-                    "steps {}: effort_amount {} is not a u32",
-                    row.id, row.effort_amount
-                )));
-            }
-        },
-        unit: match row.effort_unit.as_str() {
-            "Minutes" => TimeUnit::Minutes,
-            "Hours" => TimeUnit::Hours,
-            other => {
-                return Err(RepoError::Corrupt(format!(
-                    "steps {}: effort_unit {other} is not a TimeUnit",
-                    row.id
-                )));
-            }
-        },
+        amount: match u32::try_from(row.effort_amount) { Ok(value) => value, Err(_) => { return Err(RepoError::Corrupt(format!("steps {}: effort_amount {} is not a u32", row.id, row.effort_amount))); } },
+        unit: match row.effort_unit.as_str() { "Minutes" => TimeUnit::Minutes, "Hours" => TimeUnit::Hours, other => { return Err(RepoError::Corrupt(format!("steps {}: effort_unit {other} is not a TimeUnit", row.id))); } },
     })
 }
 
 /// The hold kept inside a row of `steps`, from its columns: none when
 /// its presence column says it is not there.
-fn hold_in_steps(row: &StepRow) -> Result<Option<Hold>, RepoError> {
+#[rustfmt::skip]
+fn hold_in_steps(
+    row: &StepRow,
+) -> Result<Option<Hold>, RepoError> {
     if !row.hold_present {
         return Ok(None);
     }
@@ -574,33 +615,20 @@ fn hold_in_steps(row: &StepRow) -> Result<Option<Hold>, RepoError> {
 
 /// The hold.reason kept inside a row of `steps`: the variant its kind column names,
 /// from that variant's columns.
-fn hold_reason_in_steps(row: &StepRow) -> Result<Blocker, RepoError> {
+#[rustfmt::skip]
+fn hold_reason_in_steps(
+    row: &StepRow,
+) -> Result<Blocker, RepoError> {
     match row.hold_reason_kind.as_deref() {
         None => Err(RepoError::Corrupt(format!(
             "steps {}: hold_reason_kind is empty",
             row.id
         ))),
         Some("Until") => Ok(Blocker::Until {
-            day: match row.hold_reason_until_day.to_owned() {
-                Some(value) => value,
-                None => {
-                    return Err(RepoError::Corrupt(format!(
-                        "steps {}: hold_reason_until_day is empty",
-                        row.id
-                    )));
-                }
-            },
+            day: match row.hold_reason_until_day.to_owned() { Some(value) => value, None => { return Err(RepoError::Corrupt(format!("steps {}: hold_reason_until_day is empty", row.id))); } },
         }),
         Some("WaitingOn") => Ok(Blocker::WaitingOn {
-            tag: match row.hold_reason_waiting_on_tag_id.to_owned() {
-                Some(value) => value,
-                None => {
-                    return Err(RepoError::Corrupt(format!(
-                        "steps {}: hold_reason_waiting_on_tag_id is empty",
-                        row.id
-                    )));
-                }
-            },
+            tag: match row.hold_reason_waiting_on_tag_id.to_owned() { Some(value) => value, None => { return Err(RepoError::Corrupt(format!("steps {}: hold_reason_waiting_on_tag_id is empty", row.id))); } },
         }),
         Some(other) => Err(RepoError::Corrupt(format!(
             "steps {}: hold_reason_kind {other} is not a Blocker",
@@ -611,7 +639,10 @@ fn hold_reason_in_steps(row: &StepRow) -> Result<Blocker, RepoError> {
 
 /// The remark kept inside a row of `steps`, from its columns: none when
 /// its presence column says it is not there.
-fn remark_in_steps(row: &StepRow) -> Result<Option<Remark>, RepoError> {
+#[rustfmt::skip]
+fn remark_in_steps(
+    row: &StepRow,
+) -> Result<Option<Remark>, RepoError> {
     if !row.remark_present {
         return Ok(None);
     }
@@ -635,6 +666,7 @@ pub fn position_of(index: usize) -> i64 {
 /// optional parts empty. An enum takes its variants in turn down a list.
 /// It belongs to `owner`; each reference is an id the caller has stored.
 #[cfg(test)]
+#[rustfmt::skip]
 pub fn full_sample(
     owner: UserId,
     todo_list_tag: TagId,
@@ -655,6 +687,7 @@ pub fn full_sample(
 /// item being built in its list (0 for the first).
 #[cfg(test)]
 #[derive(Clone, Copy)]
+#[rustfmt::skip]
 struct Sample {
     owner: UserId,
     todo_list_tag: TagId,
@@ -664,6 +697,7 @@ struct Sample {
 }
 
 #[cfg(test)]
+#[rustfmt::skip]
 impl Sample {
     /// The sample of the next item of a list: the second leaves optional fields empty, the third
     /// optional parts too, and each item takes the next variant of an enum.
@@ -680,17 +714,9 @@ impl Sample {
             id: TodoListId::new(),
             owner: self.owner,
             title: crate::shared::test::sample_text(),
-            due_on: if self.place == 0 {
-                Some(time::macros::date!(2026 - 11 - 27))
-            } else {
-                None
-            },
+            due_on: if self.place == 0 { Some(time::macros::date!(2026 - 11 - 27)) } else { None },
             tag: self.todo_list_tag,
-            items: vec![
-                self.items(),
-                self.later().items(),
-                self.later().later().items(),
-            ],
+            items: vec![self.items(), self.later().items(), self.later().later().items()],
         }
     }
 
@@ -700,31 +726,11 @@ impl Sample {
             id: ItemId::new(),
             text: crate::shared::test::sample_text(),
             done: true,
-            estimate: if self.place == 2 {
-                None
-            } else {
-                Some(self.estimates())
-            },
-            blocker: if self.place == 2 {
-                None
-            } else {
-                Some(self.blocker_in_items())
-            },
-            window: if self.place == 2 {
-                None
-            } else {
-                Some(self.window_in_items())
-            },
-            labels: vec![
-                self.item_labels(),
-                self.later().item_labels(),
-                self.later().later().item_labels(),
-            ],
-            steps: vec![
-                self.steps(),
-                self.later().steps(),
-                self.later().later().steps(),
-            ],
+            estimate: if self.place == 2 { None } else { Some(self.estimates()) },
+            blocker: if self.place == 2 { None } else { Some(self.blocker_in_items()) },
+            window: if self.place == 2 { None } else { Some(self.window_in_items()) },
+            labels: vec![self.item_labels(), self.later().item_labels(), self.later().later().item_labels()],
+            steps: vec![self.steps(), self.later().steps(), self.later().later().steps()],
         }
     }
 
@@ -746,11 +752,7 @@ impl Sample {
     /// A sample Window for the window kept inside a row of `items`.
     fn window_in_items(self) -> Window {
         Window {
-            note: if self.place == 0 {
-                Some(crate::shared::test::sample_text())
-            } else {
-                None
-            },
+            note: if self.place == 0 { Some(crate::shared::test::sample_text()) } else { None },
             span: self.window_span_in_items(),
         }
     }
@@ -759,11 +761,7 @@ impl Sample {
     fn window_span_in_items(self) -> Span {
         Span {
             from: time::macros::date!(2026 - 11 - 27),
-            until: if self.place == 0 {
-                Some(time::macros::date!(2026 - 11 - 27))
-            } else {
-                None
-            },
+            until: if self.place == 0 { Some(time::macros::date!(2026 - 11 - 27)) } else { None },
         }
     }
 
@@ -786,16 +784,8 @@ impl Sample {
         Step {
             text: crate::shared::test::sample_text(),
             effort: self.effort_in_steps(),
-            hold: if self.place == 2 {
-                None
-            } else {
-                Some(self.hold_in_steps())
-            },
-            remark: if self.place == 2 {
-                None
-            } else {
-                Some(self.remark_in_steps())
-            },
+            hold: if self.place == 2 { None } else { Some(self.hold_in_steps()) },
+            remark: if self.place == 2 { None } else { Some(self.remark_in_steps()) },
         }
     }
 
@@ -832,16 +822,8 @@ impl Sample {
     /// A sample Remark for the remark kept inside a row of `steps`.
     fn remark_in_steps(self) -> Remark {
         Remark {
-            text: if self.place == 0 {
-                Some(crate::shared::test::sample_text())
-            } else {
-                None
-            },
-            on: if self.place == 0 {
-                Some(time::macros::date!(2026 - 11 - 27))
-            } else {
-                None
-            },
+            text: if self.place == 0 { Some(crate::shared::test::sample_text()) } else { None },
+            on: if self.place == 0 { Some(time::macros::date!(2026 - 11 - 27)) } else { None },
         }
     }
 }
@@ -853,6 +835,7 @@ impl Sample {
 /// Example: a list of items `a`, `b` and `c` comes back as `a` and `b`, and the parts of `c` are
 /// gone with it.
 #[cfg(test)]
+#[rustfmt::skip]
 pub fn with_last_items_removed(todo_list: &TodoList) -> Result<TodoList, RepoError> {
     let rows = to_rows(todo_list);
     let items = rows.items[..rows.items.len().saturating_sub(1)].to_vec();
@@ -883,6 +866,7 @@ pub fn with_last_items_removed(todo_list: &TodoList) -> Result<TodoList, RepoErr
 /// The same todo list under a fresh id: its parts' rows move with it, and a part with an id
 /// of its own keeps that id. For the tests that one part cannot be in two todo lists.
 #[cfg(test)]
+#[rustfmt::skip]
 pub fn copy_with_a_new_id(todo_list: &TodoList) -> Result<TodoList, RepoError> {
     let mut rows = to_rows(todo_list);
     let id = TodoListId::new();

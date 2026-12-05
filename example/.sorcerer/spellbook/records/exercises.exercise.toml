@@ -6,6 +6,7 @@ shared  = true
 
 [shape]
 lines = [
+  "Exercise.added_on: time::Date",
   "Exercise.id: ExerciseId",
   "Exercise.name: String",
 ]
@@ -19,6 +20,7 @@ address = "Exercise"
 columns = [
   { name = "id", address = "Exercise#id", kind = "ref", role = "id" },
   { name = "name", address = "Exercise.name", kind = "text", role = "value" },
+  { name = "added_on", address = "Exercise.added_on", kind = "date", role = "value" },
 ]
 
 [steps.aggregate-routes]

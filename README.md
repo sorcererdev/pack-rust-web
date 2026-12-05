@@ -218,7 +218,9 @@ here: nothing keeps it by itself; once step 6 has made the table, add the unique
 (owner_id, "title")`),
 `new` (the constructor), `edit` (`pub fn edit(&mut self, <every field but the owner>)`, yours from
 then on: add the rule checks there), an empty `impl` for the other methods that change it, and a
-`sample()` for tests. `cargo test` is
+`sample()` for tests. A date is written `time::Date` (a datetime `time::OffsetDateTime`, the `qualified`
+column of `tables.toml`), because the service step copies a parameter's type as written into files that
+import nothing. `cargo test` is
 green on arrival. It writes no repository, migration or page. Add an owned part (a `Vec<Item>`
 and the `Item` type, with `pub` fields) and a reference to another root (a `tag:
 TagId`) by hand: the starter does not offer `ref`, since a reference needs the other root. Then:
@@ -534,6 +536,9 @@ the new method yet: the routes step does not add one to files it already wrote.
   again.
 
 **Known limits** of the rows file:
+- The rows file's functions carry `#[rustfmt::skip]`: spellbook writes the file whole and its line
+  lengths follow the model's names, so `cargo fmt --check` passes right after a `sync` and `cargo fmt`
+  leaves the file as written (`scripts/check-owned-formatted.sh` checks it in CI).
 - After the root's shape changes (a field, a variant), the rows file waits for persistence to run
   again, and until then it may not build (`from_rows` is a struct literal, a `match` names every
   variant). The file's header says so, and `spellbook status` says it under the storage step even

@@ -19,14 +19,16 @@ pub const UNIQUE: &[&str] = &["name"];
 pub struct Exercise {
     pub id: ExerciseId,
     pub name: String,
+    pub added_on: time::Date,
 }
 
 impl Exercise {
     /// A new exercise with an id of its own.
-    pub fn new(name: String) -> Exercise {
+    pub fn new(name: String, added_on: time::Date) -> Exercise {
         Exercise {
             id: ExerciseId::new(),
             name,
+            added_on,
         }
     }
 
@@ -34,8 +36,9 @@ impl Exercise {
     /// edit page and `update_exercise` call, and it is yours from now on: add the rule
     /// checks here (make it return a `Result` and refuse what the exercise may not hold),
     /// since nothing else stands between a person's input and the stored exercise.
-    pub fn edit(&mut self, name: String) {
+    pub fn edit(&mut self, name: String, added_on: time::Date) {
         self.name = name;
+        self.added_on = added_on;
     }
 }
 
@@ -46,7 +49,10 @@ impl Exercise {}
 /// field takes its kind's sample, and an optional field is left empty.
 #[cfg(test)]
 pub fn sample() -> Exercise {
-    Exercise::new(crate::shared::test::sample_text())
+    Exercise::new(
+        crate::shared::test::sample_text(),
+        time::macros::date!(2026 - 11 - 27),
+    )
 }
 
 #[cfg(test)]

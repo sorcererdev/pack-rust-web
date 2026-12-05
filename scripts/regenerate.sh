@@ -61,15 +61,17 @@ check_private_field_problem() {
 }
 
 # A kind's type is short in every generated file and comes with its one import (`use time::Date;`),
-# the way rustfmt keeps it. The todo list fixture keeps one `time::Date` written out on purpose
-# `spellbook model` reads a hand-written root with either spelling, which the model screens above
-# prove. The workout fixture writes it out in its constructor and edit: the use cases copy a
-# parameter's type as written, with no import of its own.
+# the way rustfmt keeps it, except in a root the starter wrote: the starter writes `time::Date` in the
+# root's fields, `new` and `edit`, because the use cases copy a parameter's type as written, with no
+# import of its own (exercise.rs and the starter's todo_list.rs, whose use cases are in the example).
+# The todo list fixture keeps one `time::Date` written out on purpose: `spellbook model` reads a
+# hand-written root with either spelling, which the model screens above prove. The workout fixture
+# writes it out in its constructor and edit, as a person would.
 check_no_long_paths() {
   # The files a kind's type is written into: the domain, the rows, the repositories. (The use cases
   # copy what the hand-written root says, and the app's shared files are not the kinds' business.)
   if grep -rn "time::Date\b\|time::OffsetDateTime\b" src/features --include='*.rs' \
-    --include='*_rows.rs' --exclude=todo_list.rs --exclude=workout.rs --exclude-dir=service --exclude-dir=components \
+    --include='*_rows.rs' --exclude=todo_list.rs --exclude=workout.rs --exclude=exercise.rs --exclude-dir=service --exclude-dir=components \
     | grep -v ':[0-9]*:use '; then
     echo "regenerate: a generated file writes a date type out in full (above)" >&2
     exit 1
@@ -352,6 +354,18 @@ check_routes_in_an_older_app() {
   rm -rf "$older"
 }
 
+# The exercises a project starts with, as a migration that follows the one that makes the table: the
+# generated repository tests run over it, so none may assume an empty table.
+seed_exercises() {
+  cat >migrations/20261127000750_seed_exercises.sql <<'SQL'
+-- The exercises every person starts with.
+INSERT INTO "exercises" ("id", "name", "added_on") VALUES
+    ('0192f0c1-0000-7000-8000-000000000001', 'Squat', '2026-11-01'),
+    ('0192f0c1-0000-7000-8000-000000000002', 'Deadlift', '2026-11-01'),
+    ('0192f0c1-0000-7000-8000-000000000003', 'Bench press', '2026-11-02');
+SQL
+}
+
 # A generator run whose screen is not wanted.
 quietly() {
   generate "$@" >/dev/null
@@ -459,9 +473,13 @@ generate aggregate-routes --set root=todos::TodoList --set plural=todo_lists
 generate aggregate-routes --set root=notes::Note --set plural=notes
 
 # Step 12: the four steps for a shared root anyone may change, from the starter: Exercise has a
-# constructor and an edit method and no other method, so its routes post no method form.
-generate aggregate-root --set root=exercise --set feature=exercises --set fields="name:text:unique"
+# constructor and an edit method and no other method, so its routes post no method form. Its date
+# is written `time::Date` by the starter, which the use cases copy into files that import nothing.
+# A migration of the project seeds the table, so every test of the repository runs over rows it
+# did not make.
+generate aggregate-root --set root=exercise --set feature=exercises --set fields="name:text:unique,added_on:date"
 generate persistence --set root=Exercise --set timestamp=20261127000700
+seed_exercises
 generate service --set root=Exercise --set writes=any-signed-in
 generate aggregate-routes --set root=Exercise --set plural=exercises
 

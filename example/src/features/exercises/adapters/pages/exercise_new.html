@@ -11,6 +11,7 @@
   <form method="post" action="/exercises">
     <al-stack gap="md">
   {% call field::control("name", "Name", "text", form.name, errors) %}{% endcall %}
+  {% call field::control("added_on", "Added on", "date", form.added_on, errors) %}{% endcall %}
       <al-stack direction="row" gap="sm">
         <al-button variant="primary"><button type="submit">Add</button></al-button>
         <al-button variant="ghost"><a href="/exercises">Cancel</a></al-button>
