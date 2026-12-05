@@ -1,4 +1,28 @@
-# Where a Rust file's tests are, for conjure: x.rs declares `#[cfg(test)] #[path = "x_test.rs"] mod tests;`,
-# so its tests are in x_test.rs beside it.
+# Where a Rust file's tests are, what the runner calls them and how they run, for conjure and for
+# `spellbook test`: x.rs declares `#[cfg(test)] #[path = "x_test.rs"] mod tests;`, so its tests are
+# in x_test.rs beside it and cargo names them `<x's module>::tests::<name>`.
 [test]
 tests_for = "{= dir =}/{= stem =}_test.rs"
+
+# What the runner calls one test, and what selects every test of one file.
+test_id = "{= code_module =}::tests::{= name =}"
+file_id = "{= code_module =}::tests::"
+
+# One command a scope. {= ids =} becomes one argument per chosen test.
+run_tests = ["cargo", "test", "--lib", "--", "--exact", "{= ids =}"]
+run_file  = ["cargo", "test", "--lib", "--", "{= file_id =}"]
+run_all   = ["cargo", "test", "--lib"]
+
+# How to read what it prints.
+format = "lines"
+
+[test.lines]
+passed   = '^test (.+) \.\.\. ok$'
+failed   = '^test (.+) \.\.\. FAILED$'
+skipped  = '^test (.+) \.\.\. ignored'
+# A failure's own lines: from `opens` (group 1 the test) to the next `opens` or `closes`.
+opens    = '^---- (.+) stdout ----$'
+closes   = '^failures:$'
+location = 'panicked at ([^ :]+):([0-9]+):[0-9]+:$'
+# The run could not start: nothing was tested.
+broken   = '^error(\[E[0-9]+\])?: '

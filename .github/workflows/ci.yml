@@ -23,8 +23,10 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: ". -> target"
+      # Until sorcerer 0.16.1 is released, spellbook comes from the test-support branch at a fixed
+      # commit (the pack's [test] keys and tests.scm need it); then this is --version 0.16.1.
       - name: Install spellbook
-        run: cargo install --locked sorcerer-spellbook --version 0.15.0
+        run: cargo install --locked --git https://github.com/sorcererdev/sorcerer --rev 97d613ddcf9448b1730bb51424e3939da00eed95 sorcerer-spellbook
       - name: Regenerate and check example/
         run: scripts/regenerate.sh
       - name: The committed example/ is up to date

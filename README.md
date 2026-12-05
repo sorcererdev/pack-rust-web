@@ -20,9 +20,40 @@ You copy it into a project once; from then on the project owns it and edits it.
 Each feature is a vertical slice, `src/features/<feature>/{domain,ports,service,adapters}`; tests
 sit beside the file they test. `.sorcerer/notes/conventions.md` is the whole story.
 
-conjure finds them too: the pack carries `.sorcerer/languages/rust/language.toml`
-(`tests_for = "{= dir =}/{= stem =}_test.rs"`, so `x_test.rs` is the tests of `x.rs`), because sorcerer
-(0.15 on) ships no test convention for Rust, so this file is the one in use.
+conjure and `spellbook test` find them too: the pack carries `.sorcerer/languages/rust/language.toml`
+(`tests_for = "{= dir =}/{= stem =}_test.rs"`, so `x_test.rs` is the tests of `x.rs`, and the `[test]` keys
+that run them with `cargo test`) and `.sorcerer/languages/rust/queries/tests.scm` (a test is a function under
+`#[test]` or `#[tokio::test]`), because sorcerer ships no test convention for Rust, so these files are the
+ones in use. They need sorcerer 0.16.1 or later.
+
+### Tests in the editor
+
+`spellbook test src/features/workouts/domain/workout.rs:40` runs the tests in `workout_test.rs` that call the
+function on line 40 (`spellbook test FILE` runs the file's, `--failed` the last run's failures), and Neovim's
+`<leader>mt` / VS Code's `ctrl+m t` do the same from the cursor, drawing the results in a buffer of their own;
+`<leader>mj` / `ctrl+m j` goes to the tests and back. The editor runs them only after `spellbook trust` in the
+app. The runner is plain `cargo test --lib`, which needs nothing installed. To use
+[nextest](https://nexte.st) instead, replace the commands and the line patterns in your app's
+`.sorcerer/languages/rust/language.toml`:
+
+```toml
+[test]
+tests_for = "{= dir =}/{= stem =}_test.rs"
+test_id = "{= code_module =}::tests::{= name =}"
+file_id = "{= code_module =}::tests::"
+run_tests = ["cargo", "nextest", "run", "--lib", "--no-fail-fast", "--", "--exact", "{= ids =}"]
+run_file  = ["cargo", "nextest", "run", "--lib", "--no-fail-fast", "--", "{= file_id =}"]
+run_all   = ["cargo", "nextest", "run", "--lib", "--no-fail-fast"]
+format = "lines"
+
+[test.lines]
+passed   = '^\s+PASS \[.*\] +\S+ (.+)$'
+failed   = '^\s+FAIL \[.*\] +\S+ (.+)$'
+skipped  = '^\s+SKIP \[.*\] +\S+ (.+)$'
+opens    = '^\s+(?:STDOUT|STDERR): +\S+ (.+)$'
+location = 'panicked at ([^ :]+):([0-9]+):[0-9]+:$'
+broken   = '^error(\[E[0-9]+\])?: '
+```
 
 ## Copy it in
 

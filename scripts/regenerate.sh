@@ -283,6 +283,18 @@ check_stale_record_waits() {
   grep -qF "Running the storage step" "$file"
 }
 
+# `spellbook test` runs the app's tests through the pack's `[test]` table and `tests.scm`: tests-for
+# pairs app.rs with app_test.rs, the file's tests all pass (exit 0), and the line of one test runs
+# that test alone (by its id, `app::tests::the_home_page_names_the_app`).
+check_spellbook_test() {
+  spellbook tests-for src/app.rs | grep -F "src/app_test.rs:1"
+  in_time 900 spellbook test src/app_test.rs | grep -F " passed · "
+  local one
+  one="$(in_time 900 spellbook test src/app_test.rs:4 --json)"
+  grep -F '"app::tests::the_home_page_names_the_app"' <<<"$one"
+  [ "$(grep -c '"status": "passed"' <<<"$one")" = 1 ]
+}
+
 # The app is built outside the pack's checkout: inside it, spellbook would find the pack's own
 # .sorcerer/ above and refuse `init --pack`. example/ is replaced once the checks pass.
 work="$(mktemp -d)"
@@ -490,5 +502,6 @@ check_tables_fixture
 check_records
 check_routes_in_an_older_app
 check_steps_after_service
+check_spellbook_test
 replace_example
 echo "example/ regenerated and green"
