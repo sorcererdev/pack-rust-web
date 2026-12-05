@@ -37,7 +37,7 @@
 ## Unreleased (in main, no version yet)
 
 - **Needs sorcerer 0.15.** `pack.toml` says `sorcerer = ">=0.15"` (it was `>=0.14`), and CI installs
-  `sorcerer-spellbook` 0.15.0 from crates.io (it was 0.14.0). 0.15 ships no `[test]` for Rust, so the pack's
+  `sorcerer-spellbook` 0.16.0 from crates.io (it was 0.14.0; 0.15.0 before the 0.16 repin). 0.15 ships no `[test]` for Rust, so the pack's
   own is the one in use.
 
 - **Method forms are placed by the model, and the detail page has no hole.** `aggregate-routes`
